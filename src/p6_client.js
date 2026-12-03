@@ -146,7 +146,7 @@ function handleMsg(m){
     if(!V)return;V.hound={path:m.path,room:m.room,start:now(),howled:false,pantT:0};const s0=m.path[0],[v0,p0]=spatial(s0[0],s0[1]);SFX.snarl(v0,p0);
     const r=myRole();if(r==='hider')toast('Something is loose in the house… a hound, coming for your room.');else if(r==='seeker')toast(m.by===NET.me?'The hound is on the scent. It will howl in the hider\'s room.':'The hound is on the scent…');
   }else if(m.t==='break'){
-    if(!V)return;const r=myRole(),me=V.ents[NET.me];SFX.burst();V.chaseAt={x:m.x,y:m.y,until:now()+CFG.chaseLock};
+    if(!V)return;const r=myRole(),me=V.ents[NET.me];SFX.burst();V.broke=1;V.chaseAt={x:m.x,y:m.y,until:now()+CFG.chaseLock};
     if(r==='hider'){buzz([60,40,140]);V.shake=now()+0.6;V.shakeK=0.8;if(V.lighting)V.lighting=null;brief('<b style="color:#ff6a6a">You burst free!</b> Run, or turn into something straight away.',4,'#fff');}
     else{const near=PRED&&dist3({x:m.x,y:m.y},PRED)<5;if(near){buzz(70);V.shake=now()+0.5;V.shakeK=0.7;}
       const lit=(m.fl||[]).includes(NET.me);if(lit)V.flashW=now();
@@ -319,10 +319,37 @@ const HOW=[
   ['🕷','Phantom mode','Everything is the same for the hider, but the seekers are Phantoms. A Phantom crawls along floors, walls and ceilings, drifts through the air as a vast shadow, and passes through walls, and through floors and ceilings by pushing on for a moment. Inside a wall it can\'t see; listen for the scraping. It can only check or catch from the floor, so it has to drop down first, with a shriek.']];
 {const i=HOW.findIndex(h=>h[1]==='Phantom mode');if(i>=0)HOW.splice(i,1);} // Phantom mode is paused for now
 let howI=0;
-function showHow(i){howI=i;const [ic,h,p]=HOW[i];$('howBody').innerHTML=`<div class="big">${ic}</div><h3>${h}</h3><p>${p}</p>`;$('howStep').textContent=`${i+1} / ${HOW.length}`;
+// the full guide: what each side is trying to do, step by step, and every control on both devices
+function guideHTML(){
+  const R=(k,c,ph)=>`<tr><td>${k}</td><td><kbd>${c}</kbd></td><td><span class="tb">${ph}</span></td></tr>`;
+  return `<h2 class="gtitle">How to play</h2>
+  <p class="glead">One player is the <b class="gh">Hider</b>. Everyone else is a <b class="gs">Seeker</b>. Roles swap every round.</p>
+  <div class="gcols">
+   <div class="gcol hider"><h3>🕯️ Hider</h3><ol>
+    <li><b>Hide.</b> Look at any object and press <kbd>E</kbd> to turn into it. <kbd>Q</kbd> turns you into something random.</li>
+    <li><b>Light the candles.</b> Find 4 of the 5 candles and hold <kbd>E</kbd> on each one for 5 seconds. You stay disguised, but the match strike flashes on the seekers' map.</li>
+    <li><b>Don't get caught twice.</b> The first catch makes you burst free in a blinding flash. Run, or turn into something straight away.</li></ol>
+    <p class="gwin">You win if you light 4 candles.</p></div>
+   <div class="gcol seeker"><h3>👁 Seeker</h3><ol>
+    <li><b>Eyes shut.</b> While the hider hides, study the map. The candles are marked.</li>
+    <li><b>Hunt.</b> Aim at anything out of place and click (or tap it on a phone) to check it. A wrong guess locks you out for a few seconds.</li>
+    <li><b>Use your tricks.</b> <kbd>F</kbd> sends the hound to the hider's room. <kbd>Q</kbd> turns you into an object to wait in ambush. The hider can't tell.</li>
+    <li><b>Catch them twice.</b> The first catch only breaks their disguise. Tag them again before they hide.</li></ol>
+    <p class="gwin">You win if you catch them, or if time runs out first.</p></div>
+  </div>
+  <table class="gkeys"><tr><th></th><th>Computer</th><th>Phone</th></tr>
+   ${R('Move','W A S D','left thumb')}${R('Look around','mouse (click the game first)','drag right thumb')}
+   ${R('Become an object / light a candle (hider)','E','Become / Light')}${R('Random object (hider)','Q','Random')}
+   ${R('Check an object (seeker)','click or E','Check, or tap the object')}${R('Hound (seeker)','F','Hound')}${R('Mimic an object (seeker)','Q','Mimic')}
+   ${R('Sprint','Space','Sprint')}</table>
+  <p class="gtip">During a game, the box in the corner always shows what you can do right now, and the line under the timer tells you what to aim for. Press <kbd>H</kbd> (or tap <b>Help</b>) to show or hide it.</p>`;
+}
+function showHow(){$('howBody').innerHTML=guideHTML();$('howStep').classList.add('hidden');$('btnHowBack').classList.add('hidden');$('btnHowNext').textContent='Got it';$('howModal').classList.remove('hidden');}
+{const g=$('guideCard');if(g)g.innerHTML=guideHTML();}
+function showHowOld(i){howI=i;const [ic,h,p]=HOW[i];$('howBody').innerHTML=`<div class="big">${ic}</div><h3>${h}</h3><p>${p}</p>`;$('howStep').textContent=`${i+1} / ${HOW.length}`;
   $('btnHowBack').style.visibility=i?'visible':'hidden';$('btnHowNext').textContent=i<HOW.length-1?'Next':'Let\'s play';$('howModal').classList.remove('hidden');}
-$('btnHowNext').onclick=()=>{if(howI<HOW.length-1)showHow(howI+1);else{$('howModal').classList.add('hidden');try{localStorage.setItem('hm-howto','1');}catch(e){}}};
-$('btnHowBack').onclick=()=>showHow(Math.max(0,howI-1));$('btnHow').onclick=()=>showHow(0);
+$('btnHowNext').onclick=()=>{$('howModal').classList.add('hidden');try{localStorage.setItem('hm-howto','1');}catch(e){}};
+$('btnHow').onclick=()=>showHow();
 
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnJoin').click();});
 $('btnInvite').onclick=()=>{const t=$('inviteLink').dataset.full||$('inviteLink').textContent;
@@ -343,7 +370,7 @@ $('btnQuit').onclick=armQuit;
 function setMute(m){AU.muted=m;try{localStorage.setItem('shutters-muted',m?'1':'0');}catch(e){}if(AU.master)AU.master.gain.value=m?0:0.9;toast(m?'Sound off (M to turn on)':'Sound on');}
 function openSettings(){if(document.pointerLockElement)document.exitPointerLock();
   $('setGfx').value=SET.gfx||'3d';if(!r3Supported())$('setGfx').disabled=true;$('setSens').value=SET.sens;$('setInv').checked=!!SET.invert;$('setMusic').value=SET.music;$('setSfx').value=SET.sfx;$('setModal').classList.remove('hidden');}
-$('btnSet').onclick=openSettings;$('btnMenuSet').onclick=openSettings;
+$('btnSet').onclick=openSettings;$('btnHelp').onclick=()=>toggleLegend();$('btnMenuSet').onclick=openSettings;
 $('btnSetClose').onclick=()=>$('setModal').classList.add('hidden');
 // relay settings
 $('turnUrls').value=TURN.urls||'';$('turnUser').value=TURN.user||'';$('turnPass').value=TURN.pass||'';
@@ -525,6 +552,7 @@ function onKey(e){
   const r=myRole();
   if(e.code==='KeyE'){if(r==='hider')doBecome();else if(r==='seeker')doCheck();}
   if(e.code==='KeyF'&&r==='seeker')doHound();
+  if(e.code==='KeyH'){toggleLegend();return;}
   if(e.code==='KeyQ'){if(r==='seeker')(CFG.seekPower==='mimic'?doMimic:doCloak)();else if(r==='hider')doCurio();}
   if(e.code==='KeyC')clipSave();
   if(e.code==='Space'){e.preventDefault();if(isPhantomMode()&&r==='seeker')K.ri=1;else doSprint();}

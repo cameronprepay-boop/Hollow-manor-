@@ -305,7 +305,9 @@ function frame(){
   // players connected to someone else's game see their ping to the host
   const pg=!NET.host&&!NET.local&&NET.rtt>0?`<span class="ping ${pingCls(NET.rtt)}">${NET.rtt} ms${NET.path==='relay'?' · relay':''}</span>`:'';
   setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Candles ${litCount()}/${CFG.candlesNeed}${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${candleList()}</div>`:''}${pg}`);
-  setHud('hKeys',result?'':esc(role==='seeker'&&isPhantomMode()?'WASD move · Mouse look · Space rise (hold at the ceiling to pass up through it) · Shift sink · Click or E: check from the floor, or drop down · Esc frees mouse':role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
+  setHud('hGoal',result?'':goalText(role,myE));setHud('hLegend',result?'':legendHTML(role,myE));
+  $('hLegend').classList.toggle('hidden',!legendShown());
+  if(0)setHud('hKeys',result?'':esc(role==='seeker'&&isPhantomMode()?'WASD move · Mouse look · Space rise (hold at the ceiling to pass up through it) · Shift sink · Click or E: check from the floor, or drop down · Esc frees mouse':role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
   let banner='',status='';
   if(V.ph==='hide'){
     const c=Math.ceil(V.tl);
@@ -316,17 +318,18 @@ function frame(){
   const cdTxt=(v,name,key,col)=>v>0?`<span style="color:#8f95a5">${name} ${Math.ceil(v)}s</span>`:`<span style="color:${col}">${name} ready${TOUCH?'':' ('+key+')'}</span>`;
   if(result){}
   else if(role==='hider'&&myE){
-    status=[V.lk>0&&!myE.p?'<b style="color:#ff6a6a">RUN! Or hide right away</b>':myE.p?`You are a <b style="color:#5ee6a8">${PT[myE.p].n}</b>`:'<span style="color:#ffc857">Not disguised</span>',sprintTxt(myE)].filter(Boolean).join(' · ');
+    status=V.lk>0&&!myE.p?'<b style="color:#ff6a6a">RUN! Or hide right away</b>':myE.p?`You are a <b style="color:#5ee6a8">${PT[myE.p].n}</b>`:'<span style="color:#ffc857">Not disguised: anyone can see you</span>';
   }else if(role==='seeker'&&V.ph==='seek'&&myE){
-    status=(V.chk>0?`<span style="color:#8f95a5">Check again in ${Math.ceil(V.chk)}s</span>`:'<span style="color:#ff8a8a">Check ready</span>')+' · '+
+    status=isPhantomMode()?(V.chk>0?`<span style="color:#8f95a5">Check again in ${Math.ceil(V.chk)}s</span>`:'<span style="color:#ff8a8a">Check ready</span>')+' · '+
       // abilities appear here once they've been introduced
       (isPhantomMode()?(()=>{const st=PRED?phState(PRED.x,PRED.y,PRED.pz,PRED.phase):'floor';
         return `<b style="color:#d9c6ff">${{floor:'Crawling',wall:'On the wall',ceil:'On the ceiling',air:'Drifting',in:'Inside the walls'}[st]}</b>`+(st!=='floor'&&st!=='in'?' · drop down to strike':'');})():
-      (INTRO.has('F')?cdTxt(V.hc,'Hound','F','#ff8a8a')+' · ':'')+(INTRO.has('Q')?(CFG.seekPower==='mimic'?(myE.p?`<b style="color:#c9e08a">Mimicking a ${PT[myE.p].n}</b> <span style="color:#8f95a5">(${Math.ceil(myE.mi||0)}s · move or strike to break)</span>`:cdTxt(myE.ckc,'Mimic','Q','#c9e08a')):myE.ck>0?`<b style="color:#b9c3ff">Cloaked ${myE.ck.toFixed(1)}s</b>`:cdTxt(myE.ckc,'Cloak','Q','#b9c3ff'))+' · ':'')+sprintTxt(myE));
+      (INTRO.has('F')?cdTxt(V.hc,'Hound','F','#ff8a8a')+' · ':'')+(INTRO.has('Q')?(CFG.seekPower==='mimic'?(myE.p?`<b style="color:#c9e08a">Mimicking a ${PT[myE.p].n}</b> <span style="color:#8f95a5">(${Math.ceil(myE.mi||0)}s · move or strike to break)</span>`:cdTxt(myE.ckc,'Mimic','Q','#c9e08a')):myE.ck>0?`<b style="color:#b9c3ff">Cloaked ${myE.ck.toFixed(1)}s</b>`:cdTxt(myE.ckc,'Cloak','Q','#b9c3ff'))+' · ':'')+sprintTxt(myE)):(myE.p?`<b style="color:#c9e08a">Mimicking a ${PT[myE.p].n}</b> <span style="color:#8f95a5">(${Math.ceil(myE.mi||0)}s left)</span>`:'');
+    status=status.replace(/ · $/,'');const pre=s=>status=s+(status?' · '+status:'');
     // kept out of the middle of the screen: the minimap label and the arrow carry the rest
-    if(V.flashW&&now()-V.flashW<CFG.flash)status='<b style="color:#fff">Dazzled!</b> · '+status;
-    else if(myE.stun>0)status='<b style="color:#fff">Knocked back!</b> · '+status;
-    else if(V.lk>0)status=`<b style="color:#ff6a6a">After them! Tag the hider (${Math.ceil(V.lk)}s)</b> · `+status;
+    if(V.flashW&&now()-V.flashW<CFG.flash)pre('<b style="color:#fff">Dazzled!</b>');
+    else if(myE.stun>0)pre('<b style="color:#fff">Knocked back!</b>');
+    else if(V.lk>0)pre(`<b style="color:#ff6a6a">After them! Tag the hider (${Math.ceil(V.lk)}s)</b>`);
   }
   setHud('banner',banner);setHud('hStatus',status);
 }
@@ -337,5 +340,50 @@ function candleList(){
   return (M.candles||[]).filter(c=>M.secretOpen||!isSecretTile(tileOf(c.x,c.y))).map(c=>{const ri=roomAt(c.x,c.y),n=ri>=0?THEMES[M.rooms[ri].t].n.replace(/^(Grand|Master) /,''):'?';
     return `<span class="${c.lit?'on':''}">${c.lit?'✓ ':''}${n}${(c.w||1)>1?' ×2':''}</span>`;}).join('');
 }
+// ---- the on-screen guide: one line saying what to aim for, and a box of what you can do right now ----
+function goalText(role,me){
+  if(!V||!me)return '';const need=CFG.candlesNeed,left=Math.max(0,need-litCount());
+  if(role==='hider'){
+    if(V.ph==='hide')return me.p?`Good. You're a ${PT[me.p].n}. When the hunt starts, go light the candles.`:'Hide! Look at an object and become it before the hunt starts.';
+    if(V.lk>0&&!me.p)return 'You were caught once! Run, or turn into something right now.';
+    if(V.lighting)return 'Lighting… stay next to the candle until it catches (5 s).';
+    return `Light ${left} more candle${left===1?'':'s'}: hold ${TOUCH?'Become':'E'} on one for 5 s.${V.broke?' One more catch and you lose.':' Two catches and you lose.'}`;
+  }
+  if(role==='seeker'){
+    if(V.ph==='hide')return 'Eyes shut while the hider hides. Study the map: the candles are marked.';
+    if(V.lk>0)return 'Chase! Tag the hider before they hide again.';
+    if(me.p)return 'Keep still. When the hider comes close, strike.';
+    if(V.strikeAt&&now()<V.strikeAt.until)return 'A match was struck: check your map!';
+    return `Find the hider before they light ${left} more candle${left===1?'':'s'}. Check anything that looks out of place.${V.broke?' They\'ve been caught once: one more tag wins.':''}`;
+  }
+  return '';
+}
+function legendHTML(role,me){
+  if(!V||!me||(role!=='hider'&&role!=='seeker'))return '';
+  const hunt=V.ph==='seek',T=TOUCH,row=(key,act,what,st,cls)=>`<div class="lg${cls?' '+cls:''}"><kbd>${key}</kbd><span><b>${act}</b>${what?`<i>${what}</i>`:''}</span>${st?`<em>${st}</em>`:''}</div>`;
+  const cd=v=>v>0?`${Math.ceil(v)}s`:'ready',spr=me.su>0?'on':me.sc>0?`${Math.ceil(me.sc)}s`:'ready';
+  let h=`<div class="lgh">${role==='hider'?'You are the Hider':'You are a Seeker'}</div>`;
+  if(!T)h+=row('WASD','Move','','')+row('Mouse','Look','','');
+  if(role==='hider'){
+    h+=row(T?'Become':'E','Become an object','look at it first','','');
+    h+=row(T?'hold Become':'hold E','Light a candle',T?'':'stand at it for 5 s',hunt?`${litCount()}/${CFG.candlesNeed}`:'after hiding',hunt?'':'off');
+    h+=row(T?'Random':'Q','Random object',T?'':'anything, even odd things','');
+    h+=row(T?'Sprint':'Space',T?'Short burst of speed':'Sprint',T?'':'short burst',spr,me.sc>0&&!me.su?'off':'');
+  }else{
+    if(isPhantomMode())return h;
+    h+=row(T?'Check':'Click / E',T?'Check it, or tap the object':'Check an object',T?'':'wrong guess = lockout',hunt?cd(V.chk):'hunt only',V.chk>0||!hunt?'off':'');
+    const fOn=INTRO.has('F'),qOn=INTRO.has('Q');
+    h+=row(T?'Hound':'F',T?'Finds the hider\'s room':'Hound',T?'':'runs to the hider\'s room',!hunt?'hunt only':fOn?cd(V.hc):'soon',!fOn||V.hc>0||!hunt?'off':'');
+    h+=row(T?(me.p?'Unmask':'Mimic'):'Q',me.p?'Stop mimicking':T?'Become an object, wait':'Mimic an object',T?'':'wait in ambush',me.p?`${Math.ceil(me.mi||0)}s`:!hunt?'hunt only':qOn?cd(me.ckc):'soon',me.p?'on':!qOn||me.ckc>0||!hunt?'off':'');
+    h+=row(T?'Sprint':'Space',T?'Short burst of speed':'Sprint',T?'':'short burst',spr,me.sc>0&&!me.su?'off':'');
+  }
+  return h+`<div class="lgf">${T?'Tap Help to hide this':'H hides this'}</div>`;
+}
+// shown on computers unless hidden with H; on phones it opens during hiding and shuts itself once the hunt is under way
+let LEG=null;
+function legendShown(){if(LEG!==null)return LEG;if(!TOUCH){try{return localStorage.getItem('hm-legend')!=='0';}catch(e){return true;}}
+  return !!V&&(V.ph==='hide'||(V.ph==='seek'&&V.tl>CFG.seek-10));}
+function toggleLegend(){LEG=!legendShown();if(!TOUCH)try{localStorage.setItem('hm-legend',LEG?'1':'0');}catch(e){}}
+
 }
 

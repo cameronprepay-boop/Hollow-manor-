@@ -178,6 +178,36 @@ html,body{overscroll-behavior:none}
 .ping.good{color:#7be0a5}.ping.ok{color:#ffd27a}.ping.bad{color:#ff8a8a}
 #hRound .ping{display:block;margin:3px auto 0;width:max-content}
 #hRound .cl{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;max-width:190px;margin:4px auto 0;font-size:10.5px;line-height:1.25;font-weight:600}#hRound .cl span{color:#cfc6b4;opacity:.85}#hRound .cl span.on{color:#ffd27a;opacity:1}
+
+/* how-to-play guide (start screen and Help) */
+#menu{flex-wrap:wrap;gap:18px;align-content:flex-start}#menu>.card{margin:0}
+.card.guide{width:min(620px,100%);text-align:left}
+.gtitle{margin:0 0 6px;font-size:24px}.glead{margin:0 0 12px;color:var(--dim)}.gh{color:#5ee6a8}.gs{color:#ff8a8a}
+.gcols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gcol{border-radius:12px;padding:10px 14px;background:#ffffff08;border:1px solid #ffffff14}.gcol.hider{border-color:#5ee6a855}.gcol.seeker{border-color:#ff8a8a55}
+.gcol h3{margin:2px 0 6px;font-size:17px}.gcol.hider h3{color:#5ee6a8}.gcol.seeker h3{color:#ff8a8a}
+.gcol ol{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}.gcol li{margin-bottom:6px}
+.gwin{margin:6px 0 0;font-size:13px;font-weight:700;color:#ffd27a}
+.gkeys{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}.gkeys th{text-align:left;color:var(--dim);font-weight:600;padding:4px 6px}.gkeys td{padding:5px 6px;border-top:1px solid #ffffff12;vertical-align:top}
+.gkeys .tb{display:inline-block;background:#ffffff14;border-radius:6px;padding:1px 7px}
+kbd{display:inline-block;min-width:16px;text-align:center;padding:1px 6px;border-radius:5px;background:#f4ead6;color:#1a1410;font:700 12px Inter,sans-serif;box-shadow:0 2px 0 #0006}
+.gtip{margin:12px 0 0;font-size:13px;color:var(--dim)}
+#howModal .card{width:min(680px,100%)}#btnHow{color:#ffd27a;font-weight:700}
+@media(max-width:560px){.gcols{grid-template-columns:1fr}}
+/* in-game: the goal line under the timer and the action box */
+#hGoal{position:absolute;left:50%;top:112px;transform:translateX(-50%);max-width:min(640px,calc(100vw - 420px));text-align:center;font:600 15px Inter,sans-serif;color:#fff;background:#000b;border:1px solid #ffffff22;padding:6px 14px;border-radius:10px;pointer-events:none}
+#hGoal:empty,#hKeys:empty{display:none}
+#hLegend{position:absolute;right:14px;bottom:14px;width:270px;background:#000c;border:1px solid #ffffff22;border-radius:12px;padding:8px 10px;font:13px Inter,sans-serif;color:#e8e2d6;pointer-events:none}
+#hLegend .lgh{font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+#hLegend .lg{display:flex;align-items:center;gap:8px;padding:3px 0}
+#hLegend .lg kbd{flex:0 0 auto;min-width:44px}
+#hLegend .lg span{flex:1;line-height:1.15}#hLegend .lg b{display:block;font-size:13px}#hLegend .lg i{display:block;font-style:normal;font-size:11px;color:var(--dim)}
+#hLegend .lg em{font-style:normal;font-weight:700;font-size:12px;color:#7dffb0}
+#hLegend .lg.off{opacity:.5}#hLegend .lg.off em{color:#c9c2b4}#hLegend .lg.on em{color:#c9e08a}
+#hLegend .lgf{margin-top:4px;font-size:11px;color:var(--dim);text-align:right}
+body.touch #hLegend{right:auto;left:max(12px,env(safe-area-inset-left));top:110px;bottom:auto;width:250px;font-size:12px}
+body.touch #hLegend .lg kbd{min-width:58px;font-size:11px}
+@media(max-height:520px){#hGoal{top:86px;font-size:12px;padding:4px 10px;max-width:calc(100vw - 330px)}body.touch #hLegend{top:124px;left:calc(max(12px,env(safe-area-inset-left)) + 168px);width:236px;padding:6px 8px}body.touch #hLegend .lg{padding:1px 0}body.touch #hLegend .lg i{display:none}}
 </style>
 </head>
 <body>
@@ -194,7 +224,7 @@ html,body{overscroll-behavior:none}
   <label class="check"><input type="checkbox" id="local"><span>Practice mode: every player is a browser window on <b>this one device</b>. Friends on other phones or laptops <b>can't join</b> while this is ticked.</span></label></details>
   <p id="menuErr" class="err"></p>
   <div class="links"><button class="linkbtn" id="btnHow">How to play</button><button class="linkbtn" id="btnMenuSet">Settings</button><button class="linkbtn" id="btnNetCheck">Check my connection</button></div>
-</div></div>
+</div><div class="card guide" id="guideCard"></div></div>
 
 <div id="lobby" class="screen hidden"><div class="card wide">
   <div id="soloHead" class="hidden"><h2 style="margin:0 0 4px">Solo vs bots</h2><p class="small" style="margin:0 0 10px">Just you and computer players, on this device. Roles rotate each round.</p></div>
@@ -216,8 +246,8 @@ html,body{overscroll-behavior:none}
     <label class="hidden">Torch battery<select id="optBat"><option value="70">Weak</option><option value="100">Normal</option><option value="140">Strong</option></select></label>
   </div>
   <div class="roles">
-    <div class="role hider"><h3>Hider</h3><p>Light 4 of the 5 candles around the house before time runs out (hold E / Become on one). Lighting shows you as yourself and alerts the seekers, so turn into furniture (E on an object) in between.</p></div>
-    <div class="role seeker"><h3>Seekers (1 or 2)</h3><p>Catch the hider, or guard the candles until time runs out. Check suspicious objects (click, or tap them on a phone; a wrong guess means a short wait), send the hound to the hider's room (F), cloak (Q).</p></div>
+    <div class="role hider"><h3>Hider</h3><p><b>1.</b> Turn into an object (E / Become). <b>2.</b> Light 4 of the 5 candles: hold E / Become on each for 5 s. You stay disguised, but the match strike shows on the seekers' map. <b>3.</b> Two catches and you lose.</p></div>
+    <div class="role seeker"><h3>Seekers (1 or 2)</h3><p><b>1.</b> Eyes shut while the hider hides: study the candle map. <b>2.</b> Check anything out of place (click, or tap it). <b>3.</b> Hound (F) finds their room; Mimic (Q) lets you wait in ambush as an object. <b>4.</b> Catch them twice, or keep them from 4 candles until time runs out.</p></div>
   </div>
   <p class="small">On a phone: left thumb moves, right thumb looks, buttons on the right. Works best sideways. Phones and laptops can play together.</p>
   <p class="small" id="lobHint"></p>
@@ -232,11 +262,13 @@ html,body{overscroll-behavior:none}
 <canvas id="cv" class="hidden"></canvas>
 <div id="hud" class="hidden">
   <div class="hrow">
-    <div class="hleft"><div class="pill" id="hRole"></div><div class="hbtns"><button id="btnQuit">Quit</button><button id="btnSet">Settings</button><button id="btnClip" class="hidden">● Clip</button><button id="btnFull" class="hidden">Full screen</button></div></div>
+    <div class="hleft"><div class="pill" id="hRole"></div><div class="hbtns"><button id="btnQuit">Quit</button><button id="btnSet">Settings</button><button id="btnHelp">Help</button><button id="btnClip" class="hidden">● Clip</button><button id="btnFull" class="hidden">Full screen</button></div></div>
     <div class="pill" id="hTimer"></div>
     <div class="pill" id="hRound"></div>
   </div>
+  <div id="hGoal"></div>
   <div id="banner"></div>
+  <div id="hLegend" class="hidden"></div>
   <div id="hStatus"></div>
   <div id="toast"></div>
   <div id="hKeys"></div>
@@ -6544,7 +6576,7 @@ function handleMsg(m){
     if(!V)return;V.hound={path:m.path,room:m.room,start:now(),howled:false,pantT:0};const s0=m.path[0],[v0,p0]=spatial(s0[0],s0[1]);SFX.snarl(v0,p0);
     const r=myRole();if(r==='hider')toast('Something is loose in the house… a hound, coming for your room.');else if(r==='seeker')toast(m.by===NET.me?'The hound is on the scent. It will howl in the hider\'s room.':'The hound is on the scent…');
   }else if(m.t==='break'){
-    if(!V)return;const r=myRole(),me=V.ents[NET.me];SFX.burst();V.chaseAt={x:m.x,y:m.y,until:now()+CFG.chaseLock};
+    if(!V)return;const r=myRole(),me=V.ents[NET.me];SFX.burst();V.broke=1;V.chaseAt={x:m.x,y:m.y,until:now()+CFG.chaseLock};
     if(r==='hider'){buzz([60,40,140]);V.shake=now()+0.6;V.shakeK=0.8;if(V.lighting)V.lighting=null;brief('<b style="color:#ff6a6a">You burst free!</b> Run, or turn into something straight away.',4,'#fff');}
     else{const near=PRED&&dist3({x:m.x,y:m.y},PRED)<5;if(near){buzz(70);V.shake=now()+0.5;V.shakeK=0.7;}
       const lit=(m.fl||[]).includes(NET.me);if(lit)V.flashW=now();
@@ -6717,10 +6749,37 @@ const HOW=[
   ['🕷','Phantom mode','Everything is the same for the hider, but the seekers are Phantoms. A Phantom crawls along floors, walls and ceilings, drifts through the air as a vast shadow, and passes through walls, and through floors and ceilings by pushing on for a moment. Inside a wall it can\'t see; listen for the scraping. It can only check or catch from the floor, so it has to drop down first, with a shriek.']];
 {const i=HOW.findIndex(h=>h[1]==='Phantom mode');if(i>=0)HOW.splice(i,1);} // Phantom mode is paused for now
 let howI=0;
-function showHow(i){howI=i;const [ic,h,p]=HOW[i];$('howBody').innerHTML=`<div class="big">${ic}</div><h3>${h}</h3><p>${p}</p>`;$('howStep').textContent=`${i+1} / ${HOW.length}`;
+// the full guide: what each side is trying to do, step by step, and every control on both devices
+function guideHTML(){
+  const R=(k,c,ph)=>`<tr><td>${k}</td><td><kbd>${c}</kbd></td><td><span class="tb">${ph}</span></td></tr>`;
+  return `<h2 class="gtitle">How to play</h2>
+  <p class="glead">One player is the <b class="gh">Hider</b>. Everyone else is a <b class="gs">Seeker</b>. Roles swap every round.</p>
+  <div class="gcols">
+   <div class="gcol hider"><h3>🕯️ Hider</h3><ol>
+    <li><b>Hide.</b> Look at any object and press <kbd>E</kbd> to turn into it. <kbd>Q</kbd> turns you into something random.</li>
+    <li><b>Light the candles.</b> Find 4 of the 5 candles and hold <kbd>E</kbd> on each one for 5 seconds. You stay disguised, but the match strike flashes on the seekers' map.</li>
+    <li><b>Don't get caught twice.</b> The first catch makes you burst free in a blinding flash. Run, or turn into something straight away.</li></ol>
+    <p class="gwin">You win if you light 4 candles.</p></div>
+   <div class="gcol seeker"><h3>👁 Seeker</h3><ol>
+    <li><b>Eyes shut.</b> While the hider hides, study the map. The candles are marked.</li>
+    <li><b>Hunt.</b> Aim at anything out of place and click (or tap it on a phone) to check it. A wrong guess locks you out for a few seconds.</li>
+    <li><b>Use your tricks.</b> <kbd>F</kbd> sends the hound to the hider's room. <kbd>Q</kbd> turns you into an object to wait in ambush. The hider can't tell.</li>
+    <li><b>Catch them twice.</b> The first catch only breaks their disguise. Tag them again before they hide.</li></ol>
+    <p class="gwin">You win if you catch them, or if time runs out first.</p></div>
+  </div>
+  <table class="gkeys"><tr><th></th><th>Computer</th><th>Phone</th></tr>
+   ${R('Move','W A S D','left thumb')}${R('Look around','mouse (click the game first)','drag right thumb')}
+   ${R('Become an object / light a candle (hider)','E','Become / Light')}${R('Random object (hider)','Q','Random')}
+   ${R('Check an object (seeker)','click or E','Check, or tap the object')}${R('Hound (seeker)','F','Hound')}${R('Mimic an object (seeker)','Q','Mimic')}
+   ${R('Sprint','Space','Sprint')}</table>
+  <p class="gtip">During a game, the box in the corner always shows what you can do right now, and the line under the timer tells you what to aim for. Press <kbd>H</kbd> (or tap <b>Help</b>) to show or hide it.</p>`;
+}
+function showHow(){$('howBody').innerHTML=guideHTML();$('howStep').classList.add('hidden');$('btnHowBack').classList.add('hidden');$('btnHowNext').textContent='Got it';$('howModal').classList.remove('hidden');}
+{const g=$('guideCard');if(g)g.innerHTML=guideHTML();}
+function showHowOld(i){howI=i;const [ic,h,p]=HOW[i];$('howBody').innerHTML=`<div class="big">${ic}</div><h3>${h}</h3><p>${p}</p>`;$('howStep').textContent=`${i+1} / ${HOW.length}`;
   $('btnHowBack').style.visibility=i?'visible':'hidden';$('btnHowNext').textContent=i<HOW.length-1?'Next':'Let\'s play';$('howModal').classList.remove('hidden');}
-$('btnHowNext').onclick=()=>{if(howI<HOW.length-1)showHow(howI+1);else{$('howModal').classList.add('hidden');try{localStorage.setItem('hm-howto','1');}catch(e){}}};
-$('btnHowBack').onclick=()=>showHow(Math.max(0,howI-1));$('btnHow').onclick=()=>showHow(0);
+$('btnHowNext').onclick=()=>{$('howModal').classList.add('hidden');try{localStorage.setItem('hm-howto','1');}catch(e){}};
+$('btnHow').onclick=()=>showHow();
 
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnJoin').click();});
 $('btnInvite').onclick=()=>{const t=$('inviteLink').dataset.full||$('inviteLink').textContent;
@@ -6741,7 +6800,7 @@ $('btnQuit').onclick=armQuit;
 function setMute(m){AU.muted=m;try{localStorage.setItem('shutters-muted',m?'1':'0');}catch(e){}if(AU.master)AU.master.gain.value=m?0:0.9;toast(m?'Sound off (M to turn on)':'Sound on');}
 function openSettings(){if(document.pointerLockElement)document.exitPointerLock();
   $('setGfx').value=SET.gfx||'3d';if(!r3Supported())$('setGfx').disabled=true;$('setSens').value=SET.sens;$('setInv').checked=!!SET.invert;$('setMusic').value=SET.music;$('setSfx').value=SET.sfx;$('setModal').classList.remove('hidden');}
-$('btnSet').onclick=openSettings;$('btnMenuSet').onclick=openSettings;
+$('btnSet').onclick=openSettings;$('btnHelp').onclick=()=>toggleLegend();$('btnMenuSet').onclick=openSettings;
 $('btnSetClose').onclick=()=>$('setModal').classList.add('hidden');
 // relay settings
 $('turnUrls').value=TURN.urls||'';$('turnUser').value=TURN.user||'';$('turnPass').value=TURN.pass||'';
@@ -6923,6 +6982,7 @@ function onKey(e){
   const r=myRole();
   if(e.code==='KeyE'){if(r==='hider')doBecome();else if(r==='seeker')doCheck();}
   if(e.code==='KeyF'&&r==='seeker')doHound();
+  if(e.code==='KeyH'){toggleLegend();return;}
   if(e.code==='KeyQ'){if(r==='seeker')(CFG.seekPower==='mimic'?doMimic:doCloak)();else if(r==='hider')doCurio();}
   if(e.code==='KeyC')clipSave();
   if(e.code==='Space'){e.preventDefault();if(isPhantomMode()&&r==='seeker')K.ri=1;else doSprint();}
@@ -7550,7 +7610,9 @@ function frame(){
   // players connected to someone else's game see their ping to the host
   const pg=!NET.host&&!NET.local&&NET.rtt>0?`<span class="ping ${pingCls(NET.rtt)}">${NET.rtt} ms${NET.path==='relay'?' · relay':''}</span>`:'';
   setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Candles ${litCount()}/${CFG.candlesNeed}${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${candleList()}</div>`:''}${pg}`);
-  setHud('hKeys',result?'':esc(role==='seeker'&&isPhantomMode()?'WASD move · Mouse look · Space rise (hold at the ceiling to pass up through it) · Shift sink · Click or E: check from the floor, or drop down · Esc frees mouse':role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
+  setHud('hGoal',result?'':goalText(role,myE));setHud('hLegend',result?'':legendHTML(role,myE));
+  $('hLegend').classList.toggle('hidden',!legendShown());
+  if(0)setHud('hKeys',result?'':esc(role==='seeker'&&isPhantomMode()?'WASD move · Mouse look · Space rise (hold at the ceiling to pass up through it) · Shift sink · Click or E: check from the floor, or drop down · Esc frees mouse':role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
   let banner='',status='';
   if(V.ph==='hide'){
     const c=Math.ceil(V.tl);
@@ -7561,17 +7623,18 @@ function frame(){
   const cdTxt=(v,name,key,col)=>v>0?`<span style="color:#8f95a5">${name} ${Math.ceil(v)}s</span>`:`<span style="color:${col}">${name} ready${TOUCH?'':' ('+key+')'}</span>`;
   if(result){}
   else if(role==='hider'&&myE){
-    status=[V.lk>0&&!myE.p?'<b style="color:#ff6a6a">RUN! Or hide right away</b>':myE.p?`You are a <b style="color:#5ee6a8">${PT[myE.p].n}</b>`:'<span style="color:#ffc857">Not disguised</span>',sprintTxt(myE)].filter(Boolean).join(' · ');
+    status=V.lk>0&&!myE.p?'<b style="color:#ff6a6a">RUN! Or hide right away</b>':myE.p?`You are a <b style="color:#5ee6a8">${PT[myE.p].n}</b>`:'<span style="color:#ffc857">Not disguised: anyone can see you</span>';
   }else if(role==='seeker'&&V.ph==='seek'&&myE){
-    status=(V.chk>0?`<span style="color:#8f95a5">Check again in ${Math.ceil(V.chk)}s</span>`:'<span style="color:#ff8a8a">Check ready</span>')+' · '+
+    status=isPhantomMode()?(V.chk>0?`<span style="color:#8f95a5">Check again in ${Math.ceil(V.chk)}s</span>`:'<span style="color:#ff8a8a">Check ready</span>')+' · '+
       // abilities appear here once they've been introduced
       (isPhantomMode()?(()=>{const st=PRED?phState(PRED.x,PRED.y,PRED.pz,PRED.phase):'floor';
         return `<b style="color:#d9c6ff">${{floor:'Crawling',wall:'On the wall',ceil:'On the ceiling',air:'Drifting',in:'Inside the walls'}[st]}</b>`+(st!=='floor'&&st!=='in'?' · drop down to strike':'');})():
-      (INTRO.has('F')?cdTxt(V.hc,'Hound','F','#ff8a8a')+' · ':'')+(INTRO.has('Q')?(CFG.seekPower==='mimic'?(myE.p?`<b style="color:#c9e08a">Mimicking a ${PT[myE.p].n}</b> <span style="color:#8f95a5">(${Math.ceil(myE.mi||0)}s · move or strike to break)</span>`:cdTxt(myE.ckc,'Mimic','Q','#c9e08a')):myE.ck>0?`<b style="color:#b9c3ff">Cloaked ${myE.ck.toFixed(1)}s</b>`:cdTxt(myE.ckc,'Cloak','Q','#b9c3ff'))+' · ':'')+sprintTxt(myE));
+      (INTRO.has('F')?cdTxt(V.hc,'Hound','F','#ff8a8a')+' · ':'')+(INTRO.has('Q')?(CFG.seekPower==='mimic'?(myE.p?`<b style="color:#c9e08a">Mimicking a ${PT[myE.p].n}</b> <span style="color:#8f95a5">(${Math.ceil(myE.mi||0)}s · move or strike to break)</span>`:cdTxt(myE.ckc,'Mimic','Q','#c9e08a')):myE.ck>0?`<b style="color:#b9c3ff">Cloaked ${myE.ck.toFixed(1)}s</b>`:cdTxt(myE.ckc,'Cloak','Q','#b9c3ff'))+' · ':'')+sprintTxt(myE)):(myE.p?`<b style="color:#c9e08a">Mimicking a ${PT[myE.p].n}</b> <span style="color:#8f95a5">(${Math.ceil(myE.mi||0)}s left)</span>`:'');
+    status=status.replace(/ · $/,'');const pre=s=>status=s+(status?' · '+status:'');
     // kept out of the middle of the screen: the minimap label and the arrow carry the rest
-    if(V.flashW&&now()-V.flashW<CFG.flash)status='<b style="color:#fff">Dazzled!</b> · '+status;
-    else if(myE.stun>0)status='<b style="color:#fff">Knocked back!</b> · '+status;
-    else if(V.lk>0)status=`<b style="color:#ff6a6a">After them! Tag the hider (${Math.ceil(V.lk)}s)</b> · `+status;
+    if(V.flashW&&now()-V.flashW<CFG.flash)pre('<b style="color:#fff">Dazzled!</b>');
+    else if(myE.stun>0)pre('<b style="color:#fff">Knocked back!</b>');
+    else if(V.lk>0)pre(`<b style="color:#ff6a6a">After them! Tag the hider (${Math.ceil(V.lk)}s)</b>`);
   }
   setHud('banner',banner);setHud('hStatus',status);
 }
@@ -7582,6 +7645,51 @@ function candleList(){
   return (M.candles||[]).filter(c=>M.secretOpen||!isSecretTile(tileOf(c.x,c.y))).map(c=>{const ri=roomAt(c.x,c.y),n=ri>=0?THEMES[M.rooms[ri].t].n.replace(/^(Grand|Master) /,''):'?';
     return `<span class="${c.lit?'on':''}">${c.lit?'✓ ':''}${n}${(c.w||1)>1?' ×2':''}</span>`;}).join('');
 }
+// ---- the on-screen guide: one line saying what to aim for, and a box of what you can do right now ----
+function goalText(role,me){
+  if(!V||!me)return '';const need=CFG.candlesNeed,left=Math.max(0,need-litCount());
+  if(role==='hider'){
+    if(V.ph==='hide')return me.p?`Good. You're a ${PT[me.p].n}. When the hunt starts, go light the candles.`:'Hide! Look at an object and become it before the hunt starts.';
+    if(V.lk>0&&!me.p)return 'You were caught once! Run, or turn into something right now.';
+    if(V.lighting)return 'Lighting… stay next to the candle until it catches (5 s).';
+    return `Light ${left} more candle${left===1?'':'s'}: hold ${TOUCH?'Become':'E'} on one for 5 s.${V.broke?' One more catch and you lose.':' Two catches and you lose.'}`;
+  }
+  if(role==='seeker'){
+    if(V.ph==='hide')return 'Eyes shut while the hider hides. Study the map: the candles are marked.';
+    if(V.lk>0)return 'Chase! Tag the hider before they hide again.';
+    if(me.p)return 'Keep still. When the hider comes close, strike.';
+    if(V.strikeAt&&now()<V.strikeAt.until)return 'A match was struck: check your map!';
+    return `Find the hider before they light ${left} more candle${left===1?'':'s'}. Check anything that looks out of place.${V.broke?' They\'ve been caught once: one more tag wins.':''}`;
+  }
+  return '';
+}
+function legendHTML(role,me){
+  if(!V||!me||(role!=='hider'&&role!=='seeker'))return '';
+  const hunt=V.ph==='seek',T=TOUCH,row=(key,act,what,st,cls)=>`<div class="lg${cls?' '+cls:''}"><kbd>${key}</kbd><span><b>${act}</b>${what?`<i>${what}</i>`:''}</span>${st?`<em>${st}</em>`:''}</div>`;
+  const cd=v=>v>0?`${Math.ceil(v)}s`:'ready',spr=me.su>0?'on':me.sc>0?`${Math.ceil(me.sc)}s`:'ready';
+  let h=`<div class="lgh">${role==='hider'?'You are the Hider':'You are a Seeker'}</div>`;
+  if(!T)h+=row('WASD','Move','','')+row('Mouse','Look','','');
+  if(role==='hider'){
+    h+=row(T?'Become':'E','Become an object','look at it first','','');
+    h+=row(T?'hold Become':'hold E','Light a candle',T?'':'stand at it for 5 s',hunt?`${litCount()}/${CFG.candlesNeed}`:'after hiding',hunt?'':'off');
+    h+=row(T?'Random':'Q','Random object',T?'':'anything, even odd things','');
+    h+=row(T?'Sprint':'Space',T?'Short burst of speed':'Sprint',T?'':'short burst',spr,me.sc>0&&!me.su?'off':'');
+  }else{
+    if(isPhantomMode())return h;
+    h+=row(T?'Check':'Click / E',T?'Check it, or tap the object':'Check an object',T?'':'wrong guess = lockout',hunt?cd(V.chk):'hunt only',V.chk>0||!hunt?'off':'');
+    const fOn=INTRO.has('F'),qOn=INTRO.has('Q');
+    h+=row(T?'Hound':'F',T?'Finds the hider\'s room':'Hound',T?'':'runs to the hider\'s room',!hunt?'hunt only':fOn?cd(V.hc):'soon',!fOn||V.hc>0||!hunt?'off':'');
+    h+=row(T?(me.p?'Unmask':'Mimic'):'Q',me.p?'Stop mimicking':T?'Become an object, wait':'Mimic an object',T?'':'wait in ambush',me.p?`${Math.ceil(me.mi||0)}s`:!hunt?'hunt only':qOn?cd(me.ckc):'soon',me.p?'on':!qOn||me.ckc>0||!hunt?'off':'');
+    h+=row(T?'Sprint':'Space',T?'Short burst of speed':'Sprint',T?'':'short burst',spr,me.sc>0&&!me.su?'off':'');
+  }
+  return h+`<div class="lgf">${T?'Tap Help to hide this':'H hides this'}</div>`;
+}
+// shown on computers unless hidden with H; on phones it opens during hiding and shuts itself once the hunt is under way
+let LEG=null;
+function legendShown(){if(LEG!==null)return LEG;if(!TOUCH){try{return localStorage.getItem('hm-legend')!=='0';}catch(e){return true;}}
+  return !!V&&(V.ph==='hide'||(V.ph==='seek'&&V.tl>CFG.seek-10));}
+function toggleLegend(){LEG=!legendShown();if(!TOUCH)try{localStorage.setItem('hm-legend',LEG?'1':'0');}catch(e){}}
+
 }
 
 
