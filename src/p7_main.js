@@ -258,11 +258,13 @@ function frame(){
   const insideNow=(myRole()==='hider'||myRole()==='seeker')&&V.ph!=='result';
   dpr=Math.min(window.devicePixelRatio||1,insideNow?1.25:1.5);
   if(CW!==innerWidth||CH!==innerHeight||cv.width!==Math.round(innerWidth*dpr)){CW=innerWidth;CH=innerHeight;cv.width=Math.round(CW*dpr);cv.height=Math.round(CH*dpr);}
-  for(const id in V.ents){
-    const e=V.ents[id],r=RP[id];
+  {const Tn=now();for(const id in V.ents){
+    const e=V.ents[id];
+    if(id!==NET.me){const p=smoothPos(id,Tn);if(p){RP[id]=p;continue;}}
+    const r=RP[id];
     if(!r||Math.hypot(r.x-e.x,r.y-e.y)>2)RP[id]={x:e.x,y:e.y};
     else{const k=Math.min(1,dt*20);r.x+=(e.x-r.x)*k;r.y+=(e.y-r.y)*k;}
-  }
+  }}
   const role=myRole(),result=V.ph==='result',inside=(role==='hider'||role==='seeker')&&!result;
   const myE=V.ents[NET.me];moving=false;
   if(inside&&myE){
@@ -298,7 +300,9 @@ function frame(){
   const R0=ROLE[role]||{n:'Spectator',c:'#aaa',keys:''},T=now();
   setHud('hRole',`<span style="color:${R0.c}">${R0.n}</span>`);
   setHud('hTimer',result?'<small>ROUND OVER</small>–':`<small>${V.ph==='hide'?'HIDING':'HUNT'}</small>${fmt(Math.ceil(V.tl))}`);
-  setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Candles ${litCount()}/${CFG.candlesNeed}`);
+  // players connected to someone else's game see their ping to the host
+  const pg=!NET.host&&!NET.local&&NET.rtt>0?`<span class="ping ${pingCls(NET.rtt)}">${NET.rtt} ms${NET.path==='relay'?' · relay':''}</span>`:'';
+  setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Candles ${litCount()}/${CFG.candlesNeed}${pg}`);
   setHud('hKeys',result?'':esc(role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
   let banner='',status='';
   if(V.ph==='hide'){

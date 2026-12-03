@@ -18,7 +18,7 @@ function handleMsg(m){
     clearTimeout(joinTimer);NET.me=m.you;V=null;
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
-    $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}</span></li>`).join('')
+    $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
       +(m.players.length<3?`<li><span class="small">Waiting for ${3-m.players.length} more player${m.players.length===2?'':'s'}…</span></li>`:'');
     $('lobHint').textContent=m.players.length<2?'You need at least 2 players to start (3 is best: one hider against two seekers).':m.players.length===2?'You can start now (one hider, one seeker) or wait for a third to make it two seekers.':'One hider against two seekers. The hider role rotates, so everyone hides once.';
     $('btnStart').classList.toggle('hidden',!NET.host);$('btnStart').disabled=m.players.length<2;$('lobWait').classList.toggle('hidden',NET.host);
@@ -39,13 +39,19 @@ function handleMsg(m){
     for(const id in m.roles)if(m.roles[id]==='hider')V.hiderId=id;
     V.seekerId=V.seekers.includes(NET.me)?NET.me:V.seekers[0];
     myAng=-Math.PI/2;$('hud').style.opacity='';$('overlay').classList.remove('result');$('overlay').classList.add('hidden');show('game');showRoleCard();
+  }else if(m.t==='po'){
+    const r=performance.now()-m.c;NET.rtt=NET.rtt?Math.round(NET.rtt*0.7+r*0.3):Math.round(r);
   }else if(m.t==='s'){
     if(!V)return;
+    // the fast lane can deliver out of order: an older snapshot than one we've already used is thrown away
+    if(typeof m.q==='number'){if(V.lastQ!=null&&m.q<=V.lastQ&&V.lastQ-m.q<600)return;V.lastQ=m.q;}
+    {const T=now();if(V.lastSnapT){const gap=T-V.lastSnapT;V.snapGap=V.snapGap?V.snapGap*0.9+gap*0.1:gap;V.snapJit=(V.snapJit||0)*0.9+Math.abs(gap-V.snapGap)*0.1;}V.lastSnapT=T;
+      V.hist=V.hist||{};for(const id in m.e){const q=m.e[id],h=V.hist[id]||(V.hist[id]=[]);h.push({t:T,x:q[0],y:q[1]});if(h.length>24)h.shift();}}
     try{sfxDiff(m);}catch(e){}
     const mine=m.e[NET.me];
     V.chk=mine&&mine.length>7?mine[7]:0;
     Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});
-    for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp){SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
+    for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp){if(now()-(V.poofT||0)>0.8)SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
         if(PT[pp]&&PT[pp].cur)brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}. Odd for this room, so pick your spot. ${TOUCH?'Tap Random':'Press Q'} again for something else.`,4);
         else{brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}.`+(V.hold?'':' Stay still and blend in.'),3);
           if(!V.hold&&!INTRO.has('Qh')){INTRO.add('Qh');try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}setTimeout(()=>{if(V&&myRole()==='hider')brief(`Tip: ${TOUCH?'tap Random':'press Q'} to turn into something random wherever you stand (sometimes something odd, like a coffin).`,6,'#ffd9a8');},3500);}}}
@@ -397,6 +403,7 @@ function doBecome(){
   if(AIM&&AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM&&AIM.kind==='n'){toast(AIM.name);return;}
   if(!AIM||AIM.kind!=='p'){toast(TOUCH?'Look at an object up close, then tap Become':'Look at an object up close, then press E');return;}
+  V.flashT=now();V.poofT=now();SFX.poof();buzz(12);
   act({a:'become',i:AIM.i});
 }
 // lighting a candle: hold E (or hold Become) while aiming at it
@@ -416,6 +423,9 @@ function doCheck(){
   if(AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM.kind==='n'){toast(AIM.name);return;}
   if(AIM.kind==='c')return;
+  if(V.chk>0){toast(`You can check again in ${Math.ceil(V.chk)}s.`);return;}
+  if(now()-(V.flashT||0)<0.35)return; // one press at a time
+  V.flashT=now();SFX.click();buzz(12);
   act({a:'check',k:AIM.kind,i:AIM.i==null?-1:AIM.i});
 }
 function doSprint(){
@@ -447,7 +457,7 @@ function doCurio(){
   if(V.lk>0){toast(`Too shaken to hide. Run! (${Math.ceil(V.lk)}s)`);return;}
   // anything at all, the odd stuff included; never the same thing twice in a row
   const me=V.ents[NET.me],all=Object.keys(PT).filter(k=>!(me&&me.p===k));
-  if(V.lighting)stopLight();act({a:'become',k:rndOf(all)});
+  if(V.lighting)stopLight();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:rndOf(all)});
 }
 function doCloak(){
   const me=V&&V.ents[NET.me];if(!me)return;
@@ -495,7 +505,7 @@ function sendInput(){
   if(PRED){inp.x=Math.round(PRED.x*1000)/1000;inp.y=Math.round(PRED.y*1000)/1000;if(now()<TPU)inp.tp=1;}
   if(NET.host){H.inputs[NET.me]=inp;return;}
   const s=JSON.stringify(inp),t=performance.now();
-  if(NET.hostConn&&((s!==lastSent&&t-lastSentT>33)||t-lastSentT>250)){NET.hostConn.send(Object.assign({t:'in'},inp));lastSent=s;lastSentT=t;}
+  if(NET.hostConn&&((s!==lastSent&&t-lastSentT>33)||t-lastSentT>250)){NET.hostConn.sendFast(Object.assign({t:'in',q:++NET.inSeq},inp));lastSent=s;lastSentT=t;}
 }
 
 /* ---------- first-person view: overlays and minimap ---------- */
@@ -575,7 +585,8 @@ function draw3D(role,myE){
     const col=role==='seeker'?(V.chk>0?'150,150,160':'255,90,90'):'94,230,168',hid=V.ents[V.hiderId];
     const txt=role==='seeker'?(V.chk>0?`Check again in ${Math.ceil(V.chk)}s`:`${TOUCH?'Tap it or tap Check':'Click'}: check the ${AIM.kind==='h'&&hid&&!hid.p?'hider':AIM.name}`):`${TOUCH?'Tap it or tap Become':'Press E'}: become the ${AIM.name}`;
     const bx=targetBox(AIM);
-    if(bx){const L=Math.max(8,Math.min(bx.w,bx.h)*0.28);ctx.strokeStyle=`rgba(${col},.95)`;ctx.lineWidth=3;ctx.beginPath();
+    const fl=Math.max(0,1-(now()-(V.flashT||0))/0.3);
+    if(bx){const L=Math.max(8,Math.min(bx.w,bx.h)*0.28);ctx.strokeStyle=fl>0?`rgba(255,255,255,${0.6+0.4*fl})`:`rgba(${col},.95)`;ctx.lineWidth=3+fl*3;ctx.beginPath();
       for(const [cx,cy,dx,dy] of [[bx.x0,bx.y0,1,1],[bx.x1,bx.y0,-1,1],[bx.x0,bx.y1,1,-1],[bx.x1,bx.y1,-1,-1]]){ctx.moveTo(cx+dx*L,cy);ctx.lineTo(cx,cy);ctx.lineTo(cx,cy+dy*L);}ctx.stroke();}
     else{ctx.strokeStyle=`rgba(${col},.9)`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(CW/2,CH/2,12,0,Math.PI*2);ctx.stroke();}
     const ty=bx?Math.min(CH-90,bx.y1+22):CH/2+40;
@@ -639,6 +650,7 @@ function projPt(x,y,z){
 }
 // everything you could check (seeker) or become (hider) within reach and in sight
 function targets(role){
+  if(!PRED||!V)return [];
   const out=[],fl=isUp(PRED.x),R=CFG.reach;
   const ok=(x,y)=>{if(isUp(x)!==fl)return false;const d=Math.hypot(x-PRED.x,y-PRED.y);return d<=R&&castRay(PRED.x,PRED.y,Math.atan2(y-PRED.y,x-PRED.x),d)>=d-0.35;};
   M.props.forEach((p,i)=>{if(isSecretTile(tileOf(p.x,p.y))&&!(M.puzzle&&M.puzzle.open))return;if(ok(p.x,p.y))out.push({kind:'p',i,name:PT[p.k].n,x:p.x,y:p.y,z:isUp(p.x)?FH:0,h:PT[p.k].h,tex:TX.prop[p.k]});});
@@ -694,3 +706,29 @@ function candleMarks(fl,T){
   const other=unlit.filter(c=>isUp(c.x)!==fl).length;
   V.candleOther=other?`${other} unlit ${fl?'downstairs':'upstairs'}`:'';
 }
+
+/* ---------- smooth movement for everyone else ----------
+   Other players are drawn a fraction of a second in the past, gliding between the positions the host sent.
+   The delay follows how steadily updates are arriving: a close, steady connection gets a tiny delay,
+   a far, jittery one a bit more, so nobody stutters. */
+function smoothPos(id,T){
+  const h=V.hist&&V.hist[id];if(!h||!h.length)return null;
+  const D=Math.max(0.06,Math.min(0.3,(V.snapGap||0.05)*1.6+(V.snapJit||0)*2.5)),tt=T-D;
+  if(tt<=h[0].t)return {x:h[0].x,y:h[0].y};
+  for(let i=h.length-1;i>0;i--){const a=h[i-1],b=h[i];
+    if(a.t<=tt&&tt<=b.t){if(Math.abs(b.x-a.x)>2.5||Math.abs(b.y-a.y)>2.5)return {x:b.x,y:b.y}; // stairs and teleports: no gliding through walls
+      const k=(tt-a.t)/Math.max(1e-3,b.t-a.t);return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k};}}
+  // updates are late: keep them moving a little way along their last heading, then hold
+  const b=h[h.length-1],a=h.length>1?h[h.length-2]:b,over=Math.min(0.15,tt-b.t),dt=Math.max(1e-3,b.t-a.t);
+  if(Math.abs(b.x-a.x)>2.5||dt>0.4)return {x:b.x,y:b.y};
+  let nx=b.x+(b.x-a.x)/dt*over,ny=b.y+(b.y-a.y)/dt*over;if(!canOccupy(nx,ny,0.05)){nx=b.x;ny=b.y;}
+  return {x:nx,y:ny};
+}
+/* ---------- ping ---------- */
+NET.inSeq=0;NET.rtt=0;NET.path='';
+const pingCls=ms=>ms<120?'good':ms<220?'ok':'bad';
+setInterval(()=>{
+  const c=NET.hostConn;if(!c||NET.host)return;
+  c.sendFast({t:'pg',c:performance.now(),r:NET.rtt|0,v:NET.path});
+},2000);
+setInterval(async()=>{const c=NET.hostConn;if(!c||NET.host||!c.pc)return;const r=await relayed(c.pc);if(r!=null)NET.path=r?'relay':'direct';},5000);

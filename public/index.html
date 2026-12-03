@@ -174,6 +174,9 @@ html,body{overscroll-behavior:none}
   #lobby .lobfoot{position:sticky;bottom:-16px;margin:0 -20px -16px;padding:10px 20px calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);z-index:3}
   #lobby .hostset{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
 }
+.ping{display:inline-block;font:600 10px Inter,sans-serif;padding:1px 6px;border-radius:8px;background:#0008;letter-spacing:.02em}
+.ping.good{color:#7be0a5}.ping.ok{color:#ffd27a}.ping.bad{color:#ff8a8a}
+#hRound .ping{display:block;margin:3px auto 0;width:max-content}
 </style>
 </head>
 <body>
@@ -5585,8 +5588,45 @@ function hide3D(){if(R3.cv&&R3.cv.style.display!=='none')R3.cv.style.display='no
 const TOK=(()=>{const mk=()=>'t'+Math.random().toString(36).slice(2,12);try{let t=sessionStorage.getItem('shutters-tok');if(!t){t=mk();sessionStorage.setItem('shutters-tok',t);}return t;}catch(e){return mk();}})();
 const NET={host:false,me:null,code:null,local:false,conns:new Map(),hostConn:null,lastHost:0,seen:{}};
 // messages that arrive before anyone is listening are queued, not dropped
-function mkConn(id,send){const c={id,send,_d:null,_c:null,_q:[],closed:false,onData(f){c._d=f;while(c._q.length)f(c._q.shift());},onClose(f){c._c=f;},_data(x){if(c._d)c._d(x);else c._q.push(x);},_close(){if(c.closed)return;c.closed=true;c._c&&c._c();}};return c;}
+function mkConn(id,send){const c={id,send,sendFast:x=>c.send(x),_d:null,_c:null,_q:[],closed:false,onData(f){c._d=f;while(c._q.length)f(c._q.shift());},onClose(f){c._c=f;},_data(x){if(c._d)c._d(x);else c._q.push(x);},_close(){if(c.closed)return;c.closed=true;c._c&&c._c();}};return c;}
 const URLP=new URLSearchParams(location.search),VIA=URLP.get('via');
+/* ---------- the fast lane ----------
+   Position updates (20 a second) and player inputs go on a second channel that never waits for a lost
+   packet: if one goes missing, the next one is only 50ms behind it anyway. Everything that must arrive
+   (a catch, a candle lit, the round ending) stays on the normal, reliable channel. Both ends open the
+   same pre-agreed channel, so no extra handshake is needed; until it's open, everything uses the reliable one. */
+function attachFast(c,pc){
+  try{
+    if(!c||c.fast||!pc||!pc.createDataChannel||URLP.get('nofast'))return;
+    const ch=pc.createDataChannel('hm-fast',{negotiated:true,id:900,ordered:false,maxRetransmits:0});
+    c.fast=ch;c.pc=pc;c.fastOk=false;
+    // only trust the lane once the other side has spoken on it (an older version of the game won't have it)
+    const hi=()=>{if(c.fastOk||c.closed)return;if(ch.readyState==='open')try{ch.send('{"t":"_fh"}');}catch(e){}setTimeout(hi,400);};
+    ch.onopen=hi;if(ch.readyState==='open')hi();
+    ch.onmessage=ev=>{let d;try{d=JSON.parse(ev.data);}catch(e){return;}if(!c.fastOk){c.fastOk=true;try{ch.send('{"t":"_fh"}');}catch(e){}}if(d&&d.t==='_fh')return;c._data(d);};
+    c.sendFast=x=>{if(c.fastOk&&ch.readyState==='open'){try{ch.send(JSON.stringify(x));return;}catch(e){}}c.send(x);};
+  }catch(e){console.warn('fast lane',e);}
+}
+// is this connection going through the relay? (asks the browser which route it picked)
+async function relayed(pc){
+  try{const st=await pc.getStats();let pair=null;const loc={};
+    st.forEach(r=>{if(r.type==='candidate-pair'&&r.nominated&&r.state==='succeeded')pair=pair&&pair.bytesReceived>r.bytesReceived?pair:r;if(r.type==='local-candidate')loc[r.id]=r;});
+    return !!(pair&&loc[pair.localCandidateId]&&loc[pair.localCandidateId].candidateType==='relay');}catch(e){return null;}
+}
+/* testing aid: ?lag=250&loss=0.05 makes this player's link to the host behave like a long, lossy one.
+   On the reliable channel a lost message holds up everything behind it (that's how it really behaves);
+   on the fast lane a lost message is simply gone. */
+const SIMLAG=+(URLP.get('lag')||0)/1000,SIMLOSS=+(URLP.get('loss')||0);
+function simLink(c){
+  if(!SIMLAG&&!SIMLOSS)return c;
+  const one=()=>SIMLAG/2*(0.85+Math.random()*0.3);
+  let relFree=0;const rel=(fn)=>{let t=performance.now()/1000+one();if(Math.random()<SIMLOSS)t+=SIMLAG+0.2;t=Math.max(t,relFree);relFree=t;setTimeout(fn,(t-performance.now()/1000)*1000);};
+  const fast=(fn)=>{if(Math.random()<SIMLOSS)return;setTimeout(fn,one()*1000);};
+  const send=c.send,sendFast=c.sendFast,data=c._data;
+  c.send=x=>rel(()=>send(x));c.sendFast=x=>{const viaFast=c.fastOk&&c.fast.readyState==='open';(viaFast?fast:rel)(()=>sendFast(x));};
+  c._data=x=>{(x&&(x.t==='s'||x.t==='po')&&c.fastOk?fast:rel)(()=>data(x));};
+  return c;
+}
 const PEER_OPTS=(()=>{const h=URLP.get('peerhost');if(!h)return {};const [host,port]=h.split(':');return {host,port:+(port||443),path:'/',secure:!/^(localhost|127\.)/.test(host)};})();
 const NOSTR_CFG={appId:'shutters-cd-v1',identity:'none'};if(URLP.get('relay'))NOSTR_CFG.relayConfig={urls:[URLP.get('relay')]};
 /* optional relay (TURN) server: when a network blocks direct connections, traffic goes through it instead.
@@ -5653,6 +5693,7 @@ function hostOpen(code,local,ok,err){
       p.on('open',()=>{NET.st.peer='ok';netUpd();});
       p.on('connection',dc=>{
         const c=mkConn('p:'+dc.peer,x=>{try{dc.send(x);}catch(e){}});
+        dc.on('open',()=>attachFast(c,dc.peerConnection));
         dc.on('data',d=>c._data(d));dc.on('close',()=>c._close());dc.on('error',()=>c._close());onClientConn(c);});
       p.on('disconnected',()=>{try{p.reconnect();}catch(e){}});
       p.on('error',e=>{if(e.type==='peer-unavailable')return;console.warn('PeerJS',e.type);NET.why.peer=e.type;if(NET.st.peer!=='ok'||e.type==='network')NET.st.peer='fail';netUpd();});
@@ -5669,7 +5710,9 @@ function hostOpen(code,local,ok,err){
         if(!d||typeof d!=='object')return;
         if(d.t==='_who'){iam(peerId);return;}
         let c=map.get(peerId);
-        if(!c){if(d.t!=='hello')return;c=mkConn('n:'+peerId,x=>{act.send(x,{target:peerId}).catch(()=>{});});map.set(peerId,c);onClientConn(c);}
+        if(!c){if(d.t!=='hello')return;c=mkConn('n:'+peerId,x=>{act.send(x,{target:peerId}).catch(()=>{});});
+          try{const pr=(room.getPeers()||{})[peerId];attachFast(c,pr&&(pr.connection||pr));}catch(e){}
+          map.set(peerId,c);onClientConn(c);}
         c._data(d);
       });
       room.onPeerLeave(({peerId})=>{const c=map.get(peerId);if(c){map.delete(peerId);c._close();}});
@@ -5704,7 +5747,7 @@ function clientOpen(code,local,ok,err,status){
       peer=new Peer(peerOpts());
       peer.on('open',()=>{
         const dc=peer.connect(PREFIX+code,{serialization:'json',reliable:true}),c=mkConn('host',x=>{try{dc.send(x);}catch(e){}});
-        dc.on('open',()=>win(c,'peer'));dc.on('data',d=>c._data(d));dc.on('close',()=>c._close());
+        dc.on('open',()=>{attachFast(c,dc.peerConnection);win(simLink(c),'peer');});dc.on('data',d=>c._data(d));dc.on('close',()=>c._close());
       });
       peer.on('error',e=>{peerErr=e.type;console.warn('PeerJS',e.type);});
     }catch(e){peerErr='blocked';}
@@ -5715,7 +5758,9 @@ function clientOpen(code,local,ok,err,status){
       room.onPeerJoin(({peerId})=>{if(!hostPeer)act.send({t:'_who'},{target:peerId}).catch(()=>{});});
       act.onMessage((d,{peerId})=>{
         if(!d||typeof d!=='object')return;
-        if(d.t==='_host'&&!hostPeer&&!done){hostPeer=peerId;c=mkConn('host',x=>{act.send(x,{target:hostPeer}).catch(()=>{});});win(c,'nostr');return;}
+        if(d.t==='_host'&&!hostPeer&&!done){hostPeer=peerId;c=mkConn('host',x=>{act.send(x,{target:hostPeer}).catch(()=>{});});
+          try{const pr=(room.getPeers()||{})[hostPeer];attachFast(c,pr&&(pr.connection||pr));}catch(e){}
+          win(simLink(c),'nostr');return;}
         if(peerId===hostPeer&&c&&d.t!=='_host')c._data(d);
       });
       room.onPeerLeave(({peerId})=>{if(peerId===hostPeer&&c)c._close();});
@@ -5751,10 +5796,10 @@ function pubBrowse(onAd){
 
 /* ---------- host ---------- */
 const H={players:[],inputs:{},game:null};
-function sendSnap(msg){if(H.game.tc%3!==2)for(const c of NET.conns.values())c.send(msg);handleMsg(msg);}
+function sendSnap(msg){msg.q=H.game.tc;if(H.game.tc%3!==2)for(const c of NET.conns.values())c.sendFast(msg);handleMsg(msg);}
 function hostBroadcast(msg){for(const c of NET.conns.values())c.send(msg);handleMsg(msg);}
 function sendLobby(){
-  const players=H.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot}));
+  const players=H.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,rt:p.rt||0,via:p.via||''}));
   for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local});
   handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local});pubUpdate();
 }
@@ -5781,7 +5826,9 @@ function onClientConn(c){
     }
     if(!c.pid||c.stale)return;
     NET.seen[c.pid]=now();
-    if(m.t==='in')H.inputs[c.pid]=m;
+    if(m.t==='in'){const o=H.inputs[c.pid];if(o&&typeof m.q==='number'&&typeof o.q==='number'&&m.q<=o.q&&o.q-m.q<60)return;H.inputs[c.pid]=m;}
+    else if(m.t==='pg'){c.sendFast({t:'po',c:m.c});const r=m.r|0,p=H.players.find(x=>x.id===c.pid);
+      if(p&&Math.abs((p.rt||0)-r)>25){p.rt=r;p.via=m.v||'';if(!H.game)sendLobby();}}
     else if(m.t==='act')hostAction(c.pid,m);
   });
   c.onClose(()=>{if(c.pid&&!c.stale&&NET.conns.get(c.pid)===c)playerGone(c.pid,'connection closed');});
@@ -6166,7 +6213,7 @@ function handleMsg(m){
     clearTimeout(joinTimer);NET.me=m.you;V=null;
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
-    $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}</span></li>`).join('')
+    $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
       +(m.players.length<3?`<li><span class="small">Waiting for ${3-m.players.length} more player${m.players.length===2?'':'s'}…</span></li>`:'');
     $('lobHint').textContent=m.players.length<2?'You need at least 2 players to start (3 is best: one hider against two seekers).':m.players.length===2?'You can start now (one hider, one seeker) or wait for a third to make it two seekers.':'One hider against two seekers. The hider role rotates, so everyone hides once.';
     $('btnStart').classList.toggle('hidden',!NET.host);$('btnStart').disabled=m.players.length<2;$('lobWait').classList.toggle('hidden',NET.host);
@@ -6187,13 +6234,19 @@ function handleMsg(m){
     for(const id in m.roles)if(m.roles[id]==='hider')V.hiderId=id;
     V.seekerId=V.seekers.includes(NET.me)?NET.me:V.seekers[0];
     myAng=-Math.PI/2;$('hud').style.opacity='';$('overlay').classList.remove('result');$('overlay').classList.add('hidden');show('game');showRoleCard();
+  }else if(m.t==='po'){
+    const r=performance.now()-m.c;NET.rtt=NET.rtt?Math.round(NET.rtt*0.7+r*0.3):Math.round(r);
   }else if(m.t==='s'){
     if(!V)return;
+    // the fast lane can deliver out of order: an older snapshot than one we've already used is thrown away
+    if(typeof m.q==='number'){if(V.lastQ!=null&&m.q<=V.lastQ&&V.lastQ-m.q<600)return;V.lastQ=m.q;}
+    {const T=now();if(V.lastSnapT){const gap=T-V.lastSnapT;V.snapGap=V.snapGap?V.snapGap*0.9+gap*0.1:gap;V.snapJit=(V.snapJit||0)*0.9+Math.abs(gap-V.snapGap)*0.1;}V.lastSnapT=T;
+      V.hist=V.hist||{};for(const id in m.e){const q=m.e[id],h=V.hist[id]||(V.hist[id]=[]);h.push({t:T,x:q[0],y:q[1]});if(h.length>24)h.shift();}}
     try{sfxDiff(m);}catch(e){}
     const mine=m.e[NET.me];
     V.chk=mine&&mine.length>7?mine[7]:0;
     Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});
-    for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp){SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
+    for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp){if(now()-(V.poofT||0)>0.8)SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
         if(PT[pp]&&PT[pp].cur)brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}. Odd for this room, so pick your spot. ${TOUCH?'Tap Random':'Press Q'} again for something else.`,4);
         else{brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}.`+(V.hold?'':' Stay still and blend in.'),3);
           if(!V.hold&&!INTRO.has('Qh')){INTRO.add('Qh');try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}setTimeout(()=>{if(V&&myRole()==='hider')brief(`Tip: ${TOUCH?'tap Random':'press Q'} to turn into something random wherever you stand (sometimes something odd, like a coffin).`,6,'#ffd9a8');},3500);}}}
@@ -6545,6 +6598,7 @@ function doBecome(){
   if(AIM&&AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM&&AIM.kind==='n'){toast(AIM.name);return;}
   if(!AIM||AIM.kind!=='p'){toast(TOUCH?'Look at an object up close, then tap Become':'Look at an object up close, then press E');return;}
+  V.flashT=now();V.poofT=now();SFX.poof();buzz(12);
   act({a:'become',i:AIM.i});
 }
 // lighting a candle: hold E (or hold Become) while aiming at it
@@ -6564,6 +6618,9 @@ function doCheck(){
   if(AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM.kind==='n'){toast(AIM.name);return;}
   if(AIM.kind==='c')return;
+  if(V.chk>0){toast(`You can check again in ${Math.ceil(V.chk)}s.`);return;}
+  if(now()-(V.flashT||0)<0.35)return; // one press at a time
+  V.flashT=now();SFX.click();buzz(12);
   act({a:'check',k:AIM.kind,i:AIM.i==null?-1:AIM.i});
 }
 function doSprint(){
@@ -6595,7 +6652,7 @@ function doCurio(){
   if(V.lk>0){toast(`Too shaken to hide. Run! (${Math.ceil(V.lk)}s)`);return;}
   // anything at all, the odd stuff included; never the same thing twice in a row
   const me=V.ents[NET.me],all=Object.keys(PT).filter(k=>!(me&&me.p===k));
-  if(V.lighting)stopLight();act({a:'become',k:rndOf(all)});
+  if(V.lighting)stopLight();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:rndOf(all)});
 }
 function doCloak(){
   const me=V&&V.ents[NET.me];if(!me)return;
@@ -6643,7 +6700,7 @@ function sendInput(){
   if(PRED){inp.x=Math.round(PRED.x*1000)/1000;inp.y=Math.round(PRED.y*1000)/1000;if(now()<TPU)inp.tp=1;}
   if(NET.host){H.inputs[NET.me]=inp;return;}
   const s=JSON.stringify(inp),t=performance.now();
-  if(NET.hostConn&&((s!==lastSent&&t-lastSentT>33)||t-lastSentT>250)){NET.hostConn.send(Object.assign({t:'in'},inp));lastSent=s;lastSentT=t;}
+  if(NET.hostConn&&((s!==lastSent&&t-lastSentT>33)||t-lastSentT>250)){NET.hostConn.sendFast(Object.assign({t:'in',q:++NET.inSeq},inp));lastSent=s;lastSentT=t;}
 }
 
 /* ---------- first-person view: overlays and minimap ---------- */
@@ -6723,7 +6780,8 @@ function draw3D(role,myE){
     const col=role==='seeker'?(V.chk>0?'150,150,160':'255,90,90'):'94,230,168',hid=V.ents[V.hiderId];
     const txt=role==='seeker'?(V.chk>0?`Check again in ${Math.ceil(V.chk)}s`:`${TOUCH?'Tap it or tap Check':'Click'}: check the ${AIM.kind==='h'&&hid&&!hid.p?'hider':AIM.name}`):`${TOUCH?'Tap it or tap Become':'Press E'}: become the ${AIM.name}`;
     const bx=targetBox(AIM);
-    if(bx){const L=Math.max(8,Math.min(bx.w,bx.h)*0.28);ctx.strokeStyle=`rgba(${col},.95)`;ctx.lineWidth=3;ctx.beginPath();
+    const fl=Math.max(0,1-(now()-(V.flashT||0))/0.3);
+    if(bx){const L=Math.max(8,Math.min(bx.w,bx.h)*0.28);ctx.strokeStyle=fl>0?`rgba(255,255,255,${0.6+0.4*fl})`:`rgba(${col},.95)`;ctx.lineWidth=3+fl*3;ctx.beginPath();
       for(const [cx,cy,dx,dy] of [[bx.x0,bx.y0,1,1],[bx.x1,bx.y0,-1,1],[bx.x0,bx.y1,1,-1],[bx.x1,bx.y1,-1,-1]]){ctx.moveTo(cx+dx*L,cy);ctx.lineTo(cx,cy);ctx.lineTo(cx,cy+dy*L);}ctx.stroke();}
     else{ctx.strokeStyle=`rgba(${col},.9)`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(CW/2,CH/2,12,0,Math.PI*2);ctx.stroke();}
     const ty=bx?Math.min(CH-90,bx.y1+22):CH/2+40;
@@ -6787,6 +6845,7 @@ function projPt(x,y,z){
 }
 // everything you could check (seeker) or become (hider) within reach and in sight
 function targets(role){
+  if(!PRED||!V)return [];
   const out=[],fl=isUp(PRED.x),R=CFG.reach;
   const ok=(x,y)=>{if(isUp(x)!==fl)return false;const d=Math.hypot(x-PRED.x,y-PRED.y);return d<=R&&castRay(PRED.x,PRED.y,Math.atan2(y-PRED.y,x-PRED.x),d)>=d-0.35;};
   M.props.forEach((p,i)=>{if(isSecretTile(tileOf(p.x,p.y))&&!(M.puzzle&&M.puzzle.open))return;if(ok(p.x,p.y))out.push({kind:'p',i,name:PT[p.k].n,x:p.x,y:p.y,z:isUp(p.x)?FH:0,h:PT[p.k].h,tex:TX.prop[p.k]});});
@@ -6842,6 +6901,32 @@ function candleMarks(fl,T){
   const other=unlit.filter(c=>isUp(c.x)!==fl).length;
   V.candleOther=other?`${other} unlit ${fl?'downstairs':'upstairs'}`:'';
 }
+
+/* ---------- smooth movement for everyone else ----------
+   Other players are drawn a fraction of a second in the past, gliding between the positions the host sent.
+   The delay follows how steadily updates are arriving: a close, steady connection gets a tiny delay,
+   a far, jittery one a bit more, so nobody stutters. */
+function smoothPos(id,T){
+  const h=V.hist&&V.hist[id];if(!h||!h.length)return null;
+  const D=Math.max(0.06,Math.min(0.3,(V.snapGap||0.05)*1.6+(V.snapJit||0)*2.5)),tt=T-D;
+  if(tt<=h[0].t)return {x:h[0].x,y:h[0].y};
+  for(let i=h.length-1;i>0;i--){const a=h[i-1],b=h[i];
+    if(a.t<=tt&&tt<=b.t){if(Math.abs(b.x-a.x)>2.5||Math.abs(b.y-a.y)>2.5)return {x:b.x,y:b.y}; // stairs and teleports: no gliding through walls
+      const k=(tt-a.t)/Math.max(1e-3,b.t-a.t);return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k};}}
+  // updates are late: keep them moving a little way along their last heading, then hold
+  const b=h[h.length-1],a=h.length>1?h[h.length-2]:b,over=Math.min(0.15,tt-b.t),dt=Math.max(1e-3,b.t-a.t);
+  if(Math.abs(b.x-a.x)>2.5||dt>0.4)return {x:b.x,y:b.y};
+  let nx=b.x+(b.x-a.x)/dt*over,ny=b.y+(b.y-a.y)/dt*over;if(!canOccupy(nx,ny,0.05)){nx=b.x;ny=b.y;}
+  return {x:nx,y:ny};
+}
+/* ---------- ping ---------- */
+NET.inSeq=0;NET.rtt=0;NET.path='';
+const pingCls=ms=>ms<120?'good':ms<220?'ok':'bad';
+setInterval(()=>{
+  const c=NET.hostConn;if(!c||NET.host)return;
+  c.sendFast({t:'pg',c:performance.now(),r:NET.rtt|0,v:NET.path});
+},2000);
+setInterval(async()=>{const c=NET.hostConn;if(!c||NET.host||!c.pc)return;const r=await relayed(c.pc);if(r!=null)NET.path=r?'relay':'direct';},5000);
 
 /* ---------- touch controls ---------- */
 const JOY={x:0,y:0};let joyId=null,joyO=null,lookId=null,lookX=0,lookY=0,btnKey='';
@@ -7103,11 +7188,13 @@ function frame(){
   const insideNow=(myRole()==='hider'||myRole()==='seeker')&&V.ph!=='result';
   dpr=Math.min(window.devicePixelRatio||1,insideNow?1.25:1.5);
   if(CW!==innerWidth||CH!==innerHeight||cv.width!==Math.round(innerWidth*dpr)){CW=innerWidth;CH=innerHeight;cv.width=Math.round(CW*dpr);cv.height=Math.round(CH*dpr);}
-  for(const id in V.ents){
-    const e=V.ents[id],r=RP[id];
+  {const Tn=now();for(const id in V.ents){
+    const e=V.ents[id];
+    if(id!==NET.me){const p=smoothPos(id,Tn);if(p){RP[id]=p;continue;}}
+    const r=RP[id];
     if(!r||Math.hypot(r.x-e.x,r.y-e.y)>2)RP[id]={x:e.x,y:e.y};
     else{const k=Math.min(1,dt*20);r.x+=(e.x-r.x)*k;r.y+=(e.y-r.y)*k;}
-  }
+  }}
   const role=myRole(),result=V.ph==='result',inside=(role==='hider'||role==='seeker')&&!result;
   const myE=V.ents[NET.me];moving=false;
   if(inside&&myE){
@@ -7143,7 +7230,9 @@ function frame(){
   const R0=ROLE[role]||{n:'Spectator',c:'#aaa',keys:''},T=now();
   setHud('hRole',`<span style="color:${R0.c}">${R0.n}</span>`);
   setHud('hTimer',result?'<small>ROUND OVER</small>–':`<small>${V.ph==='hide'?'HIDING':'HUNT'}</small>${fmt(Math.ceil(V.tl))}`);
-  setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Candles ${litCount()}/${CFG.candlesNeed}`);
+  // players connected to someone else's game see their ping to the host
+  const pg=!NET.host&&!NET.local&&NET.rtt>0?`<span class="ping ${pingCls(NET.rtt)}">${NET.rtt} ms${NET.path==='relay'?' · relay':''}</span>`:'';
+  setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Candles ${litCount()}/${CFG.candlesNeed}${pg}`);
   setHud('hKeys',result?'':esc(role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
   let banner='',status='';
   if(V.ph==='hide'){

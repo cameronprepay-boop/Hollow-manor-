@@ -1,9 +1,9 @@
 /* ---------- host ---------- */
 const H={players:[],inputs:{},game:null};
-function sendSnap(msg){if(H.game.tc%3!==2)for(const c of NET.conns.values())c.send(msg);handleMsg(msg);}
+function sendSnap(msg){msg.q=H.game.tc;if(H.game.tc%3!==2)for(const c of NET.conns.values())c.sendFast(msg);handleMsg(msg);}
 function hostBroadcast(msg){for(const c of NET.conns.values())c.send(msg);handleMsg(msg);}
 function sendLobby(){
-  const players=H.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot}));
+  const players=H.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,rt:p.rt||0,via:p.via||''}));
   for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local});
   handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local});pubUpdate();
 }
@@ -30,7 +30,9 @@ function onClientConn(c){
     }
     if(!c.pid||c.stale)return;
     NET.seen[c.pid]=now();
-    if(m.t==='in')H.inputs[c.pid]=m;
+    if(m.t==='in'){const o=H.inputs[c.pid];if(o&&typeof m.q==='number'&&typeof o.q==='number'&&m.q<=o.q&&o.q-m.q<60)return;H.inputs[c.pid]=m;}
+    else if(m.t==='pg'){c.sendFast({t:'po',c:m.c});const r=m.r|0,p=H.players.find(x=>x.id===c.pid);
+      if(p&&Math.abs((p.rt||0)-r)>25){p.rt=r;p.via=m.v||'';if(!H.game)sendLobby();}}
     else if(m.t==='act')hostAction(c.pid,m);
   });
   c.onClose(()=>{if(c.pid&&!c.stale&&NET.conns.get(c.pid)===c)playerGone(c.pid,'connection closed');});
