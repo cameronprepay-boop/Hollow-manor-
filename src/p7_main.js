@@ -52,12 +52,11 @@ function touchFrame(){
     if(k==='cloak'&&me)b.classList.toggle('cd',me.ckc>0);
     if(k==='check'){b.classList.toggle('cd',V.chk>0);if(isPhantomMode()&&PRED){const lab=phState(PRED.x,PRED.y,PRED.pz,PRED.phase)==='floor'?'Check':'Drop';if(b.firstChild&&b.firstChild.nodeType===3&&b.firstChild.textContent!==lab)b.firstChild.textContent=lab;}}
     if(k==='rise')b.classList.toggle('on',!!K.ri);if(k==='sink')b.classList.toggle('on',!!K.si);
-    if(k==='curio')b.classList.toggle('cd',V.lk>0);
     if(k==='torch')b.classList.toggle('on',!!V.to&&V.bt>0);
     if(k==='cloak'&&me)b.classList.toggle('on',me.ck>0);
     if(k==='mimic'&&me){b.classList.toggle('on',!!me.p);b.classList.toggle('cd',!me.p&&me.ckc>0);const lab=me.p?'Unmask':'Mimic';if(b.firstChild&&b.firstChild.nodeType===3&&b.firstChild.textContent!==lab)b.firstChild.textContent=lab;}
     // seconds left on anything that's recharging
-    const left=!me?0:k==='check'?V.chk:k==='hound'?V.hc:k==='cloak'?(me.ck>0?0:me.ckc):k==='mimic'?(me.p?0:me.ckc):k==='sprint'?(me.su>0?0:me.sc):k==='curio'?V.lk:0;
+    const left=!me?0:k==='check'?V.chk:k==='hound'?V.hc:k==='cloak'?(me.ck>0?0:me.ckc):k==='mimic'?(me.p?0:me.ckc):k==='sprint'?(me.su>0?0:me.sc):0;
     const n=left>0.05&&left<90?Math.ceil(left)+'s':'';if((b.dataset.n||'')!==n){if(n)b.dataset.n=n;else delete b.dataset.n;}
   }
 }
@@ -317,7 +316,7 @@ function frame(){
   const cdTxt=(v,name,key,col)=>v>0?`<span style="color:#8f95a5">${name} ${Math.ceil(v)}s</span>`:`<span style="color:${col}">${name} ready${TOUCH?'':' ('+key+')'}</span>`;
   if(result){}
   else if(role==='hider'&&myE){
-    status=[V.lk>0?`<b style="color:#ff6a6a">RUN! Hide again in ${Math.ceil(V.lk)}s</b>`:myE.p?`You are a <b style="color:#5ee6a8">${PT[myE.p].n}</b>`:'<span style="color:#ffc857">Not disguised</span>',sprintTxt(myE)].filter(Boolean).join(' · ');
+    status=[V.lk>0&&!myE.p?'<b style="color:#ff6a6a">RUN! Or hide right away</b>':myE.p?`You are a <b style="color:#5ee6a8">${PT[myE.p].n}</b>`:'<span style="color:#ffc857">Not disguised</span>',sprintTxt(myE)].filter(Boolean).join(' · ');
   }else if(role==='seeker'&&V.ph==='seek'&&myE){
     status=(V.chk>0?`<span style="color:#8f95a5">Check again in ${Math.ceil(V.chk)}s</span>`:'<span style="color:#ff8a8a">Check ready</span>')+' · '+
       // abilities appear here once they've been introduced

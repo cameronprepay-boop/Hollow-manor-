@@ -107,7 +107,6 @@ function hostAction(id,a){
   if(a.a==='skipTut'){g.hold=false;return;}
   if(a.a==='become'&&role==='hider'){
     if((a.i|0)<0&&!a.k){e.p=null;return;}
-    if(t<(e.lock||0))return; // just broke free: no hiding until the chase cools off
     if(a.k){if(!PT[a.k])return;e.p=a.k;if(g.hold)g.hold=false;return;} // "become random": any object, wherever you stand
     const pr=M.props[a.i|0];if(!pr||isUp(pr.x)!==isUp(e.x)||Math.hypot(pr.x-e.x,pr.y-e.y)>CFG.reach+0.6)return;
     e.p=pr.k;if(g.hold)g.hold=false;
@@ -119,9 +118,9 @@ function hostAction(id,a){
       if(pz.prog>=3){pz.open=true;openSecret(M);g.clue={x:M.secret%M.W+.5,y:Math.floor(M.secret/M.W)+.5,t,kind:'secret'};hostBroadcast({t:'secret',by:id});}}
     else if(pz.order.slice(0,pz.prog).indexOf(i)<0){pz.prog=0;hostBroadcast({t:'pz',prog:0,i,wrong:1});}
   }else if(a.a==='light'&&role==='hider'&&g.phase==='seek'){
-    // start lighting a candle: you have to show yourself and stay next to it
+    // start lighting a candle: stay next to it (disguised or not); the match strike can be heard
     const c=M.candles[a.i|0];if(!c||c.lit||isUp(c.x)!==isUp(e.x)||Math.hypot(c.x-e.x,c.y-e.y)>1.4)return;
-    e.p=null;g.lightI=a.i|0;g.lightT=t;g.clue={x:c.x,y:c.y,t,kind:'strike'};hostBroadcast({t:'strike',x:Math.round(c.x*10)/10,y:Math.round(c.y*10)/10});
+    g.lightI=a.i|0;g.lightT=t;g.clue={x:c.x,y:c.y,t,kind:'strike'};hostBroadcast({t:'strike',x:Math.round(c.x*10)/10,y:Math.round(c.y*10)/10});
   }else if(a.a==='unlight'&&role==='hider'){g.lightI=-1;
   }else if(a.a==='drop'&&role==='seeker'&&isPhantomMode()&&g.phase==='seek'&&e.ps!=='floor'&&e.ps!=='in'){
     // it lets go: falls to the floor with a shriek, and needs a moment to gather itself before it can strike
@@ -235,7 +234,7 @@ function hostTick(){
     // salt lines: did the hider just step through one?
     // candle being lit: cancelled if the hider walks away or disguises; done after lightTime
     if(g.phase==='seek'&&g.lightI>=0){const c=M.candles[g.lightI];
-      if(!c||c.lit||h.p||isUp(c.x)!==isUp(h.x)||Math.hypot(c.x-h.x,c.y-h.y)>1.6)g.lightI=-1;
+      if(!c||c.lit||isUp(c.x)!==isUp(h.x)||Math.hypot(c.x-h.x,c.y-h.y)>1.6)g.lightI=-1;
       else if(t-g.lightT>=CFG.lightTime){c.lit=1;const i=g.lightI;g.lightI=-1;buildLight(M);const n=litCount();
         g.clue={x:c.x,y:c.y,t,kind:'candle'};hostBroadcast({t:'candle',i,n});if(n>=CFG.candlesNeed){endRound('hider','candles');return;}}}
     if(g.phase==='seek'&&g.salt.length){const di=doorAt[tileOf(h.x,h.y)];if(di>=0&&g.salt.includes(di)){g.salt=g.salt.filter(x=>x!==di);g.clue={x:h.x,y:h.y,t,kind:'salt'};hostBroadcast({t:'salted',i:di});}}
@@ -245,7 +244,7 @@ function hostTick(){
   for(const id in g.ents){const x=g.ents[id];e[id]=[r2(x.x),r2(x.y),r2(x.a),x.m,cd(x.su),cd(x.sc),x.p||''];if(g.roles[id]==='seeker')e[id].push(cd(x.checkCd),0,0,cd(x.ck||0),cd(x.ckCd),cd(x.stun||0),r2(x.pz||0),x.ps||'floor',cd(x.mi||0));}
   const ak={};for(const id in g.ents)if(typeof g.ents[id].ack==='number')ak[id]=g.ents[id].ack;
   g.tc=(g.tc||0)+1;sendSnap({t:'s',ht:Math.round(t*1000),ak,ph:g.phase,tl:cd(g.phaseEnd),e,n:[],
-    hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,lk:cd(g.ents[g.hiderId].lock||0)});
+    hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,lk:g.ents[g.hiderId].p?0:cd(g.ents[g.hiderId].lock||0)}); // the chase arrow lasts until the hider disguises again
 }
 function ticker(fn,hz){
   try{const w=new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${1000/hz})`],{type:'text/javascript'})));w.onmessage=fn;return;}catch(e){}

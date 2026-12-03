@@ -72,7 +72,7 @@ function botSeeker(g,t,dt,id,e,b,h){
   b.seenT=visible?(b.seenT||t):0;const noticed=visible&&t-b.seenT>lv.react; // a moment to react
   if(t>=b.think){b.think=t+Math.min(0.35,lv.react+0.1);
     // the hider just burst free: people get an arrow to them, so do the bots
-    const bolting=lv.know&&t<g.chaseUntil;
+    const bolting=lv.know&&t<g.chaseUntil&&!h.p;
     if(bolting){b.lastClue=t;b.mode='chase';b.lastSeen=t;botPath(b,e,h.x,h.y);if(t>=e.sc)hostAction(id,{a:'sprint'});}
     else if(noticed||(b.mode==='chase'&&t-(b.lastSeen||0)<1.2)){
       if(noticed)b.lastSeen=t;b.lastClue=t;
@@ -127,7 +127,8 @@ function botSeeker(g,t,dt,id,e,b,h){
   if(isPhantomMode()&&b.goal&&isUp(b.goal.x)===isUp(e.x)&&Math.hypot(b.goal.x-e.x,b.goal.y-e.y)>6&&Math.random()<0.5){b.fly={x:b.goal.x,y:b.goal.y};b.path=[];}
 }
 function botHider(g,t,dt,id,e,b){
-  const seekers=g.seekers.map(s=>g.ents[s]),near=r=>seekers.some(s=>dist3(s,e)<r),spotted=seekers.some(s=>sees(s,e,7)),lv=botLv();
+  const seekers=g.seekers.map(s=>g.ents[s]).filter(s=>!s.p), // a mimicking seeker gives nothing away
+    near=r=>seekers.some(s=>dist3(s,e)<r),spotted=seekers.some(s=>sees(s,e,7)),lv=botLv();
   const speed=CFG.hSpeed*(t<e.su?CFG.sprintMul:1);
   // just burst out of a disguise: run for it, away from the seekers, until hiding is possible again
   if(t<(e.lock||0)){
