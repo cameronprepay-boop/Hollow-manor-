@@ -185,8 +185,8 @@ function render3D(P,ang,feetZ,horOffC,role){
     if(pz.note)spr.push({x:pz.note[0],y:pz.note[1],z:isUp(pz.note[0])?FH:0,tex:TX.note,hgt:.55,aim:{kind:'n',name:noteText()}});}}
   // objective candles: always clearly visible, with a pulsing golden halo until they're lit (decorative candelabras have none)
   (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))spr.push({x:cd.x,y:cd.y,z:(isUp(cd.x)?FH:0)+0.02,tex:TX.flare,hgt:.95,noFog:true,add:true,noZ:false,alpha:0.32+0.18*Math.sin(T*3+i)});});
-  (M.candles||[]).forEach((cd,i)=>spr.push({x:cd.x,y:cd.y,z:isUp(cd.x)?FH:0,tex:(cd.w>1?(cd.lit?TX.blackcandleLit:TX.blackcandle):(cd.lit?TX.candleLit:TX.candle)),hgt:.62,glow:true,
-    aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to light)'}:null}));
+  (M.candles||[]).forEach((cd,i)=>spr.push({x:cd.x,y:cd.y,z:isUp(cd.x)?FH:0,tex:(cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candle)),hgt:.62,glow:true,
+    aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to snuff)'}:null}));
   for(const [x,y] of M.chand)spr.push({x,y,z:(isUp(x)?F2:FH)-0.42,tex:TX.chand,hgt:.36,noFog:true});
   for(const di of (V.sl||[])){const d=M.doors[di];if(d)spr.push({x:d.x+.5,y:d.y+.5,z:isUp(d.x)?FH:0,tex:TX.salt,hgt:.07,noFog:true,flatOnFloor:true});}
   const hp=houndPos();if(hp){const rt=(hp.vx*Math.cos(ang+1.5708)+hp.vy*Math.sin(ang+1.5708))>=0,fr=hp.howl?0:Math.floor(T*9)%2;

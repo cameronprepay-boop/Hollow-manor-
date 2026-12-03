@@ -239,7 +239,7 @@ function buildLight(m){
   const W=m.W,lm=new Float32Array(W*m.H),src=[];
   m.props.forEach(p=>{if(p.k==='lamp'||p.k==='candelabra')src.push([p.x,p.y,3.4,.8]);});
   m.chand.forEach(([x,y])=>src.push([x,y,6,.85]));
-  (m.candles||[]).forEach(c=>{if(c.lit)src.push([c.x,c.y,3.2,.8]);});
+  (m.candles||[]).forEach(c=>{if(!c.lit)src.push([c.x,c.y,3.2,.8]);}); // burning candles light their rooms; snuffed ones leave them dark
   for(let i=0;i<W*m.H;i++){if(!m.sp[i])continue;const x=i%W,y=Math.floor(i/W);
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*W+x+dx;if(j>=0&&j<W*m.H&&!m.g[j]){
       if(m.sp[i]===1)src.push([x+.5+dx*.9,y+.5+dy*.9,4.5,.95]);else if(m.sp[i]===2)src.push([x+.5+dx*.7,y+.5+dy*.7,2.2,.32]);}}}

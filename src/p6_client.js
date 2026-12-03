@@ -1,7 +1,7 @@
 /* ---------- shared client state ---------- */
 let V=null,RP={},screen='menu',joinTimer=null;
 function show(name){
-  screen=name;musicFor(name);
+  screen=name;musicFor(name);if(name==='menu')voiceStop();
   $('menu').classList.toggle('hidden',name!=='menu');$('lobby').classList.toggle('hidden',name!=='lobby');
   $('cv').classList.toggle('hidden',name!=='game');if(name!=='game')$('hud').style.opacity='';$('hud').classList.toggle('hidden',name!=='game');
   $('touch').classList.toggle('hidden',!(TOUCH&&name==='game'));if(name!=='game'){$('roleCard').classList.add('hidden');$('tutBox').classList.add('hidden');}
@@ -15,11 +15,11 @@ function handleMsg(m){
   if(!m||typeof m!=='object')return;
   NET.lastHost=now();
   if(m.t==='lobby'){
-    clearTimeout(joinTimer);NET.me=m.you;V=null;
+    clearTimeout(joinTimer);NET.me=m.you;V=null;voiceAuto();
     {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`Mode: <b>${MN[m.mode]||'Classic'}</b>`;}
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
-    $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
+    $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li data-pid="${esc(p.id)}"><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
       +(m.players.length<3?`<li><span class="small">Waiting for ${3-m.players.length} more player${m.players.length===2?'':'s'}…</span></li>`:'');
     $('lobHint').textContent=m.players.length<2?'You need at least 2 players to start (3 is best: one hider against two seekers).':m.players.length===2?'You can start now (one hider, one seeker) or wait for a third to make it two seekers.':'One hider against two seekers. The hider role rotates, so everyone hides once.';
     $('btnStart').classList.toggle('hidden',!NET.host);$('btnStart').disabled=m.players.length<2;$('lobWait').classList.toggle('hidden',NET.host);
@@ -77,10 +77,10 @@ function handleMsg(m){
     if(V.ents[V.hiderId])Object.assign(V.ents[V.hiderId],{x:m.hp[0],y:m.hp[1]});
     (m.sps||[]).forEach((p,k)=>{const e=V.ents[V.seekers[k]];if(e)Object.assign(e,{x:p[0],y:p[1]});});
     const hn=esc(V.names[V.hiderId]),sn=esc(V.names[m.sid]),dis=PT[m.p]?` disguised as a ${PT[m.p].n}`:'',where=roomLabel(m.hr);
-    const title=m.why==='candles'?`${hn} lit the candles!`:m.why==='time'?'The candles stay dark':m.chase?'Caught after a chase!':'Found!';
-    const sub=m.why==='candles'?`${m.lit} candles burning: ${hn} wins, ${fmt(m.at)} into the hunt. Last seen ${dis?dis.slice(1)+', ':''}${where}.`
-      :m.why==='time'?`Time's up. ${hn} only lit ${m.lit} of the ${CFG.candlesNeed} candles needed${dis}, hiding in ${where}.${m.walk!=null?` ${sn} was a ${m.walk} m walk away.`:''}`
-      :`${sn} found ${hn}${dis} (${where}) after ${fmt(m.at)}, with ${m.lit} of ${CFG.candlesNeed} candles lit.`;
+    const title=m.why==='candles'?`${hn} snuffed out the candles!`:m.why==='time'?'The candles still burn':m.chase?'Caught after a chase!':'Found!';
+    const sub=m.why==='candles'?`${m.lit} candles snuffed out: ${hn} wins, ${fmt(m.at)} into the hunt. Last seen ${dis?dis.slice(1)+', ':''}${where}.`
+      :m.why==='time'?`Time's up. ${hn} only snuffed ${m.lit} of the ${CFG.candlesNeed} candles needed${dis}, hiding in ${where}.${m.walk!=null?` ${sn} was a ${m.walk} m walk away.`:''}`
+      :`${sn} found ${hn}${dis} (${where}) after ${fmt(m.at)}, with ${m.lit} of ${CFG.candlesNeed} candles snuffed.`;
     const showRes=()=>{if(!V||V.res!==m)return;$('hud').style.opacity='';
       overlay(`<h2 style="color:${m.w==='seeker'?ROLE.seeker.c:ROLE.hider.c}">${title}</h2><p class="sub">${sub}</p>${scoreList(m.scores,m.gain)}<p class="small">${m.last?'Final scores coming up…':'Next round starting soon. Roles rotate.'}</p>`);
       $('overlay').classList.add('result');};
@@ -103,12 +103,12 @@ function handleMsg(m){
     else if(r==='seeker')toast(`${who} checked a ${PT[pr.k].n}. Not the hider.`);
     else if(r==='hider')toast(`${who} checked a ${PT[pr.k].n}. Phew.`);
   }else if(m.t==='strike'){
-    // a match strikes: heard only nearby
+    // breath on a flame: heard only nearby
     if(!V||!PRED)return;const d=dist3({x:m.x,y:m.y},PRED),v=Math.max(0,1-d/CFG.strikeR);
     if(myRole()==='seeker')V.strikeAt={x:m.x,y:m.y,until:now()+5}; // and it pulses on the seekers' map, wherever they are
     if(m.x===V.lighting?.x&&m.y===V.lighting?.y)return;
-    if(v>0){const[,pn]=spatial(m.x,m.y);noise(0.12,{type:'highpass',freq:2500,vol:.35*v,pan:pn});noise(0.6,{type:'bandpass',freq:900,vol:.18*v,pan:pn,at:.08});
-      if(myRole()==='seeker')toast(v>0.5?'A match strikes, very close!':'You hear a match strike nearby…');}
+    if(v>0){const[,pn]=spatial(m.x,m.y);noise(0.9,{type:'bandpass',freq:1400,vol:.28*v,pan:pn});noise(0.6,{type:'lowpass',freq:500,vol:.14*v,pan:pn,at:.1});
+      if(myRole()==='seeker')toast(v>0.5?'Someone is blowing on a candle, very close!':'A candle flame gutters nearby…');}
   }else if(m.t==='pz'){
     if(!V||!M.puzzle)return;M.puzzle.prog=m.prog;const b=M.busts[m.i];
     if(b&&PRED){const d=dist3({x:b[0],y:b[1]},PRED),v=Math.max(0,1-d/10);const[,pn]=spatial(b[0],b[1]);
@@ -120,9 +120,9 @@ function handleMsg(m){
     toast(m.by===NET.me?'The bookcase swings open… a hidden study!':'Stone grinds on stone… something opened upstairs in the Library.');
   }else if(m.t==='candle'){
     if(!V)return;const c=M.candles[m.i];if(!c)return;c.lit=1;if(V.lighting&&V.lighting.i===m.i)V.lighting=null;buildLight(M);const r=myRole(),need=CFG.candlesNeed;
-    tone(784,0.5,{vol:.12});tone(1175,0.9,{vol:.1,at:.12});
-    if(r==='hider'){buzz(35);brief(`${(c.w||1)>1?'Black candle lit, worth two!':'Candle lit!'}  ${m.n} of ${need}${m.n<need?'. Still disguised.':''}`,3.5,'#ffd27a');}
-    else{toast(`Candle lit · ${roomLabel(roomAt(c.x,c.y))}${(c.w||1)>1?' (black candle, worth two)':''}`);if(r==='seeker')hint('F');}
+    noise(0.5,{type:'lowpass',freq:700,vol:.16});tone(196,1.2,{type:'triangle',vol:.07,at:.1});tone(147,1.6,{type:'triangle',vol:.06,at:.3});
+    if(r==='hider'){buzz(35);brief(`${(c.w||1)>1?'Black candle snuffed, worth two!':'Candle snuffed!'}  ${m.n} of ${need}${m.n<need?'. Still disguised.':''}`,3.5,'#c9c2b4');}
+    else{toast(`A candle went out · ${roomLabel(roomAt(c.x,c.y))}${(c.w||1)>1?' (black candle, worth two)':''}`);if(r==='seeker')hint('F');}
     V.candleAt={x:c.x,y:c.y,until:now()+4};
   }else if(m.t==='scream'){
     if(!V)return;const r=myRole();
@@ -313,7 +313,7 @@ function closeFind(){if(FIND){clearInterval(FIND.iv);try{FIND.room&&FIND.room.le
 $('btnFind').onclick=openFind;$('btnFindAgain').onclick=openFind;$('btnFindClose').onclick=closeFind;
 // how to play: shown once on the first visit, and from the menu
 const HOW=[
-  ['🕯️','The hider lights candles','One player hides. To win they must light 4 of the 5 candles hidden around the house before time runs out. Hold E (or hold Become) on a candle for 5 seconds. You stay disguised while you light it, but the match strike can be heard, and it flashes on the seekers\' map.'],
+  ['🕯️','The hider snuffs candles','One player hides. To win they must snuff out 4 of the 5 candles burning around the house before time runs out. Hold E (or hold Become) on a candle for 5 seconds. You stay disguised while you light it, but the match strike can be heard, and it flashes on the seekers\' map.'],
   ['🪑','…disguised as furniture','Between candles the hider turns into any object in the house: look at it and press E. Standing still as a vase in a room full of vases is the whole trick. Q (or Random on a phone) turns you into something random wherever you stand, sometimes something odd like a coffin or a harp: a few real ones turn up in odd rooms every round, so a coffin in the kitchen might be furniture, or might be you.'],
   ['👁','The seekers hunt in the dark','Everyone else hunts. Check suspicious objects (click, or tap them on a phone); a wrong guess makes you wait a moment before checking again. Send the hound to the hider\'s room (F), become an object and lie in wait (Q): the hider can\'t tell a mimic from the real thing. The first catch turns into a chase: the hider bursts free in a blinding flash and can hide again straight away, so keep your eyes on them. Catch the hider or guard the candles until the clock runs out.'],
   ['🕷','Phantom mode','Everything is the same for the hider, but the seekers are Phantoms. A Phantom crawls along floors, walls and ceilings, drifts through the air as a vast shadow, and passes through walls, and through floors and ceilings by pushing on for a moment. Inside a wall it can\'t see; listen for the scraping. It can only check or catch from the floor, so it has to drop down first, with a shriek.']];
@@ -327,19 +327,20 @@ function guideHTML(){
   <div class="gcols">
    <div class="gcol hider"><h3>🕯️ Hider</h3><ol>
     <li><b>Hide.</b> Look at any object and press <kbd>E</kbd> to turn into it. <kbd>Q</kbd> turns you into something random.</li>
-    <li><b>Light the candles.</b> Find 4 of the 5 candles and hold <kbd>E</kbd> on each one for 5 seconds. You stay disguised, but the match strike flashes on the seekers' map.</li>
+    <li><b>Snuff the candles.</b> 5 candles are burning around the house. Hold <kbd>E</kbd> on one for 5 seconds to blow it out; do 4 to win. You stay disguised, but your breath on the flame flashes on the seekers' map, and that room goes dark.</li>
     <li><b>Don't get caught twice.</b> The first catch makes you burst free in a blinding flash. Run, or turn into something straight away.</li></ol>
-    <p class="gwin">You win if you light 4 candles.</p></div>
+    <p class="gwin">You win if you snuff out 4 candles.</p></div>
    <div class="gcol seeker"><h3>👁 Seeker</h3><ol>
-    <li><b>Eyes shut.</b> While the hider hides, study the map. The candles are marked.</li>
+    <li><b>Eyes shut.</b> While the hider hides, study the map. The burning candles are marked.</li>
     <li><b>Hunt.</b> Aim at anything out of place and click (or tap it on a phone) to check it. A wrong guess locks you out for a few seconds.</li>
     <li><b>Use your tricks.</b> <kbd>F</kbd> sends the hound to the hider's room. <kbd>Q</kbd> turns you into an object to wait in ambush. The hider can't tell.</li>
     <li><b>Catch them twice.</b> The first catch only breaks their disguise. Tag them again before they hide.</li></ol>
     <p class="gwin">You win if you catch them, or if time runs out first.</p></div>
   </div>
+  <p class="glead" style="margin-top:12px">🎙 <b>Voice chat:</b> seekers always hear each other. The hider and the seekers only hear each other when they are close, so talking gives you away, and staying quiet can win you the round.</p>
   <table class="gkeys"><tr><th></th><th>Computer</th><th>Phone</th></tr>
    ${R('Move','W A S D','left thumb')}${R('Look around','mouse (click the game first)','drag right thumb')}
-   ${R('Become an object / light a candle (hider)','E','Become / Light')}${R('Random object (hider)','Q','Random')}
+   ${R('Become an object / snuff a candle (hider)','E','Become / Snuff')}${R('Random object (hider)','Q','Random')}
    ${R('Check an object (seeker)','click or E','Check, or tap the object')}${R('Hound (seeker)','F','Hound')}${R('Mimic an object (seeker)','Q','Mimic')}
    ${R('Sprint','Space','Sprint')}</table>
   <p class="gtip">During a game, the box in the corner always shows what you can do right now, and the line under the timer tells you what to aim for. Press <kbd>H</kbd> (or tap <b>Help</b>) to show or hide it.</p>`;
@@ -370,7 +371,7 @@ $('btnQuit').onclick=armQuit;
 function setMute(m){AU.muted=m;try{localStorage.setItem('shutters-muted',m?'1':'0');}catch(e){}if(AU.master)AU.master.gain.value=m?0:0.9;toast(m?'Sound off (M to turn on)':'Sound on');}
 function openSettings(){if(document.pointerLockElement)document.exitPointerLock();
   $('setGfx').value=SET.gfx||'3d';if(!r3Supported())$('setGfx').disabled=true;$('setSens').value=SET.sens;$('setInv').checked=!!SET.invert;$('setMusic').value=SET.music;$('setSfx').value=SET.sfx;$('setModal').classList.remove('hidden');}
-$('btnSet').onclick=openSettings;$('btnHelp').onclick=()=>toggleLegend();$('btnMenuSet').onclick=openSettings;
+$('btnSet').onclick=openSettings;$('btnMic').onclick=()=>voiceMute(!VOICE.muted);$('btnVoice').onclick=()=>{if(VOICE.on)voiceMute(!VOICE.muted);else{try{localStorage.setItem('hm-voice','1');}catch(e){}voiceStart();}};$('btnHelp').onclick=()=>toggleLegend();$('btnMenuSet').onclick=openSettings;
 $('btnSetClose').onclick=()=>$('setModal').classList.add('hidden');
 // relay settings
 $('turnUrls').value=TURN.urls||'';$('turnUser').value=TURN.user||'';$('turnPass').value=TURN.pass||'';
@@ -465,7 +466,7 @@ function doBecome(){
 function startLight(i){
   const c=M.candles[i];if(!c||c.lit)return;
   if(V.ph!=='seek'){toast('Candles can be lit once the hunt starts.');return;}
-  if(V.lighting)return;V.lighting={i,t0:now(),x:c.x,y:c.y};act({a:'light',i});noise(0.12,{type:'highpass',freq:2500,vol:.3});
+  if(V.lighting)return;V.lighting={i,t0:now(),x:c.x,y:c.y};act({a:'light',i});noise(0.9,{type:'bandpass',freq:1400,vol:.22});
 }
 function stopLight(){if(V&&V.lighting){V.lighting=null;act({a:'unlight'});}}
 // the puzzle busts: press them in the order the torn note shows
@@ -547,6 +548,7 @@ function onKey(e){
   if(screen!=='game')return;
   if(e.code==='Escape'){armQuit();return;}
   if(e.code==='KeyM'&&!e.repeat){setMute(!AU.muted);return;}
+  if(e.code==='KeyV'&&!e.repeat&&VOICE.on){voiceMute(!VOICE.muted);return;}
   if(KEYMAP[e.code]){K[KEYMAP[e.code]]=1;e.preventDefault();}
   if(e.repeat)return;
   const r=myRole();
@@ -654,7 +656,7 @@ function draw3D(role,myE){
     if(far||T-V.lighting.t0>CFG.lightTime+1.5)stopLight();
     else{const f=Math.min(1,(T-V.lighting.t0)/CFG.lightTime);ctx.strokeStyle='rgba(255,210,120,.25)';ctx.lineWidth=6;ctx.beginPath();ctx.arc(CW/2,CH/2,26,0,7);ctx.stroke();
       ctx.strokeStyle='#ffd27a';ctx.beginPath();ctx.arc(CW/2,CH/2,26,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke();
-      ctx.font='600 14px Inter,sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd27a';ctx.fillText('Lighting… keep holding',CW/2,CH/2+50);}}
+      ctx.font='600 14px Inter,sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd27a';ctx.fillText('Snuffing… keep holding',CW/2,CH/2+50);}}
   if(V.saltAlert&&T<V.saltAlert.until&&isUp(V.saltAlert.x)===fl)chevron(relAng(V.saltAlert.x,V.saltAlert.y,PRED,myAng),'255,255,255',Math.min(1,V.saltAlert.until-T),22,R*1.25);
   if(role==='seeker'){
     if(V.taunt&&T<V.taunt.until&&isUp(V.taunt.x)===fl)chevron(relAng(V.taunt.x,V.taunt.y,PRED,myAng),'210,160,255',Math.min(1,V.taunt.until-T),24,R*1.15);
@@ -670,7 +672,7 @@ function draw3D(role,myE){
   ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(CW/2,CH/2,2.2,0,Math.PI*2);ctx.fill();
   if(V.lighting){}
   else if(AIM&&(AIM.kind==='z'||AIM.kind==='n'||AIM.kind==='c')&&(V.ph==='hide'||V.ph==='seek')){
-    const txt=AIM.kind==='n'?AIM.name:AIM.kind==='z'?`${TOUCH?(role==='seeker'?'Tap Check':'Tap Become'):(role==='seeker'?'Click':'Press E')}: press the ${AIM.name}`:(TOUCH?'Hold the “Hold to light” button':'Hold E to light');
+    const txt=AIM.kind==='n'?AIM.name:AIM.kind==='z'?`${TOUCH?(role==='seeker'?'Tap Check':'Tap Become'):(role==='seeker'?'Click':'Press E')}: press the ${AIM.name}`:(TOUCH?'Hold Become to snuff it':'Hold E to snuff it');
     ctx.font=`600 ${TOUCH?13:15}px Inter,sans-serif`;ctx.textAlign='center';const w=ctx.measureText(txt).width+24;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(CW/2-w/2,CH/2+34,w,28);ctx.fillStyle='#ffd27a';ctx.fillText(txt,CW/2,CH/2+53);
   }else if(AIM&&(V.ph==='hide'||V.ph==='seek')&&(role==='seeker'?V.ph==='seek':AIM.kind==='p')){
     const col=role==='seeker'?(V.chk>0?'150,150,160':'255,90,90'):'94,230,168',hid=V.ents[V.hiderId];
@@ -697,11 +699,11 @@ function draw3D(role,myE){
   }
   if(rev>=0&&role==='seeker'){ctx.font="700 12px 'Chakra Petch',sans-serif";ctx.textAlign='left';const lbl='HIDER: '+roomLabel(rev).toUpperCase(),lw=ctx.measureText(lbl).width;ctx.fillStyle='#000c';ctx.fillRect(ox-6,oy-40,Math.max(mw+12,lw+12),20);ctx.fillStyle='#ff8a8a';ctx.fillText(lbl,ox,oy-26);}
   {const hp=houndPos();if(hp&&isUp(hp.x)===fl&&(role==='seeker'||SEEN[tileOf(hp.x,hp.y)])){ctx.fillStyle='#aaeaff';ctx.beginPath();ctx.arc(ox+(hp.x-x0)*ts,oy+hp.y*ts,ts*.55,0,7);ctx.fill();}}
-  for(const cd of M.candles){if(isUp(cd.x)!==fl||(isSecretTile(tileOf(cd.x,cd.y))&&!M.secretOpen))continue;ctx.fillStyle=cd.lit?'#ffd27a':'#7a6a50';ctx.beginPath();ctx.arc(ox+(cd.x-x0)*ts,oy+cd.y*ts,ts*(cd.lit?.55:.4),0,7);ctx.fill();}
+  for(const cd of M.candles){if(isUp(cd.x)!==fl||(isSecretTile(tileOf(cd.x,cd.y))&&!M.secretOpen))continue;ctx.fillStyle=cd.lit?'#5a5048':'#ffd27a';ctx.beginPath();ctx.arc(ox+(cd.x-x0)*ts,oy+cd.y*ts,ts*(cd.lit?.55:.4),0,7);ctx.fill();}
   if(role==='seeker'&&V.strikeAt&&T<V.strikeAt.until){const s=V.strikeAt,k=(V.strikeAt.until-T)/5,ph=(T*1.6)%1;
     if(isUp(s.x)===fl){const sx=ox+(s.x-x0)*ts,sy=oy+s.y*ts;ctx.strokeStyle=`rgba(255,200,90,${(1-ph)*Math.min(1,k*2)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,ts*(0.8+ph*3.2),0,7);ctx.stroke();
       ctx.fillStyle=`rgba(255,200,90,${0.6+0.4*Math.sin(T*12)})`;ctx.beginPath();ctx.arc(sx,sy,ts*.6,0,7);ctx.fill();}
-    else{ctx.font="700 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#ffc85a';ctx.fillText(`🔥 Match struck ${isUp(s.x)?'upstairs':'downstairs'}`,ox,oy+mh+14);}}
+    else{ctx.font="700 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#ffc85a';ctx.fillText(`🕯 A candle is being snuffed ${isUp(s.x)?'upstairs':'downstairs'}`,ox,oy+mh+14);}}
   if(role==='seeker'&&V.lk>0){const h=V.ents[V.hiderId];if(h&&isUp(h.x)===fl){ctx.fillStyle=`rgba(255,70,70,${0.6+0.4*Math.sin(T*10)})`;ctx.beginPath();ctx.arc(ox+(h.x-x0)*ts,oy+h.y*ts,ts*.7,0,7);ctx.fill();}}
   if(role==='seeker')for(const id of V.seekers){if(id===NET.me)continue;const e=V.ents[id];if(e&&isUp(e.x)===fl){ctx.fillStyle='#ff9a9a';ctx.beginPath();ctx.arc(ox+(e.x-x0)*ts,oy+e.y*ts,ts*.5,0,7);ctx.fill();}}
   if(role==='hider'&&V.candleOther){ctx.font="600 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#ffd27a';ctx.fillText('🕯 '+V.candleOther,ox,oy+mh+14);}
@@ -871,4 +873,87 @@ function phSounds(){
     const R=st==='in'?10:st==='air'?9:6,v=Math.max(0,1-d/R)*(same?1:0.55);if(v<0.05)continue;
     const pan=Math.sin(relAng(r.x,r.y,PRED,myAng))*0.8;
     if(st==='in')SFX.scrape(v,pan);else if(st==='air')SFX.whisper(v,pan);else SFX.tick(v,pan);}
+}
+
+/* ---------------- Voice chat ----------------
+   Everyone in a game joins a voice room of its own (the same matchmaking network the game uses, so it works across
+   countries and through the relay). Each player shares their microphone with everyone, and every listener decides
+   locally how loud each voice is:
+   - in the lobby and between rounds, everyone hears everyone;
+   - seekers always hear each other clearly (their own channel);
+   - the hider and the seekers only hear each other up close: quieter with distance, muffled through walls,
+     silent across floors, and panned left/right by where the voice is coming from. */
+const VOICE={on:false,muted:false,room:null,stream:null,peers:new Map(),pid:new Map(),err:'',lvl:0,an:null};
+function voicePref(){try{return localStorage.getItem('hm-voice')==='1';}catch(e){return false;}}
+function voiceAuto(){if(!VOICE.on&&voicePref()&&!NET.local&&!NET.solo)voiceStart();voiceUI();}
+async function voiceStart(){
+  if(VOICE.on||NET.local||NET.solo||!NET.code||typeof Trystero==='undefined')return;
+  VOICE.on=true;auInit();voiceUI();
+  try{VOICE.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});VOICE.err='';}
+  catch(e){VOICE.stream=null;VOICE.err='mic';toast('Microphone blocked, so you can listen but not talk. Allow the mic in your browser settings to talk.');}
+  if(!VOICE.on){voiceStop();return;}
+  if(VOICE.stream){voiceMute(VOICE.muted,true);
+    if(AU.ctx){try{const s=AU.ctx.createMediaStreamSource(VOICE.stream),an=AU.ctx.createAnalyser();an.fftSize=512;s.connect(an);VOICE.an=an;}catch(e){}}}
+  let room;try{room=Trystero.joinRoom(nostrCfg(),'voice-'+NET.code);}catch(e){VOICE.on=false;VOICE.err='net';voiceUI();return;}
+  VOICE.room=room;
+  const share=target=>{if(!VOICE.stream)return;try{const o={metadata:{pid:NET.me}};if(target)o.target=target;const r=room.addStream(VOICE.stream,o);if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+  room.onPeerJoin(({peerId})=>share(peerId));
+  room.onPeerStream((stream,info)=>voiceAttach(info.peerId,(info.metadata||{}).pid,stream));
+  room.onPeerLeave(({peerId})=>voiceDetach(peerId));
+  share();voiceUI();
+}
+function voiceStop(){
+  if(!VOICE.on&&!VOICE.room)return;VOICE.on=false;
+  for(const id of [...VOICE.peers.keys()])voiceDetach(id);
+  try{VOICE.room&&VOICE.room.leave();}catch(e){}VOICE.room=null;
+  if(VOICE.stream)VOICE.stream.getTracks().forEach(t=>t.stop());VOICE.stream=null;VOICE.an=null;voiceUI();
+}
+function voiceMute(m,quiet){VOICE.muted=!!m;if(VOICE.stream)VOICE.stream.getAudioTracks().forEach(t=>t.enabled=!VOICE.muted);if(!quiet)toast(VOICE.muted?'Mic muted (V to unmute)':'Mic on');voiceUI();}
+function voiceAttach(peerId,pid,stream){
+  voiceDetach(peerId);if(!AU.ctx)auInit();const c=AU.ctx;if(!c)return;
+  // Chrome only plays a remote stream through Web Audio while a (muted) media element holds it too
+  const el=new Audio();el.srcObject=stream;el.muted=true;el.play().catch(()=>{});
+  const src=c.createMediaStreamSource(stream),lp=c.createBiquadFilter(),g=c.createGain(),pan=c.createStereoPanner?c.createStereoPanner():null,an=c.createAnalyser();
+  lp.type='lowpass';lp.frequency.value=12000;g.gain.value=0;an.fftSize=512;
+  src.connect(an);src.connect(lp);lp.connect(g);if(pan){g.connect(pan);pan.connect(c.destination);}else g.connect(c.destination);
+  VOICE.peers.set(peerId,{pid,el,src,lp,g,pan,an,talk:0,buf:new Uint8Array(512)});voiceUI();
+}
+function voiceDetach(peerId){const p=VOICE.peers.get(peerId);if(!p)return;try{p.src.disconnect();p.g.disconnect();p.pan&&p.pan.disconnect();}catch(e){}try{p.el.srcObject=null;}catch(e){}VOICE.peers.delete(peerId);voiceUI();}
+// is there a clear line between two points (walls block, low furniture doesn't)?
+function voiceLOS(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.ceil(d/0.25);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(solidSight(Math.floor(x),Math.floor(y)))return false;}return true;}
+// how loud a player's voice is to me right now: {g: 0..1, f: low-pass Hz, p: pan -1..1}
+function voiceMix(pid){
+  const full={g:1,f:12000,p:0};
+  if(!V||!V.roles||V.ph==='result'||V.res)return full;
+  const me=NET.me,ra=V.roles[me],rb=V.roles[pid];
+  if(!ra||!rb)return full;
+  if(ra==='seeker'&&rb==='seeker')return full; // the seekers' own channel
+  const A=PRED,B=RP[pid]||V.ents[pid];if(!A||!B)return {g:0,f:12000,p:0};
+  if(isUp(A.x)!==isUp(B.x))return {g:0,f:12000,p:0};
+  const d=Math.hypot(B.x-A.x,B.y-A.y);if(d>=CFG.voiceR)return {g:0,f:12000,p:0};
+  let g=Math.pow(1-d/CFG.voiceR,1.2),f=11000;
+  if(!voiceLOS(A,B)){g*=0.5;f=650;}
+  const rel=Math.atan2(B.y-A.y,B.x-A.x)-myAng;
+  return {g:Math.min(1,g*1.15),f,p:Math.max(-0.85,Math.min(0.85,Math.sin(rel)))};
+}
+function voiceTick(){
+  if(!VOICE.on)return;const c=AU.ctx,T=now();
+  for(const p of VOICE.peers.values()){
+    const m=p.pid?voiceMix(p.pid):{g:0,f:12000,p:0};
+    if(c){const t=c.currentTime;p.g.gain.setTargetAtTime(m.g,t,0.08);p.lp.frequency.setTargetAtTime(m.f,t,0.08);if(p.pan)p.pan.pan.setTargetAtTime(m.p,t,0.1);}
+    p.an.getByteTimeDomainData(p.buf);let s=0;for(let i=0;i<p.buf.length;i+=4){const v=p.buf[i]-128;s+=v*v;}
+    p.level=Math.sqrt(s/(p.buf.length/4));if(p.level>6)p.talk=T;p.heard=m.g;
+  }
+  if(VOICE.an&&!VOICE.muted){const b=new Uint8Array(512);VOICE.an.getByteTimeDomainData(b);let s=0;for(let i=0;i<b.length;i+=4){const v=b[i]-128;s+=v*v;}VOICE.lvl=Math.sqrt(s/128);}else VOICE.lvl=0;
+}
+// who is talking: lobby list for everyone; in game a seeker sees their partner, nobody sees the hider's mouth move
+function voiceTalking(pid){for(const p of VOICE.peers.values())if(p.pid===pid&&now()-p.talk<0.35)return true;return pid===NET.me&&VOICE.lvl>6&&!VOICE.muted;}
+function voiceUI(){
+  const b=$('btnVoice'),st=$('voiceSt'),mic=$('btnMic');if(!b)return;
+  const n=[...VOICE.peers.values()].length;
+  b.textContent=!VOICE.on?'🎙 Join voice chat':VOICE.err==='mic'?'🎧 Listening only':VOICE.muted?'🔇 Mic muted (tap to unmute)':'🎙 Mic on (tap to mute)';
+  b.classList.toggle('primary',!VOICE.on);
+  st.textContent=!VOICE.on?(NET.local||NET.solo?'Voice chat needs friends on their own devices.':'Talk to each other while you play. Seekers always hear each other; the hider only hears seekers up close.')
+    :`Voice on · ${n} other${n===1?'':'s'} connected${VOICE.err==='mic'?' · no microphone':''}`;
+  if(mic){mic.classList.toggle('hidden',!VOICE.on||!VOICE.stream);mic.textContent=VOICE.muted?'🔇 Muted':'🎙 Mic';}
 }
