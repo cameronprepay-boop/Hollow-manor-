@@ -232,7 +232,7 @@ function hostTick(){
     if(g.houndClue&&t>=g.houndClue.t){const ri=g.houndClue.room;g.houndClue=null;const tiles=walkable().filter(i=>M.room[i]===ri);if(tiles.length){const i=rndOf(tiles);g.clue={x:i%M.W+.5,y:Math.floor(i/M.W)+.5,t,kind:'hound'};}}
     if(g.phase==='seek'){const dt=Math.min(0.2,t-g.batT);for(const id of g.seekers){const e=g.ents[id];if(e.to&&e.bat>0)e.bat=Math.max(0,e.bat-CFG.drain*dt);}}g.batT=t;
     // salt lines: did the hider just step through one?
-    // candle being lit: cancelled if the hider walks away or disguises; done after lightTime
+    // candle being lit: cancelled if the hider walks away; done after lightTime
     if(g.phase==='seek'&&g.lightI>=0){const c=M.candles[g.lightI];
       if(!c||c.lit||isUp(c.x)!==isUp(h.x)||Math.hypot(c.x-h.x,c.y-h.y)>1.6)g.lightI=-1;
       else if(t-g.lightT>=CFG.lightTime){c.lit=1;const i=g.lightI;g.lightI=-1;buildLight(M);const n=litCount();

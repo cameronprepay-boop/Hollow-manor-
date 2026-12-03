@@ -79,7 +79,7 @@ function botSeeker(g,t,dt,id,e,b,h){
       b.mode='chase';botPath(b,e,h.x,h.y);
       if(t>=e.sc&&hd<7)hostAction(id,{a:'sprint'});
       if(h.p&&hd<=CFG.reach&&noticed)hostAction(id,{a:'check',k:'h'});
-    }else if(g.clue&&t-g.clue.t<12&&(!b.clueT||b.clueT<g.clue.t)&&(g.clue.kind!=='strike'||dist3(g.clue,e)<CFG.strikeR)){
+    }else if(g.clue&&t-g.clue.t<12&&(!b.clueT||b.clueT<g.clue.t)){
       b.clueT=g.clue.t;b.lastClue=t;b.mode='clue';const sp=approach(e,g.clue.x+(Math.random()-.5)*2,g.clue.y+(Math.random()-.5)*2,2.5);if(sp)botPath(b,e,sp[0],sp[1]);
       // sometimes creep up on it invisibly
       if(CFG.seekPower==='cloak'&&t>=(e.ckCd||Infinity)&&g.clue.kind!=='break'&&Math.random()<lv.cloakP)hostAction(id,{a:'cloak'});

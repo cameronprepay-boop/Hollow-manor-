@@ -105,6 +105,7 @@ function handleMsg(m){
   }else if(m.t==='strike'){
     // a match strikes: heard only nearby
     if(!V||!PRED)return;const d=dist3({x:m.x,y:m.y},PRED),v=Math.max(0,1-d/CFG.strikeR);
+    if(myRole()==='seeker')V.strikeAt={x:m.x,y:m.y,until:now()+5}; // and it pulses on the seekers' map, wherever they are
     if(m.x===V.lighting?.x&&m.y===V.lighting?.y)return;
     if(v>0){const[,pn]=spatial(m.x,m.y);noise(0.12,{type:'highpass',freq:2500,vol:.35*v,pan:pn});noise(0.6,{type:'bandpass',freq:900,vol:.18*v,pan:pn,at:.08});
       if(myRole()==='seeker')toast(v>0.5?'A match strikes, very close!':'You hear a match strike nearby…');}
@@ -312,7 +313,7 @@ function closeFind(){if(FIND){clearInterval(FIND.iv);try{FIND.room&&FIND.room.le
 $('btnFind').onclick=openFind;$('btnFindAgain').onclick=openFind;$('btnFindClose').onclick=closeFind;
 // how to play: shown once on the first visit, and from the menu
 const HOW=[
-  ['🕯️','The hider lights candles','One player hides. To win they must light 4 of the 5 candles hidden around the house before time runs out. Hold E (or hold Become) on a candle for a few seconds. You stay disguised while you light it, but the match strike can be heard.'],
+  ['🕯️','The hider lights candles','One player hides. To win they must light 4 of the 5 candles hidden around the house before time runs out. Hold E (or hold Become) on a candle for 5 seconds. You stay disguised while you light it, but the match strike can be heard, and it flashes on the seekers\' map.'],
   ['🪑','…disguised as furniture','Between candles the hider turns into any object in the house: look at it and press E. Standing still as a vase in a room full of vases is the whole trick. Q (or Random on a phone) turns you into something random wherever you stand, sometimes something odd like a coffin or a harp: a few real ones turn up in odd rooms every round, so a coffin in the kitchen might be furniture, or might be you.'],
   ['👁','The seekers hunt in the dark','Everyone else hunts. Check suspicious objects (click, or tap them on a phone); a wrong guess makes you wait a moment before checking again. Send the hound to the hider\'s room (F), become an object and lie in wait (Q): the hider can\'t tell a mimic from the real thing. The first catch turns into a chase: the hider bursts free in a blinding flash and can hide again straight away, so keep your eyes on them. Catch the hider or guard the candles until the clock runs out.'],
   ['🕷','Phantom mode','Everything is the same for the hider, but the seekers are Phantoms. A Phantom crawls along floors, walls and ceilings, drifts through the air as a vast shadow, and passes through walls, and through floors and ceilings by pushing on for a moment. Inside a wall it can\'t see; listen for the scraping. It can only check or catch from the floor, so it has to drop down first, with a shriek.']];
@@ -669,6 +670,10 @@ function draw3D(role,myE){
   if(rev>=0&&role==='seeker'){ctx.font="700 12px 'Chakra Petch',sans-serif";ctx.textAlign='left';const lbl='HIDER: '+roomLabel(rev).toUpperCase(),lw=ctx.measureText(lbl).width;ctx.fillStyle='#000c';ctx.fillRect(ox-6,oy-40,Math.max(mw+12,lw+12),20);ctx.fillStyle='#ff8a8a';ctx.fillText(lbl,ox,oy-26);}
   {const hp=houndPos();if(hp&&isUp(hp.x)===fl&&(role==='seeker'||SEEN[tileOf(hp.x,hp.y)])){ctx.fillStyle='#aaeaff';ctx.beginPath();ctx.arc(ox+(hp.x-x0)*ts,oy+hp.y*ts,ts*.55,0,7);ctx.fill();}}
   for(const cd of M.candles){if(isUp(cd.x)!==fl||(isSecretTile(tileOf(cd.x,cd.y))&&!M.secretOpen))continue;ctx.fillStyle=cd.lit?'#ffd27a':'#7a6a50';ctx.beginPath();ctx.arc(ox+(cd.x-x0)*ts,oy+cd.y*ts,ts*(cd.lit?.55:.4),0,7);ctx.fill();}
+  if(role==='seeker'&&V.strikeAt&&T<V.strikeAt.until){const s=V.strikeAt,k=(V.strikeAt.until-T)/5,ph=(T*1.6)%1;
+    if(isUp(s.x)===fl){const sx=ox+(s.x-x0)*ts,sy=oy+s.y*ts;ctx.strokeStyle=`rgba(255,200,90,${(1-ph)*Math.min(1,k*2)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,ts*(0.8+ph*3.2),0,7);ctx.stroke();
+      ctx.fillStyle=`rgba(255,200,90,${0.6+0.4*Math.sin(T*12)})`;ctx.beginPath();ctx.arc(sx,sy,ts*.6,0,7);ctx.fill();}
+    else{ctx.font="700 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#ffc85a';ctx.fillText(`🔥 Match struck ${isUp(s.x)?'upstairs':'downstairs'}`,ox,oy+mh+14);}}
   if(role==='seeker'&&V.lk>0){const h=V.ents[V.hiderId];if(h&&isUp(h.x)===fl){ctx.fillStyle=`rgba(255,70,70,${0.6+0.4*Math.sin(T*10)})`;ctx.beginPath();ctx.arc(ox+(h.x-x0)*ts,oy+h.y*ts,ts*.7,0,7);ctx.fill();}}
   if(role==='seeker')for(const id of V.seekers){if(id===NET.me)continue;const e=V.ents[id];if(e&&isUp(e.x)===fl){ctx.fillStyle='#ff9a9a';ctx.beginPath();ctx.arc(ox+(e.x-x0)*ts,oy+e.y*ts,ts*.5,0,7);ctx.fill();}}
   if(role==='hider'&&V.candleOther){ctx.font="600 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#ffd27a';ctx.fillText('🕯 '+V.candleOther,ox,oy+mh+14);}
