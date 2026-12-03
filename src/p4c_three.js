@@ -153,6 +153,7 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
     if(opt.name)labels.push([opt.name,s,hgt,opt.col]);return s;};
   for(const id in V.ents){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e,rl=V.roles[id];
     if(rl==='hider'&&e.p)put('e'+id,TX.prop[e.p],r.x,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:{kind:'h',name:PT[e.p].n},glow:e.p==='lamp'||e.p==='candelabra'});
+    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);put('e'+id,mm.tex,r.x+mm.dx,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:mm.aim,glow:e.p==='lamp'||e.p==='candelabra'});}
     else if(rl==='seeker'&&isPhantomMode()){let k=0;for(const s of phantomSprites(e,r,T)){
         put('e'+id+'_'+k,s.tex,r.x,r.y,s.z,s.hgt,{name:role==='hider'?null:V.names[id],col:ROLE[rl].c,trans:(s.alpha||1)<1,alpha:s.alpha||1});
         put('x'+id+'_'+k,s.eyes,r.x,r.y,s.z+0.001,s.hgt,{add:true}).position.addScaledVector(fwd,-0.01);k++;}}

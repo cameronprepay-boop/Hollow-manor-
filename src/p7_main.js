@@ -26,13 +26,13 @@ function touchEnd(e){for(const t of e.changedTouches){
 addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchEnd);
 const TB={
   sprint:{l:'Sprint',f:doSprint},become:{l:'Become / Light',big:1,f:doBecome,up:()=>stopLight()},
-  check:{l:'Check',big:1,f:doCheck,c:'seek'},torch:{l:'Torch',f:doTorch,c:'seek'},hound:{l:'Hound',f:doHound,c:'seek'},cloak:{l:'Cloak',f:doCloak,c:'seek'},curio:{l:'Random',f:doCurio},rise:{l:'Rise',f:()=>{K.ri=1;},up:()=>{K.ri=0;}},sink:{l:'Sink',f:()=>{K.si=1;},up:()=>{K.si=0;}},salt:{l:'Salt',f:doSalt,c:'seek'},scream:{l:'Scream',f:doScream,c:'seek'}
+  check:{l:'Check',big:1,f:doCheck,c:'seek'},torch:{l:'Torch',f:doTorch,c:'seek'},hound:{l:'Hound',f:doHound,c:'seek'},cloak:{l:'Cloak',f:doCloak,c:'seek'},mimic:{l:'Mimic',f:doMimic,c:'seek'},curio:{l:'Random',f:doCurio},rise:{l:'Rise',f:()=>{K.ri=1;},up:()=>{K.ri=0;}},sink:{l:'Sink',f:()=>{K.si=1;},up:()=>{K.si=0;}},salt:{l:'Salt',f:doSalt,c:'seek'},scream:{l:'Scream',f:doScream,c:'seek'}
 };
 function touchFrame(){
   const rl=myRole(),res=V.ph==='result';
-  const IK={hound:'F',cloak:'Q'};
+  const IK={hound:'F',cloak:'Q',mimic:'Q'};
   const eyes=rl==='seeker'&&V.ph==='hide';
-  const list=res||eyes?[]:rl==='hider'?['curio','sprint','become']:rl==='seeker'?(isPhantomMode()?['rise','sink','check']:['hound','cloak','sprint','check'].filter(k=>IK[k]?INTRO.has(IK[k]):true)):[];
+  const list=res||eyes?[]:rl==='hider'?['curio','sprint','become']:rl==='seeker'?(isPhantomMode()?['rise','sink','check']:['hound',CFG.seekPower==='mimic'?'mimic':'cloak','sprint','check'].filter(k=>IK[k]?INTRO.has(IK[k]):true)):[];
   const key=list.join(',')+(eyes?'|eyes':'');
   if(key!==btnKey){btnKey=key;
     $('tBtns').classList.toggle('many',list.length>4);
@@ -55,8 +55,9 @@ function touchFrame(){
     if(k==='curio')b.classList.toggle('cd',V.lk>0);
     if(k==='torch')b.classList.toggle('on',!!V.to&&V.bt>0);
     if(k==='cloak'&&me)b.classList.toggle('on',me.ck>0);
+    if(k==='mimic'&&me){b.classList.toggle('on',!!me.p);b.classList.toggle('cd',!me.p&&me.ckc>0);const lab=me.p?'Unmask':'Mimic';if(b.firstChild&&b.firstChild.nodeType===3&&b.firstChild.textContent!==lab)b.firstChild.textContent=lab;}
     // seconds left on anything that's recharging
-    const left=!me?0:k==='check'?V.chk:k==='hound'?V.hc:k==='cloak'?(me.ck>0?0:me.ckc):k==='sprint'?(me.su>0?0:me.sc):k==='curio'?V.lk:0;
+    const left=!me?0:k==='check'?V.chk:k==='hound'?V.hc:k==='cloak'?(me.ck>0?0:me.ckc):k==='mimic'?(me.p?0:me.ckc):k==='sprint'?(me.su>0?0:me.sc):k==='curio'?V.lk:0;
     const n=left>0.05&&left<90?Math.ceil(left)+'s':'';if((b.dataset.n||'')!==n){if(n)b.dataset.n=n;else delete b.dataset.n;}
   }
 }
@@ -304,7 +305,7 @@ function frame(){
   setHud('hTimer',result?'<small>ROUND OVER</small>–':`<small>${V.ph==='hide'?'HIDING':'HUNT'}</small>${fmt(Math.ceil(V.tl))}`);
   // players connected to someone else's game see their ping to the host
   const pg=!NET.host&&!NET.local&&NET.rtt>0?`<span class="ping ${pingCls(NET.rtt)}">${NET.rtt} ms${NET.path==='relay'?' · relay':''}</span>`:'';
-  setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Candles ${litCount()}/${CFG.candlesNeed}${pg}`);
+  setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Candles ${litCount()}/${CFG.candlesNeed}${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${candleList()}</div>`:''}${pg}`);
   setHud('hKeys',result?'':esc(role==='seeker'&&isPhantomMode()?'WASD move · Mouse look · Space rise (hold at the ceiling to pass up through it) · Shift sink · Click or E: check from the floor, or drop down · Esc frees mouse':role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
   let banner='',status='';
   if(V.ph==='hide'){
@@ -322,13 +323,20 @@ function frame(){
       // abilities appear here once they've been introduced
       (isPhantomMode()?(()=>{const st=PRED?phState(PRED.x,PRED.y,PRED.pz,PRED.phase):'floor';
         return `<b style="color:#d9c6ff">${{floor:'Crawling',wall:'On the wall',ceil:'On the ceiling',air:'Drifting',in:'Inside the walls'}[st]}</b>`+(st!=='floor'&&st!=='in'?' · drop down to strike':'');})():
-      (INTRO.has('F')?cdTxt(V.hc,'Hound','F','#ff8a8a')+' · ':'')+(INTRO.has('Q')?(myE.ck>0?`<b style="color:#b9c3ff">Cloaked ${myE.ck.toFixed(1)}s</b>`:cdTxt(myE.ckc,'Cloak','Q','#b9c3ff'))+' · ':'')+sprintTxt(myE));
+      (INTRO.has('F')?cdTxt(V.hc,'Hound','F','#ff8a8a')+' · ':'')+(INTRO.has('Q')?(CFG.seekPower==='mimic'?(myE.p?`<b style="color:#c9e08a">Mimicking a ${PT[myE.p].n}</b> <span style="color:#8f95a5">(${Math.ceil(myE.mi||0)}s · move or strike to break)</span>`:cdTxt(myE.ckc,'Mimic','Q','#c9e08a')):myE.ck>0?`<b style="color:#b9c3ff">Cloaked ${myE.ck.toFixed(1)}s</b>`:cdTxt(myE.ckc,'Cloak','Q','#b9c3ff'))+' · ':'')+sprintTxt(myE));
     // kept out of the middle of the screen: the minimap label and the arrow carry the rest
-    if(myE.stun>0)status='<b style="color:#fff">Knocked back!</b> · '+status;
+    if(V.flashW&&now()-V.flashW<CFG.flash)status='<b style="color:#fff">Dazzled!</b> · '+status;
+    else if(myE.stun>0)status='<b style="color:#fff">Knocked back!</b> · '+status;
     else if(V.lk>0)status=`<b style="color:#ff6a6a">After them! Tag the hider (${Math.ceil(V.lk)}s)</b> · `+status;
   }
   setHud('banner',banner);setHud('hStatus',status);
 }
 requestAnimationFrame(frame);
 if(FAST)window.__dbg={run:src=>eval(src),H,getM:()=>M,hostAction,NET,get V(){return V;},setP:(x,y,a,p)=>{PRED={x,y};myAng=a;if(p!=null)pitch=p;const e=H.game&&H.game.ents[NET.me];if(e){e.x=x;e.y=y;}},get P(){return PRED;}};
+// every player sees which rooms the candles are in, and which are lit (no distances, no arrows)
+function candleList(){
+  return (M.candles||[]).filter(c=>M.secretOpen||!isSecretTile(tileOf(c.x,c.y))).map(c=>{const ri=roomAt(c.x,c.y),n=ri>=0?THEMES[M.rooms[ri].t].n.replace(/^(Grand|Master) /,''):'?';
+    return `<span class="${c.lit?'on':''}">${c.lit?'✓ ':''}${n}${(c.w||1)>1?' ×2':''}</span>`;}).join('');
 }
+}
+

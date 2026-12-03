@@ -64,6 +64,7 @@ function botSeeker(g,t,dt,id,e,b,h){
   if(g.phase!=='seek'){b.seenT=0;return;}
   if(t<(e.stun||0)){b.seenT=0;return;} // knocked back by a hider bursting out
   if(isPhantomMode()&&phantomBot(g,t,dt,id,e,b,h))return;
+  if(CFG.seekPower==='mimic'&&mimicBot(g,t,id,e,b,h))return;
   if(!b.started){b.started=t;b.until=t+1.5+Math.random()*2;b.mode='look';b.spin=(Math.random()<.5?-1:1)*0.8;b.lastClue=t;}
   const hd=Math.hypot(h.x-e.x,h.y-e.y),lv=botLv();
   // what a person could actually notice: the hider out in the open (in the torch's reach), or a piece of furniture moving close by
@@ -81,7 +82,7 @@ function botSeeker(g,t,dt,id,e,b,h){
     }else if(g.clue&&t-g.clue.t<12&&(!b.clueT||b.clueT<g.clue.t)&&(g.clue.kind!=='strike'||dist3(g.clue,e)<CFG.strikeR)){
       b.clueT=g.clue.t;b.lastClue=t;b.mode='clue';const sp=approach(e,g.clue.x+(Math.random()-.5)*2,g.clue.y+(Math.random()-.5)*2,2.5);if(sp)botPath(b,e,sp[0],sp[1]);
       // sometimes creep up on it invisibly
-      if(t>=(e.ckCd||Infinity)&&g.clue.kind!=='break'&&Math.random()<lv.cloakP)hostAction(id,{a:'cloak'});
+      if(CFG.seekPower==='cloak'&&t>=(e.ckCd||Infinity)&&g.clue.kind!=='break'&&Math.random()<lv.cloakP)hostAction(id,{a:'cloak'});
     }else if(lv.spot&&h.p&&b.mode!=='clue'&&sees(e,h,5)&&Math.random()<lv.spot*0.35){
       // that wasn't there before... go and look
       b.lastClue=t;b.mode='clue';b.odd=t;const sp=approach(e,h.x,h.y,CFG.reach-0.3);if(sp)botPath(b,e,sp[0],sp[1]);
@@ -89,6 +90,10 @@ function botSeeker(g,t,dt,id,e,b,h){
       if(!n||(b.heardT&&t-b.heardT<3))return false;b.heardT=t;b.lastClue=t;b.mode='clue';const sp=approach(e,n.x,n.y,2);if(sp)botPath(b,e,sp[0],sp[1]);return true;})()){
       // heard footsteps nearby: went to look
     }else if(b.mode==='chase'){b.mode='look';b.until=t+2;}
+    // lie in wait as an object near a candle that's still dark
+    if(CFG.seekPower==='mimic'&&!e.p&&t>=(e.ckCd||Infinity)&&b.mode!=='chase'&&t>=(g.chaseUntil||0)&&Math.random()<lv.cloakP*0.35){
+      const c=M.candles.find(c=>!c.lit&&isUp(c.x)===isUp(e.x)&&Math.hypot(c.x-e.x,c.y-e.y)<3.5);
+      if(c){const ri=roomAt(e.x,e.y),pool=ri>=0?THEMES[M.rooms[ri].t].props:Object.keys(PT);b.path=null;b.mimEnd=t+10+Math.random()*12;hostAction(id,{a:'mimic',k:rndOf(pool)});if(e.p)return;}}
     // the hound: only when the trail has gone cold. It runs to the hider's room and howls; the clue arrives when it gets there
     if(t>=g.houndCdUntil&&t-b.lastClue>lv.cold&&Math.random()<0.08)hostAction(id,{a:'hound'});
   }
@@ -198,4 +203,17 @@ function phantomBot(g,t,dt,id,e,b,h){
   }
   e.pz=phFloor(e.x,e.y);e.ps='floor';
   return false;
+}
+
+// a mimicking bot keeps still and watches; it strikes when the hider comes close
+function mimicBot(g,t,id,e,b,h){
+  if(!e.p)return false;
+  const lv=botLv(),d=dist3(h,e),same=isUp(h.x)===isUp(e.x);
+  if(same&&d<6)e.a=Math.atan2(h.y-e.y,h.x-e.x);
+  const seen=same&&d<CFG.reach&&sees(e,h,CFG.reach+0.5);
+  if(seen&&(!h.p||h.m>0)){b.seenM=b.seenM||t;if(t-b.seenM>lv.react){b.seenM=0;
+      if(h.p)hostAction(id,{a:'check',k:'h'});else{hostAction(id,{a:'unmimic'});b.mode='chase';b.lastSeen=t;botPath(b,e,h.x,h.y);}}}
+  else b.seenM=0;
+  if(t>=(b.mimEnd||0))hostAction(id,{a:'unmimic'});
+  return true;
 }

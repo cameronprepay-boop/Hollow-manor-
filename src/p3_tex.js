@@ -289,7 +289,8 @@ function initTextures(){
     x.strokeStyle='#5a3a20';x.lineWidth=1;for(let k=0;k<4;k++){x.beginPath();x.moveTo(8,9+k*5);x.lineTo(28,8+k*5);x.stroke();}TX.note=c;}
   TX.seek=[mkSeeker(0),mkSeeker(1)];{const ey=mkSeekerEyes();TX.seekEyes=[ey,ey];}
   TX.crawl=[mkCrawler(0,0),mkCrawler(1,0)];TX.crawlUp=[mkCrawler(0,1),mkCrawler(1,1)];TX.crawlEyes=mkCrawlerEyes(0);TX.crawlUpEyes=mkCrawlerEyes(1);
-  TX.shade=mkShade();TX.shadeEyes=mkShadeEyes();
+  TX.rot={};
+TX.shade=mkShade();TX.shadeEyes=mkShadeEyes();
   {const [fc,fx]=mkCanvas(64,64),fg=fx.createRadialGradient(32,32,0,32,32,32);fg.addColorStop(0,'rgba(255,255,240,1)');fg.addColorStop(.2,'rgba(255,240,190,.75)');fg.addColorStop(1,'rgba(255,220,150,0)');fx.fillStyle=fg;fx.fillRect(0,0,64,64);TX.flare=fc;}
   [c,x]=mkCanvas(32,32);const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(111,214,255,.9)');g.addColorStop(1,'rgba(111,214,255,0)');
   x.fillStyle=g;x.fillRect(0,0,32,32);x.fillStyle='#d6f6ff';x.beginPath();x.moveTo(16,4);x.lineTo(24,16);x.lineTo(16,28);x.lineTo(8,16);x.fill();TX.ping=c;
@@ -301,4 +302,30 @@ function initTextures(){
   [c,x]=mkCanvas(48,40);x.strokeStyle='#b8902e';x.lineWidth=2;x.beginPath();x.moveTo(24,0);x.lineTo(24,14);x.stroke();x.beginPath();x.ellipse(24,22,20,6,0,0,Math.PI);x.stroke();
   x.fillStyle='#b8902e';x.fillRect(20,14,8,10);for(const a of [6,15,24,33,42]){x.fillStyle='#efe6cf';x.fillRect(a-1.5,14,3,8);x.fillStyle='#ffd27a';x.beginPath();x.ellipse(a,11,2,3.5,0,0,7);x.fill();}TX.chand=c;
   TX.floor=[0,1,2,3,4,5,6,7].map(floorTex);TX.ceil=ceilTex();
+}
+
+// the seeker's mimicry: the same object, but rotten, and anything with a face is not quite right
+const FACE={
+  teddy:x=>{x.fillStyle='#000';x.fillRect(11,8,4,4);x.fillStyle='#e01818';x.fillRect(12.4,9.4,1.3,1.3);x.fillStyle='#000';x.fillRect(18,9.6,2,0.9);
+    x.strokeStyle='#1a0808';x.lineWidth=.8;x.beginPath();x.moveTo(11,16.5);x.quadraticCurveTo(16,19.5,21,16);x.stroke();for(let s=12;s<=20;s+=2){x.beginPath();x.moveTo(s,16.4);x.lineTo(s,18.3);x.stroke();}
+    x.fillStyle='#e8dcc0';x.fillRect(22,22,3,1);x.fillRect(23,20.5,1,4);},
+  doll:x=>{x.fillStyle='#efe4d6';x.fillRect(6.5,7.5,7,3.4);x.fillStyle='#f6f1e6';x.fillRect(7,8,2,2.4);x.fillRect(11,8,2,2.4);x.fillStyle='#b01010';x.fillRect(8.3,8.9,.9,.9);x.fillRect(12.3,8.9,.9,.9);
+    x.fillStyle='#5a0808';x.fillRect(9,11.5,2,1);x.fillRect(9.6,12.5,.8,3.5);x.strokeStyle='#3a3028';x.lineWidth=.7;x.beginPath();x.moveTo(12,3);x.lineTo(10.5,7.5);x.lineTo(12.5,9.5);x.lineTo(11,13);x.stroke();},
+  skeleton:x=>{x.fillStyle='#ff2a1a';x.fillRect(12.6,6.8,1,1);x.fillRect(16.6,6.8,1,1);x.fillStyle='#111';x.fillRect(12.5,13.4,5,2.2);},
+  horse:x=>{x.fillStyle='#e01818';x.fillRect(38.2,7.2,1.3,1.3);x.fillStyle='#e8e0d0';x.fillRect(40,13,1,3);},
+  mannequin:x=>{x.fillStyle='rgba(60,36,28,.6)';x.beginPath();x.ellipse(11,15,1.6,2.2,0,0,7);x.ellipse(17,15,1.6,2.2,0,0,7);x.fill();x.fillStyle='rgba(70,26,22,.55)';x.beginPath();x.ellipse(14,20.5,2.2,1.5,0,0,7);x.fill();},
+};
+function rotTex(k){
+  if(TX.rot[k])return TX.rot[k];const src=TX.prop[k];if(!src)return null;
+  const w=src.width,h=src.height,[c,x]=mkCanvas(w,h);x.drawImage(src,0,0);
+  const d=x.getImageData(0,0,w,h),p=d.data;
+  for(let i=0;i<p.length;i+=4){if(p[i+3]<20)continue;const l=(p[i]+p[i+1]+p[i+2])/3;p[i]=(p[i]*.7+l*.3)*.8;p[i+1]=(p[i+1]*.7+l*.3)*.79;p[i+2]=(p[i+2]*.7+l*.3)*.64;}
+  x.putImageData(d,0,0);
+  let s=7;for(const ch of k)s=(s*31+ch.charCodeAt(0))&0x7fffffff;const rnd=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};
+  x.globalCompositeOperation='source-atop';
+  const n=3+Math.floor(w*h/450);for(let j=0;j<n;j++){x.fillStyle=`rgba(${34+rnd()*20|0},${36+rnd()*18|0},${16+rnd()*10|0},${.3+rnd()*.3})`;x.beginPath();x.ellipse(rnd()*w,rnd()*h,1+rnd()*w*.09,1+rnd()*h*.06,rnd()*3,0,7);x.fill();}
+  for(let j=0;j<3;j++){x.fillStyle='rgba(22,18,8,.55)';x.fillRect(rnd()*w,rnd()*h*.6,1,3+rnd()*h*.3);}
+  x.globalCompositeOperation='source-over';
+  if(FACE[k])FACE[k](x);
+  return TX.rot[k]=c;
 }

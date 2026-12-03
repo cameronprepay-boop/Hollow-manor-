@@ -169,13 +169,22 @@ function placeCandles(m){
 function setMaze(props,candles){
   const m=buildMansion();m.props=props;m.candles=(candles||[]).map(([x,y,w])=>({x,y,lit:0,w:w||1}));m.secretOpen=false;m.ver=0;M=m;
   doorAt=new Int16Array(m.W*m.H).fill(-1);m.doors.forEach((d,i)=>doorAt[d.y*m.W+d.x]=i);doorClosed=m.doors.map(()=>false);
-  buildLight(m);
+  buildLight(m);buildRails(m);
 }
 const solid=(tx,ty)=>{if(tx<0||ty<0||tx>=M.W||ty>=M.H)return true;const i=ty*M.W+tx;if(M.g[i])return true;const d=doorAt[i];return d>=0&&doorClosed[d];};
 // for line of sight: low furniture and banisters do not block it
 const solidSight=(tx,ty)=>{if(tx<0||ty<0||tx>=M.W||ty>=M.H)return true;const i=ty*M.W+tx;if(M.g[i])return !M.lowH[i];const d=doorAt[i];return d>=0&&doorClosed[d];};
+// banisters and railings are drawn as a thin rail on the stairwell side of their tile: only that rail is solid
+let RAIL=null;
+function buildRails(m){RAIL=new Map();const W=m.W;
+  for(let i=0;i<W*m.H;i++){if(!m.g[i]||!m.lowH[i]||!m.ob[i])continue;const k=OBK[m.ob[i]-1];if(k!=='banister'&&k!=='railing')continue;
+    const x=i%W,y=Math.floor(i/W),up=isUp(x),X=up?x-OX:x,bx=[];
+    for(const dx of [1,-1]){const jg=y*W+X+dx;if(m.stair[jg]||(up&&m.hole[jg+OX])||(up&&m.hole[i+dx])){const ex=x+.5+dx*.45;bx.push([ex-.07,ex+.07]);}}
+    if(bx.length)RAIL.set(i,bx);}}
 function canOccupy(x,y,r){
-  for(let ty=Math.floor(y-r);ty<=Math.floor(y+r);ty++)for(let tx=Math.floor(x-r);tx<=Math.floor(x+r);tx++)if(solid(tx,ty))return false;
+  for(let ty=Math.floor(y-r);ty<=Math.floor(y+r);ty++)for(let tx=Math.floor(x-r);tx<=Math.floor(x+r);tx++)if(solid(tx,ty)){
+    const b=RAIL&&tx>=0&&ty>=0&&tx<M.W&&ty<M.H?RAIL.get(ty*M.W+tx):null;if(!b)return false;
+    for(const [a,c] of b)if(x+r>a&&x-r<c)return false;}
   return true;
 }
 function moveEnt(e,dx,dy){if(dx&&canOccupy(e.x+dx,e.y,CFG.R))e.x+=dx;if(dy&&canOccupy(e.x,e.y+dy,CFG.R))e.y+=dy;}

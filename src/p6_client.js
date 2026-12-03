@@ -64,11 +64,11 @@ function handleMsg(m){
     const mine=m.e[NET.me];
     V.chk=mine&&mine.length>7?mine[7]:0;
     Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});
-    for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp){if(now()-(V.poofT||0)>0.8)SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
+    for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp&&myRole()==='hider'){if(now()-(V.poofT||0)>0.8)SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
         if(PT[pp]&&PT[pp].cur)brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}. Odd for this room, so pick your spot. ${TOUCH?'Tap Random':'Press Q'} again for something else.`,4);
         else{brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}.`+(V.hold?'':' Stay still and blend in.'),3);
           if(!V.hold&&!INTRO.has('Qh')){INTRO.add('Qh');try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}setTimeout(()=>{if(V&&myRole()==='hider')brief(`Tip: ${TOUCH?'tap Random':'press Q'} to turn into something random wherever you stand (sometimes something odd, like a coffin).`,6,'#ffd9a8');},3500);}}}
-      const q=m.e[id];V.ents[id]={x,y,a,m:mv,su,sc,p:PT[pp]?pp:null,chk:q.length>7?q[7]:0,bt:0,to:0,scr:0,ck:q[10]||0,ckc:q[11]||0,stun:q[12]||0,pz:q[13]||0,ps:q[14]||'floor'};}
+      const q=m.e[id];V.ents[id]={x,y,a,m:mv,su,sc,p:PT[pp]?pp:null,chk:q.length>7?q[7]:0,bt:0,to:0,scr:0,ck:q[10]||0,ckc:q[11]||0,stun:q[12]||0,pz:q[13]||0,ps:q[14]||'floor',mi:q[15]||0};}
     // for the hider, "the seeker" means whichever seeker is closest right now
     if(myRole()==='hider'&&PRED){let bd=1e9;for(const id of V.seekers){const e=V.ents[id];if(!e)continue;const d=dist3(e,PRED);if(d<bd){bd=d;V.seekerId=id;}}}
   }else if(m.t==='res'){
@@ -148,7 +148,13 @@ function handleMsg(m){
     if(!V)return;const r=myRole(),me=V.ents[NET.me];SFX.burst();V.chaseAt={x:m.x,y:m.y,until:now()+CFG.chaseLock};
     if(r==='hider'){buzz([60,40,140]);V.shake=now()+0.6;V.shakeK=0.8;if(V.lighting)V.lighting=null;brief('<b style="color:#ff6a6a">You burst free!</b> Run. You can hide again in a few seconds.',4,'#fff');}
     else{const near=PRED&&dist3({x:m.x,y:m.y},PRED)<5;if(near){buzz(70);V.shake=now()+0.5;V.shakeK=0.7;}
-      brief(m.by===NET.me?'<b>It burst out of hiding!</b> Get after them before they hide again.':`<b>${esc(V.names[m.by]||'A seeker')} flushed out the hider!</b> Get after them.`,4,'#ffd9a8');}
+      const lit=(m.fl||[]).includes(NET.me);if(lit)V.flashW=now();
+      brief(lit?'<b>It burst out in a blinding flash!</b> Get after them before they hide again.':m.by===NET.me?'<b>It burst out of hiding!</b> Get after them before they hide again.':`<b>${esc(V.names[m.by]||'A seeker')} flushed out the hider!</b> Get after them.`,4,'#ffd9a8');}
+  }else if(m.t==='mimic'){
+    if(!V)return;const r=myRole(),nm=PT[m.k]?PT[m.k].n:'thing',an=/^[aeiou]/.test(nm)?'an':'a';
+    if(m.by===NET.me){if(m.on){SFX.poof();buzz(12);V.poofT=now();brief(`You're ${an} <b style="color:#c9e08a">${nm}</b>… almost. Up close you look wrong. Keep still and strike when the hider comes near.`,5);}
+      else toast('You shrug off the disguise.');}
+    else if(r==='seeker'&&m.on)toast(`${esc(V.names[m.by]||'Your partner')} is lying in wait as ${an} ${nm}.`);
   }else if(m.t==='drop'){
     if(!V)return;const [v,pn]=PRED?hearFar(m.x,m.y):[0.6,0];SFX.shriek(Math.max(0.25,v),pn);
     if(m.by===NET.me){V.shake=now()+0.25;V.shakeK=0.5;}
@@ -308,8 +314,9 @@ $('btnFind').onclick=openFind;$('btnFindAgain').onclick=openFind;$('btnFindClose
 const HOW=[
   ['🕯️','The hider lights candles','One player hides. To win they must light 4 of the 5 candles hidden around the house before time runs out. Hold E (or hold Become) on a candle for a few seconds.'],
   ['🪑','…disguised as furniture','Between candles the hider turns into any object in the house: look at it and press E. Standing still as a vase in a room full of vases is the whole trick. Q (or Random on a phone) turns you into something random wherever you stand, sometimes something odd like a coffin or a harp: a few real ones turn up in odd rooms every round, so a coffin in the kitchen might be furniture, or might be you.'],
-  ['👁','The seekers hunt in the dark','Everyone else hunts. Check suspicious objects (click, or tap them on a phone); a wrong guess makes you wait a moment before checking again. Send the hound to the hider\'s room (F), go invisible for 5 seconds (Q). The first catch turns into a chase: the hider bursts free, and you have to tag them before they hide again. Catch the hider or guard the candles until the clock runs out.'],
+  ['👁','The seekers hunt in the dark','Everyone else hunts. Check suspicious objects (click, or tap them on a phone); a wrong guess makes you wait a moment before checking again. Send the hound to the hider\'s room (F), become an object and lie in wait (Q), though up close a mimic looks subtly rotten. The first catch turns into a chase: the hider bursts free, and you have to tag them before they hide again. Catch the hider or guard the candles until the clock runs out.'],
   ['🕷','Phantom mode','Everything is the same for the hider, but the seekers are Phantoms. A Phantom crawls along floors, walls and ceilings, drifts through the air as a vast shadow, and passes through walls, and through floors and ceilings by pushing on for a moment. Inside a wall it can\'t see; listen for the scraping. It can only check or catch from the floor, so it has to drop down first, with a shriek.']];
+{const i=HOW.findIndex(h=>h[1]==='Phantom mode');if(i>=0)HOW.splice(i,1);} // Phantom mode is paused for now
 let howI=0;
 function showHow(i){howI=i;const [ic,h,p]=HOW[i];$('howBody').innerHTML=`<div class="big">${ic}</div><h3>${h}</h3><p>${p}</p>`;$('howStep').textContent=`${i+1} / ${HOW.length}`;
   $('btnHowBack').style.visibility=i?'visible':'hidden';$('btnHowNext').textContent=i<HOW.length-1?'Next':'Let\'s play';$('howModal').classList.remove('hidden');}
@@ -380,7 +387,7 @@ function brief(html,secs=6,col){const el=$('roleCard');el.innerHTML=html;el.styl
 const INTRO=new Set((()=>{try{return JSON.parse(localStorage.getItem('hm-intro')||'["T"]');}catch(e){return ['T'];}})());
 const HINTS={G:()=>`${TOUCH?'Tap Salt':'Press G'} to pour salt across this doorway. You'll know if the hider crosses it.`,
   F:()=>`${TOUCH?'Tap Hound':'Press F'} to release the hound. It runs to the hider's room and howls there.`,
-  Q:()=>`${TOUCH?'Tap Cloak':'Press Q'} to turn invisible for ${CFG.cloakDur} seconds. The hider will hear your footsteps, though.`,
+  Q:()=>CFG.seekPower==='mimic'?`${TOUCH?'Tap Mimic':'Press Q'} to become the object you're looking at and lie in wait. Keep still: moving breaks it, and up close you look a little wrong.`:`${TOUCH?'Tap Cloak':'Press Q'} to turn invisible for ${CFG.cloakDur} seconds. The hider will hear your footsteps, though.`,
   R:()=>`${TOUCH?'Tap Scream':'Press R'} to scream. A hider close by will hear it and panic.`,
   B:()=>`Torch battery low. ${TOUCH?'Tap Torch':'Press T'} to switch it off when you don't need it.`};
 function hint(k){if(myRole()!=='seeker'||INTRO.has(k)||V.ph!=='seek')return;INTRO.add(k);try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}brief(HINTS[k](),7,'#ffd9a8');}
@@ -422,6 +429,7 @@ function doBecome(){
   if(AIM&&AIM.kind==='c'){startLight(AIM.i);return;}
   if(AIM&&AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM&&AIM.kind==='n'){toast(AIM.name);return;}
+  if(AIM&&AIM.kind==='m'){V.flashT=now();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:AIM.k});return;}
   if(!AIM||AIM.kind!=='p'){toast(TOUCH?'Look at an object up close, then tap Become':'Look at an object up close, then press E');return;}
   V.flashT=now();V.poofT=now();SFX.poof();buzz(12);
   act({a:'become',i:AIM.i});
@@ -487,6 +495,21 @@ function doCurio(){
   const me=V.ents[NET.me],all=Object.keys(PT).filter(k=>!(me&&me.p===k));
   if(V.lighting)stopLight();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:rndOf(all)});
 }
+function doMimic(){
+  const me=V&&V.ents[NET.me];if(!me)return;
+  if(V.ph!=='seek'){toast('You can mimic once the hunt starts.');return;}
+  if(me.p){act({a:'unmimic'});return;}
+  if(me.ckc>0){toast(`Mimic ready in ${Math.ceil(me.ckc)}s`);return;}
+  if(AIM&&AIM.kind==='p'){act({a:'mimic',i:AIM.i});return;}
+  // nothing in your sights: become something that belongs in this room
+  const ri=roomAt(PRED.x,PRED.y),pool=ri>=0?THEMES[M.rooms[ri].t].props:Object.keys(PT).filter(k=>!PT[k].cur);act({a:'mimic',k:rndOf(pool)});
+}
+// how a mimicking seeker looks: normal from a distance, rotten and twitching up close (always rotten to its partner)
+function mimicLook(id,e,r,role,T){
+  const near=role!=='hider'||(PRED&&isUp(r.x)===isUp(PRED.x)&&Math.hypot(r.x-PRED.x,r.y-PRED.y)<CFG.rotR);
+  const tw=near&&Math.sin(T*1.7+r.x*3)>0.95?Math.sin(T*55)*0.025:0;
+  return {tex:near?(rotTex(e.p)||TX.prop[e.p]):TX.prop[e.p],dx:tw,aim:role==='hider'?{kind:'m',k:e.p,name:PT[e.p].n}:null};
+}
 function doCloak(){
   const me=V&&V.ents[NET.me];if(!me)return;
   if(V.ph!=='seek'){toast('The cloak works once the hunt starts.');return;}
@@ -502,7 +525,7 @@ function onKey(e){
   const r=myRole();
   if(e.code==='KeyE'){if(r==='hider')doBecome();else if(r==='seeker')doCheck();}
   if(e.code==='KeyF'&&r==='seeker')doHound();
-  if(e.code==='KeyQ'){if(r==='seeker')doCloak();else if(r==='hider')doCurio();}
+  if(e.code==='KeyQ'){if(r==='seeker')(CFG.seekPower==='mimic'?doMimic:doCloak)();else if(r==='hider')doCurio();}
   if(e.code==='KeyC')clipSave();
   if(e.code==='Space'){e.preventDefault();if(isPhantomMode()&&r==='seeker')K.ri=1;else doSprint();}
   if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&isPhantomMode()&&r==='seeker')K.si=1;
@@ -590,6 +613,8 @@ function draw3D(role,myE){
       V.gaze=sees?Math.min(1,(V.gaze||0)+0.08):Math.max(0,(V.gaze||0)-0.05);
       if(V.gaze>0){const fl2=Math.random();ctx.fillStyle=`rgba(0,0,0,${V.gaze*(fl2<0.25?0.55:fl2<0.5?0.2:0.05)})`;ctx.fillRect(0,0,CW,CH);
         if(fl2<0.08){ctx.fillStyle=`rgba(120,0,0,${V.gaze*0.25})`;ctx.fillRect(0,(Math.random()*CH)|0,CW,(4+Math.random()*30)|0);}}}}
+  // dazzled by the hider bursting free
+  if(V.flashW){const k=1-(T-V.flashW)/CFG.flash;if(k>0){ctx.fillStyle=`rgba(255,250,235,${Math.min(0.92,k*1.15)})`;ctx.fillRect(0,0,CW,CH);}else V.flashW=0;}
   const R=Math.min(CW,CH)*0.2,fl=isUp(PRED.x);
   if(V.screamAt&&T<V.screamAt.until&&isUp(V.screamAt.x)===fl&&role==='hider')chevron(relAng(V.screamAt.x,V.screamAt.y,PRED,myAng),'255,60,60',Math.min(1,V.screamAt.until-T),26,R*1.3);
   if(role==='hider'&&!V.hold)candleMarks(fl,T);
@@ -644,7 +669,7 @@ function draw3D(role,myE){
   }
   if(rev>=0&&role==='seeker'){ctx.font="700 12px 'Chakra Petch',sans-serif";ctx.textAlign='left';const lbl='HIDER: '+roomLabel(rev).toUpperCase(),lw=ctx.measureText(lbl).width;ctx.fillStyle='#000c';ctx.fillRect(ox-6,oy-40,Math.max(mw+12,lw+12),20);ctx.fillStyle='#ff8a8a';ctx.fillText(lbl,ox,oy-26);}
   {const hp=houndPos();if(hp&&isUp(hp.x)===fl&&(role==='seeker'||SEEN[tileOf(hp.x,hp.y)])){ctx.fillStyle='#aaeaff';ctx.beginPath();ctx.arc(ox+(hp.x-x0)*ts,oy+hp.y*ts,ts*.55,0,7);ctx.fill();}}
-  for(const cd of M.candles){if(isUp(cd.x)!==fl)continue;ctx.fillStyle=cd.lit?'#ffd27a':'#7a6a50';ctx.beginPath();ctx.arc(ox+(cd.x-x0)*ts,oy+cd.y*ts,ts*(cd.lit?.55:.4),0,7);ctx.fill();}
+  for(const cd of M.candles){if(isUp(cd.x)!==fl||(isSecretTile(tileOf(cd.x,cd.y))&&!M.secretOpen))continue;ctx.fillStyle=cd.lit?'#ffd27a':'#7a6a50';ctx.beginPath();ctx.arc(ox+(cd.x-x0)*ts,oy+cd.y*ts,ts*(cd.lit?.55:.4),0,7);ctx.fill();}
   if(role==='seeker'&&V.lk>0){const h=V.ents[V.hiderId];if(h&&isUp(h.x)===fl){ctx.fillStyle=`rgba(255,70,70,${0.6+0.4*Math.sin(T*10)})`;ctx.beginPath();ctx.arc(ox+(h.x-x0)*ts,oy+h.y*ts,ts*.7,0,7);ctx.fill();}}
   if(role==='seeker')for(const id of V.seekers){if(id===NET.me)continue;const e=V.ents[id];if(e&&isUp(e.x)===fl){ctx.fillStyle='#ff9a9a';ctx.beginPath();ctx.arc(ox+(e.x-x0)*ts,oy+e.y*ts,ts*.5,0,7);ctx.fill();}}
   if(role==='hider'&&V.candleOther){ctx.font="600 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#ffd27a';ctx.fillText('🕯 '+V.candleOther,ox,oy+mh+14);}
@@ -694,6 +719,8 @@ function targets(role){
   M.props.forEach((p,i)=>{if(isSecretTile(tileOf(p.x,p.y))&&!(M.puzzle&&M.puzzle.open))return;if(ok(p.x,p.y))out.push({kind:'p',i,name:PT[p.k].n,x:p.x,y:p.y,z:isUp(p.x)?FH:0,h:PT[p.k].h,tex:TX.prop[p.k]});});
   if(role==='seeker'){const id=V.hiderId,e=V.ents[id],r=e&&(RP[id]||e);
     if(r&&ok(r.x,r.y))out.push({kind:'h',name:e.p?PT[e.p].n:V.names[id],x:r.x,y:r.y,z:ezAt(r.x,r.y),h:e.p?PT[e.p].h:0.85,tex:e.p?TX.prop[e.p]:TX.fig.hider});}
+  // to the hider, a mimicking seeker is just another object (one it could copy)
+  if(role==='hider')for(const id of (V.seekers||[])){const e=V.ents[id],r=e&&(RP[id]||e);if(e&&e.p&&PT[e.p]&&ok(r.x,r.y))out.push({kind:'m',k:e.p,name:PT[e.p].n,x:r.x,y:r.y,z:ezAt(r.x,r.y),h:PT[e.p].h,tex:mimicLook(id,e,r,role,now()).tex});}
   return out;
 }
 const TGT={last:null};
@@ -702,7 +729,7 @@ function aimAssist(role){
   // the Phantom can only check from the floor: nothing to aim at anywhere else
   if(role==='seeker'&&isPhantomMode()&&PRED&&phState(PRED.x,PRED.y,PRED.pz,PRED.phase)!=='floor'){AIM=null;return;}
   if(!(role==='seeker'&&V.ph==='seek')&&!(role==='hider'&&(V.ph==='hide'||V.ph==='seek')))return;
-  if(AIM&&!(AIM.kind==='p'||AIM.kind==='h'))return; // candles, busts and notes keep priority
+  if(AIM&&!(AIM.kind==='p'||AIM.kind==='h'||AIM.kind==='m'))return; // candles, busts and notes keep priority
   if(AIM&&AIM.d!=null&&AIM.d<=CFG.reach)return;   // already dead centre on something in reach
   let best=null,bs=1e9;
   for(const o of targets(role)){const a=Math.abs(relAng(o.x,o.y,PRED,myAng));if(a>0.42)continue;const s=a*Math.hypot(o.x-PRED.x,o.y-PRED.y);if(s<bs){bs=s;best=o;}}

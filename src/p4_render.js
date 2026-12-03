@@ -169,6 +169,7 @@ function render3D(P,ang,feetZ,horOffC,role){
   const spr=[];
   for(const id in V.ents){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e,rl=V.roles[id];
     if(rl==='hider'&&e.p)spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.prop[e.p],hgt:PT[e.p].h,glow:e.p==='lamp'||e.p==='candelabra',aim:{kind:'h',name:PT[e.p].n}});
+    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);spr.push({x:r.x+mm.dx,y:r.y,z:ezAt(r.x,r.y),tex:mm.tex,hgt:PT[e.p].h,glow:e.p==='lamp'||e.p==='candelabra',aim:mm.aim});}
     else if(rl==='seeker'&&isPhantomMode()){for(const s of phantomSprites(e,r,T))spr.push({x:r.x,y:r.y,z:s.z,tex:s.tex,over:s.eyes,hgt:s.hgt,alpha:s.alpha||1,name:role==='hider'?null:V.names[id],col:ROLE[rl].c,aim:null});}
     else if(rl==='seeker'){if(cloakedFor(id,role))continue;const gh=ghostFor(id,role),mv=e.m>0,fr=mv&&Math.floor(T*3.6)%2?1:0,tw=mv?Math.sin(T*9.3)*0.03+(Math.sin(T*2.1)>0.93?0.06:0):Math.sin(T*1.3)*0.008;
       spr.push({x:r.x+Math.cos(e.a+1.57)*tw,y:r.y+Math.sin(e.a+1.57)*tw,z:ezAt(r.x,r.y),tex:TX.seek[fr],over:TX.seekEyes[fr],hgt:1.35,name:role==='hider'?null:V.names[id],col:ROLE[rl].c,aim:null,alpha:gh?0.3:1});

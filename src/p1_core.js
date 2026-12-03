@@ -9,7 +9,7 @@ const FAST=/[?&]fast\b/.test(location.search);
 // game rules (the host can change hide/seek/torch battery in the lobby; they are sent to everyone each round)
 const CFG={hide:25,seek:150,result:10,battery:100,drain:0.3,missCost:15,candles:5,candlesNeed:4,lightTime:2.5,strikeR:9,screamCd:15,screamR:6,saltCd:20,saltMax:3,reach:3,taunt1:15,tauntEvery:25,wobCd:6,
   houndFirst:30,houndCd:45,houndSpeed:5,howl:4,revealFirst:30,revealCd:45,revealDur:4,
-  cloakFirst:15,cloakCd:35,cloakDur:5,chaseLock:6,chaseStun:2,chaseRun:4,curiosities:4,
+  cloakFirst:15,cloakCd:35,cloakDur:5,seekPower:'mimic',mimicCd:30,mimicMax:40,rotR:3,flash:1.1,chaseLock:6,chaseStun:2,chaseRun:4,curiosities:4,
   hSpeed:3.8,sneak:1.8,sSpeed:3.6,R:0.28,tag:0.62,doorT:4,doorCd:3,maxClosed:2,pingCd:1.2,pingDur:3,
   torch:8,amb:4.6,hAmb:3.2,sprintMul:1.6,sprint:{seeker:5,hider:3.5},sprintCd:{seeker:15,hider:12},M:2,
   WH:1.5,EYE:0.5,STEP:0.18,DOORH:1.05};
@@ -131,7 +131,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.ctx&&A
 const ROLE={
   hider:{n:'Hider',c:'#5ee6a8',keys:'WASD move · Mouse look · E: become the object you look at, or hold E on a candle to light it · Q: become something random · Space sprint · Esc frees mouse',
     card:['Your goal: light 4 of the 5 candles hidden around the house before time runs out. Hold E (or hold Become) on a candle for a few seconds.','Lighting a candle shows you as yourself, and the seekers are told which room. Anyone close hears the match strike.','Between candles, turn into furniture (E on an object) and blend in. Watch for torch beams.']},
-  seeker:{n:'Seeker',c:'#ff5a5a',keys:'WASD move · Mouse look · Click or E: check object · F release the hound · Q cloak · Space sprint · Esc frees mouse',
-    card:['The hider has to light 4 of the 5 candles around the house. Stop them: catch them, or guard the candles until time runs out.','Aim at anything suspicious (the aim snaps to objects near the middle) and click, or tap the object itself. A wrong guess means a short wait before you can check again, longer if you keep missing.','F: the hound runs to the hider\'s room and howls. Q: a cloak makes you invisible for 5 seconds, but your footsteps boom. With 3 players you hunt as a pair.']}};
+  seeker:{n:'Seeker',c:'#ff5a5a',keys:'WASD move · Mouse look · Click or E: check object · F release the hound · Q mimic an object · Space sprint · Esc frees mouse',
+    card:['The hider has to light 4 of the 5 candles around the house. Stop them: catch them, or guard the candles until time runs out.','Aim at anything suspicious (the aim snaps to objects near the middle) and click, or tap the object itself. A wrong guess means a short wait before you can check again, longer if you keep missing.','F: the hound runs to the hider\'s room and howls. Q: mimic an object and lie in wait. Keep still; up close, a mimic looks subtly wrong. With 3 players you hunt as a pair.']}};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
 const randCode=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');

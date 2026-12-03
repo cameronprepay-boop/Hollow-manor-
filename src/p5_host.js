@@ -55,7 +55,7 @@ function removePlayer(pid){
   if(wasPlaying)hostBroadcast({t:'ended',who:p.name});else hostBroadcast({t:'toast',s:p.name+' left the game.'});
 }
 let BOTSKILL='normal';try{BOTSKILL=localStorage.getItem('hm-bots')||'normal';}catch(e){}
-let MODE0='classic';try{MODE0=localStorage.getItem('hm-mode')||'classic';}catch(e){}if(MODE0==='mimic')MODE0='classic';
+let MODE0='classic';try{MODE0=localStorage.getItem('hm-mode')||'classic';}catch(e){}if(MODE0==='mimic'||MODE0==='phantom')MODE0='classic'; // Phantom is paused for now
 const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0};
 function startGame(){
   Object.assign(CFG,HOSTSET);
@@ -127,7 +127,7 @@ function hostAction(id,a){
     // it lets go: falls to the floor with a shriek, and needs a moment to gather itself before it can strike
     e.pz=phFloor(e.x,e.y);e.ps='floor';e.checkCd=Math.max(e.checkCd,t+0.45);hostBroadcast({t:'drop',by:id,x:Math.round(e.x*10)/10,y:Math.round(e.y*10)/10});
   }else if(a.a==='check'&&role==='seeker'&&g.phase==='seek'&&t>=e.checkCd&&t>=(e.stun||0)&&!(isPhantomMode()&&e.ps!=='floor')){
-    e.checkCd=t+0.6;const h=g.ents[g.hiderId];
+    e.checkCd=t+0.6;const h=g.ents[g.hiderId];if(e.p)endMimic(id,t); // striking breaks the mimicry
     if(a.k==='h'){const d=dist3(h,e),same=isUp(h.x)===isUp(e.x),onStairs=inWell(toGround(h.x),h.y)||inWell(toGround(e.x),e.y);
       e.ck=0; // checking drops the cloak
       const hit=p=>{const d=dist3(p,e),same=isUp(p.x)===isUp(e.x),onStairs=inWell(toGround(p.x),p.y)||inWell(toGround(e.x),e.y);
@@ -148,7 +148,15 @@ function hostAction(id,a){
     // pour a salt line across the nearest doorway; the hider stepping through it sets it off
     let bi=-1,bd=1.7;M.doors.forEach((d,i)=>{if(isUp(d.x)!==isUp(e.x)||(d.secret&&!M.secretOpen))return;const dd=Math.hypot(d.x+.5-e.x,d.y+.5-e.y);if(dd<bd&&!g.salt.includes(i)){bd=dd;bi=i;}});
     if(bi<0)return;g.salt.push(bi);g.saltCdUntil=t+CFG.saltCd;
-  }else if(a.a==='cloak'&&role==='seeker'&&g.phase==='seek'&&t>=e.ckCd&&!isPhantomMode()){
+  }else if(a.a==='mimic'&&role==='seeker'&&g.phase==='seek'&&CFG.seekPower==='mimic'&&!isPhantomMode()){
+    // the seeker becomes an object and lies in wait: frozen in place until it strikes, moves, or holds it too long
+    if(e.p){endMimic(id,t);return;}
+    if(t<e.ckCd||t<(e.stun||0))return;
+    let k=null;if(typeof a.i==='number'&&a.i>=0){const pr=M.props[a.i|0];if(!pr||isUp(pr.x)!==isUp(e.x)||Math.hypot(pr.x-e.x,pr.y-e.y)>CFG.reach+0.6)return;k=pr.k;}
+    else if(PT[a.k])k=a.k;if(!k)return;
+    e.p=k;e.mx=e.x;e.my=e.y;e.mi=t+CFG.mimicMax;e.ckCd=Infinity;hostBroadcast({t:'mimic',by:id,on:1,k});
+  }else if(a.a==='unmimic'&&role==='seeker'){endMimic(id,t);
+  }else if(a.a==='cloak'&&role==='seeker'&&g.phase==='seek'&&t>=e.ckCd&&!isPhantomMode()&&CFG.seekPower==='cloak'){
     e.ck=t+CFG.cloakDur;e.ckCd=t+CFG.cloakCd;hostBroadcast({t:'cloak',by:id});
   }else if(a.a==='hound'&&role==='seeker'&&g.phase==='seek'&&t>=g.houndCdUntil&&!isPhantomMode()){
     const h=g.ents[g.hiderId],ri=roomAt(h.x,h.y);if(ri<0)return;const rm=M.rooms[ri];let best=-1,bd=1e9;
@@ -165,13 +173,16 @@ function hostAction(id,a){
 }
 // the first catch of a round turns into a chase: the hider bursts out of hiding, the seekers right there
 // reel back for a moment, and the hider has a few seconds of running before they can disguise again
+function endMimic(id,t){const e=H.game&&H.game.ents[id];if(!e||!e.p)return;e.p=null;e.mi=0;e.ckCd=t+CFG.mimicCd;hostBroadcast({t:'mimic',by:id,on:0});}
 function catchHider(by){
   const g=H.game,t=now(),h=g.ents[g.hiderId];
+  if(t<(g.safeUntil||0))return; // nobody can grab them while the flash lasts
   if(g.broke){endRound('seeker','',by);return;}
-  g.broke=true;g.chaseUntil=t+CFG.chaseLock;h.p=null;h.lock=t+CFG.chaseLock;h.su=t+CFG.chaseRun;h.sc=h.su+2;g.lightI=-1;
-  for(const id of g.seekers){const e=g.ents[id];if(id===by||dist3(e,h)<5){e.stun=t+CFG.chaseStun;e.ck=0;}}
+  g.broke=true;g.safeUntil=t+CFG.flash;g.chaseUntil=t+CFG.chaseLock;h.p=null;h.lock=t+CFG.chaseLock;h.su=t+CFG.chaseRun;h.sc=h.su+2;g.lightI=-1;
+  // the seekers right there are dazzled by a flash: people can still move, bots reel for a moment
+  const fl=[];for(const id of g.seekers){const e=g.ents[id];if(id===by||dist3(e,h)<5){e.ck=0;if(e.p)endMimic(id,t);if(isBot(id))e.stun=t+CFG.flash;fl.push(id);}}
   g.clue={x:h.x,y:h.y,t,kind:'break'};
-  hostBroadcast({t:'break',by,x:Math.round(h.x*10)/10,y:Math.round(h.y*10)/10});
+  hostBroadcast({t:'break',by,fl,x:Math.round(h.x*10)/10,y:Math.round(h.y*10)/10});
 }
 function hostTick(){
   const g=H.game;if(!g||g.phase==='final')return;
@@ -213,6 +224,7 @@ function hostTick(){
     }
     g.noise=g.noise.filter(n=>t-n.t<1.6);
     botTick(g,t);
+    for(const id of g.seekers){const e=g.ents[id];if(e.p&&(t>=e.mi||g.phase!=='seek'||Math.hypot(e.x-e.mx,e.y-e.my)>0.3))endMimic(id,t);}
     const h=g.ents[g.hiderId];
     (g.hHist=g.hHist||[]).push({t,x:h.x,y:h.y});while(g.hHist.length&&t-g.hHist[0].t>1.2)g.hHist.shift();
     if(t-g.lastTrail>0.4){g.lastTrail=t;g.trail.h.push([r1(h.x),r1(h.y)]);if(g.phase==='seek')for(const id of g.seekers)g.trail.s[id].push([r1(g.ents[id].x),r1(g.ents[id].y)]);}
@@ -230,7 +242,7 @@ function hostTick(){
   }
   if(!H.game||H.game!==g)return;
   const e={},cd=v=>r2(Math.max(0,Math.min(999,v-t)));
-  for(const id in g.ents){const x=g.ents[id];e[id]=[r2(x.x),r2(x.y),r2(x.a),x.m,cd(x.su),cd(x.sc),x.p||''];if(g.roles[id]==='seeker')e[id].push(cd(x.checkCd),0,0,cd(x.ck||0),cd(x.ckCd),cd(x.stun||0),r2(x.pz||0),x.ps||'floor');}
+  for(const id in g.ents){const x=g.ents[id];e[id]=[r2(x.x),r2(x.y),r2(x.a),x.m,cd(x.su),cd(x.sc),x.p||''];if(g.roles[id]==='seeker')e[id].push(cd(x.checkCd),0,0,cd(x.ck||0),cd(x.ckCd),cd(x.stun||0),r2(x.pz||0),x.ps||'floor',cd(x.mi||0));}
   const ak={};for(const id in g.ents)if(typeof g.ents[id].ack==='number')ak[id]=g.ents[id].ack;
   g.tc=(g.tc||0)+1;sendSnap({t:'s',ht:Math.round(t*1000),ak,ph:g.phase,tl:cd(g.phaseEnd),e,n:[],
     hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,lk:cd(g.ents[g.hiderId].lock||0)});
