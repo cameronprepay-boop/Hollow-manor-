@@ -743,7 +743,7 @@ checkRotate();setInterval(checkRotate,1000);
 // where (x,y,z) lands on screen; null if behind you
 function projPt(x,y,z){
   const dx=toGround(x)-toGround(PRED.x),dy=y-PRED.y,ca=Math.cos(myAng),sa=Math.sin(myAng),fw=dx*ca+dy*sa,lat=-dx*sa+dy*ca;if(fw<0.15)return null;
-  const PL=viewPlane(),fh=(CW/2)/PL,fv=use3D()?fh:CH*0.66/PL,E=CFG.EYE+ezAt(PRED.x,PRED.y);
+  const PL=viewPlane(),fh=(CW/2)/PL,fv=use3D()?fh:CH*0.66/PL,E=CFG.EYE+camFeet(myRole());
   return {x:CW/2+lat/fw*fh,y:CH/2+pitch*CH+(E-z)/fw*fv,d:fw};
 }
 // everything you could check (seeker) or become (hider) within reach and in sight
@@ -837,8 +837,10 @@ setInterval(async()=>{const c=NET.hostConn;if(!c||NET.host||!c.pc)return;const r
 
 /* ---------- playing the Phantom ---------- */
 // where its eyes are: low when crawling, just under the ceiling when hanging there
+// the monster is tall: a seeker sees the house from well above the hider's eye line
+const eyeLift=role=>role==='seeker'&&!isPhantomMode()?CFG.seekEye-CFG.EYE:0;
 function camFeet(role){
-  if(!(isPhantomMode()&&role==='seeker')||PRED.pz==null)return ezAt(PRED.x,PRED.y);
+  if(!(isPhantomMode()&&role==='seeker')||PRED.pz==null)return ezAt(PRED.x,PRED.y)+eyeLift(role);
   const st=phState(PRED.x,PRED.y,PRED.pz,PRED.phase);
   const cz=st==='ceil'?PRED.pz-0.42:st==='floor'?PRED.pz+0.36:PRED.pz+0.15;
   return Math.max(0.05,cz)-CFG.EYE;

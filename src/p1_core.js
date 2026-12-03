@@ -12,7 +12,7 @@ const CFG={hide:25,seek:150,result:10,battery:100,drain:0.3,missCost:15,candles:
   cloakFirst:15,cloakCd:35,cloakDur:5,seekPower:'mimic',mimicCd:30,mimicMax:40,rotR:3,flash:1.1,chaseLock:6,chaseStun:2,chaseRun:4,curiosities:4,
   hSpeed:3.8,sneak:1.8,sSpeed:3.6,R:0.28,tag:0.62,doorT:4,doorCd:3,maxClosed:2,pingCd:1.2,pingDur:3,
   torch:8,amb:4.6,hAmb:3.2,sprintMul:1.6,sprint:{seeker:5,hider:3.5},sprintCd:{seeker:15,hider:12},M:2,
-  WH:1.5,EYE:0.5,STEP:0.18,DOORH:1.05};
+  WH:1.5,EYE:0.5,seekEye:1.1,STEP:0.18,DOORH:1.05};
 if(FAST)Object.assign(CFG,{hide:3,seek:10,result:3,houndFirst:0,revealFirst:0,cloakFirst:0});
 // this device's own settings
 const SET={sens:1,invert:false,music:0.7,sfx:0.9,gfx:'3d'};
