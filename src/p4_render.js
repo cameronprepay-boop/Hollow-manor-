@@ -169,6 +169,7 @@ function render3D(P,ang,feetZ,horOffC,role){
   const spr=[];
   for(const id in V.ents){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e,rl=V.roles[id];
     if(rl==='hider'&&e.p)spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.prop[e.p],hgt:PT[e.p].h,glow:e.p==='lamp'||e.p==='candelabra',aim:{kind:'h',name:PT[e.p].n}});
+    else if(rl==='seeker'&&isPhantomMode()){for(const s of phantomSprites(e,r,T))spr.push({x:r.x,y:r.y,z:s.z,tex:s.tex,over:s.eyes,hgt:s.hgt,alpha:s.alpha||1,name:role==='hider'?null:V.names[id],col:ROLE[rl].c,aim:null});}
     else if(rl==='seeker'){if(cloakedFor(id,role))continue;const gh=ghostFor(id,role),mv=e.m>0,fr=mv&&Math.floor(T*3.6)%2?1:0,tw=mv?Math.sin(T*9.3)*0.03+(Math.sin(T*2.1)>0.93?0.06:0):Math.sin(T*1.3)*0.008;
       spr.push({x:r.x+Math.cos(e.a+1.57)*tw,y:r.y+Math.sin(e.a+1.57)*tw,z:ezAt(r.x,r.y),tex:TX.seek[fr],over:TX.seekEyes[fr],hgt:1.35,name:role==='hider'?null:V.names[id],col:ROLE[rl].c,aim:null,alpha:gh?0.3:1});
       if(!gh)spr.push({x:r.x-Math.cos(ang)*0.05,y:r.y-Math.sin(ang)*0.05,z:ezAt(r.x,r.y)-0.02,tex:TX.mist,hgt:.32+0.04*Math.sin(T*2+r.x),alpha:.75});
@@ -229,6 +230,16 @@ function chevron(rel,rgb,alpha,size,R){
   const cx=CW/2+Math.sin(rel)*R,cy=CH/2-Math.cos(rel)*R;
   ctx.save();ctx.translate(cx,cy);ctx.rotate(rel);ctx.fillStyle=`rgba(${rgb},${alpha})`;
   ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(size*0.8,size*0.4);ctx.lineTo(0,0);ctx.lineTo(-size*0.8,size*0.4);ctx.fill();ctx.restore();
+}
+// what the Phantom looks like to everyone else, by where it is: crawling on a floor or wall, hanging from a ceiling,
+// or drifting as a great shadow. Inside a wall or floor it isn't drawn at all.
+function phantomSprites(e,r,T){
+  const st=e.ps||'floor';if(st==='in')return [];
+  const fr=e.m>0&&Math.floor(T*6)%2?1:0;
+  if(st==='air')return [{tex:TX.shade,eyes:TX.shadeEyes,z:(e.pz||0)-0.7,hgt:1.5,alpha:.7}];
+  if(st==='ceil')return [{tex:TX.crawlUp[fr],eyes:TX.crawlUpEyes,z:phCeil(r.x)-0.8,hgt:.8}];
+  if(st==='wall')return [{tex:TX.crawl[fr],eyes:TX.crawlEyes,z:Math.max(phFloor(r.x,r.y),(e.pz||0)-0.4),hgt:.8}];
+  return [{tex:TX.crawl[fr],eyes:TX.crawlEyes,z:phFloor(r.x,r.y),hgt:.8}];
 }
 // direction of (x,y) relative to where you're looking: 0 = straight ahead, +90° = to your right
 const relAng=(x,y,P,ang)=>{const r=Math.atan2(y-P.y,x-P.x)-ang;return Math.atan2(Math.sin(r),Math.cos(r));};

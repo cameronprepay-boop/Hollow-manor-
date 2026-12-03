@@ -52,6 +52,47 @@ function mkSeekerEyes(){
     x.fillStyle=g;x.fillRect(ex-6,12,12,12);}
   return c;
 }
+// the Phantom, crawling: a long, pale, starved body on all fours, limbs bent too far, its head hanging forward under
+// a curtain of black hair. f = limb frame, flip = upside down (hanging from a ceiling)
+function mkCrawler(f,flip){
+  const [c,x]=mkCanvas(96,48),s=f?1:-1;
+  if(flip){x.translate(0,48);x.scale(1,-1);}
+  x.fillStyle='rgba(0,0,0,.4)';x.beginPath();x.ellipse(48,46,38,2.2,0,0,7);x.fill();
+  const skin='#b3ad9e',shade='#6f6a5f';x.lineCap='round';x.lineJoin='round';
+  const limb=(sx,sy,kx,ky,ex,ey,w,col)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(sx,sy);x.lineTo(kx,ky);x.lineTo(ex,ey);x.stroke();};
+  limb(28,25,20+s*3,7,12+s*5,45,3.6,shade);limb(66,24,74-s*3,6,82-s*5,45,3.2,shade);
+  const g=x.createLinearGradient(0,16,0,34);g.addColorStop(0,'#c9c3b4');g.addColorStop(1,'#8a8478');x.fillStyle=g;
+  x.beginPath();x.moveTo(22,24);x.quadraticCurveTo(30,14,48,16);x.quadraticCurveTo(64,15,72,22);x.quadraticCurveTo(66,32,48,32);x.quadraticCurveTo(30,33,22,24);x.fill();
+  x.strokeStyle='rgba(60,55,48,.7)';x.lineWidth=1;for(let k=0;k<6;k++){x.beginPath();x.moveTo(36+k*4,19);x.quadraticCurveTo(38+k*4,25,36+k*4,31);x.stroke();}
+  x.fillStyle='#d8d2c4';for(let k=0;k<7;k++){x.beginPath();x.arc(28+k*6,16.5+Math.abs(k-3)*0.4,1.3,0,7);x.fill();}
+  limb(30,27,24-s*3,9,19-s*5,46,4.4,skin);limb(62,26,68+s*3,9,73+s*5,46,4,skin);
+  x.strokeStyle=skin;x.lineWidth=1.2;for(const [hx,d] of [[19-s*5,-1],[73+s*5,1],[12+s*5,-1],[82-s*5,1]])for(let k=0;k<3;k++){x.beginPath();x.moveTo(hx,45.5);x.lineTo(hx+d*(2+k*2),47.5);x.stroke();}
+  x.fillStyle='#bdb7a8';x.beginPath();x.ellipse(79,27,6,7,0.3,0,7);x.fill();
+  x.fillStyle='#0b0909';x.beginPath();x.moveTo(72,21);x.quadraticCurveTo(80,17,86,23);x.lineTo(88,44);x.lineTo(84,40);x.lineTo(81,45);x.lineTo(78,39);x.lineTo(75,44);x.lineTo(73,36);x.closePath();x.fill();
+  x.fillStyle='#120606';x.beginPath();x.ellipse(80,33,2.2,3.4,0,0,7);x.fill();
+  return c;
+}
+function mkCrawlerEyes(flip){
+  const [c,x]=mkCanvas(96,48);if(flip){x.translate(0,48);x.scale(1,-1);}
+  for(const [ex,ey] of [[77.5,27.5],[81.5,28.5]]){const g=x.createRadialGradient(ex,ey,0,ex,ey,4);g.addColorStop(0,'rgba(255,240,220,1)');g.addColorStop(.3,'rgba(255,40,24,.95)');g.addColorStop(1,'rgba(255,0,0,0)');x.fillStyle=g;x.fillRect(ex-4,ey-4,8,8);}
+  return c;
+}
+// the Phantom in flight: a vast shadow, ragged at the edges, long arms trailing, two coals for eyes
+function mkShade(){
+  const [c,x]=mkCanvas(96,128);
+  const g=x.createRadialGradient(48,52,6,48,60,60);g.addColorStop(0,'rgba(4,2,6,.95)');g.addColorStop(.55,'rgba(6,3,9,.8)');g.addColorStop(1,'rgba(6,3,9,0)');
+  x.fillStyle=g;x.beginPath();x.moveTo(48,6);x.quadraticCurveTo(74,10,78,40);x.quadraticCurveTo(94,70,86,100);
+  for(let i=0;i<9;i++)x.lineTo(86-i*9.5,110+((i*7)%11)+(i%2?8:0));x.quadraticCurveTo(2,70,18,40);x.quadraticCurveTo(22,10,48,6);x.fill();
+  x.strokeStyle='rgba(5,3,8,.7)';x.lineCap='round';for(const d of [-1,1]){x.lineWidth=5;x.beginPath();x.moveTo(48+d*20,44);x.quadraticCurveTo(48+d*42,70,48+d*38,104);x.stroke();
+    x.lineWidth=1.6;for(let k=0;k<4;k++){x.beginPath();x.moveTo(48+d*38,104);x.lineTo(48+d*(36+k*2.5),116+k);x.stroke();}}
+  for(let i=0;i<14;i++){x.fillStyle=`rgba(8,4,12,${.12+(i%3)*.06})`;x.beginPath();x.ellipse(12+i*5.5,100+((i*13)%20),4,9,(i%2-.5)*.5,0,7);x.fill();}
+  return c;
+}
+function mkShadeEyes(){
+  const [c,x]=mkCanvas(96,128);
+  for(const ex of [41,55]){const g=x.createRadialGradient(ex,28,0,ex,28,7);g.addColorStop(0,'rgba(255,230,210,1)');g.addColorStop(.25,'rgba(255,30,20,.9)');g.addColorStop(1,'rgba(255,0,0,0)');x.fillStyle=g;x.fillRect(ex-7,21,14,14);}
+  return c;
+}
 // the hound: a lean black shape with a ridged spine, showing its ribs, eyes burning. f = running frame, flip = facing left
 function mkHound(f,flip){
   const [c,x]=mkCanvas(64,40),s=f?1:-1;
@@ -247,6 +288,8 @@ function initTextures(){
     x.fillStyle='#d9ccaa';x.beginPath();x.moveTo(4,4);x.lineTo(32,2);x.lineTo(33,28);x.lineTo(24,26);x.lineTo(18,30);x.lineTo(5,27);x.closePath();x.fill();
     x.strokeStyle='#5a3a20';x.lineWidth=1;for(let k=0;k<4;k++){x.beginPath();x.moveTo(8,9+k*5);x.lineTo(28,8+k*5);x.stroke();}TX.note=c;}
   TX.seek=[mkSeeker(0),mkSeeker(1)];{const ey=mkSeekerEyes();TX.seekEyes=[ey,ey];}
+  TX.crawl=[mkCrawler(0,0),mkCrawler(1,0)];TX.crawlUp=[mkCrawler(0,1),mkCrawler(1,1)];TX.crawlEyes=mkCrawlerEyes(0);TX.crawlUpEyes=mkCrawlerEyes(1);
+  TX.shade=mkShade();TX.shadeEyes=mkShadeEyes();
   {const [fc,fx]=mkCanvas(64,64),fg=fx.createRadialGradient(32,32,0,32,32,32);fg.addColorStop(0,'rgba(255,255,240,1)');fg.addColorStop(.2,'rgba(255,240,190,.75)');fg.addColorStop(1,'rgba(255,220,150,0)');fx.fillStyle=fg;fx.fillRect(0,0,64,64);TX.flare=fc;}
   [c,x]=mkCanvas(32,32);const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(111,214,255,.9)');g.addColorStop(1,'rgba(111,214,255,0)');
   x.fillStyle=g;x.fillRect(0,0,32,32);x.fillStyle='#d6f6ff';x.beginPath();x.moveTo(16,4);x.lineTo(24,16);x.lineTo(16,28);x.lineTo(8,16);x.fill();TX.ping=c;

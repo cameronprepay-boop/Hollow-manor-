@@ -153,6 +153,9 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
     if(opt.name)labels.push([opt.name,s,hgt,opt.col]);return s;};
   for(const id in V.ents){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e,rl=V.roles[id];
     if(rl==='hider'&&e.p)put('e'+id,TX.prop[e.p],r.x,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:{kind:'h',name:PT[e.p].n},glow:e.p==='lamp'||e.p==='candelabra'});
+    else if(rl==='seeker'&&isPhantomMode()){let k=0;for(const s of phantomSprites(e,r,T)){
+        put('e'+id+'_'+k,s.tex,r.x,r.y,s.z,s.hgt,{name:role==='hider'?null:V.names[id],col:ROLE[rl].c,trans:(s.alpha||1)<1,alpha:s.alpha||1});
+        put('x'+id+'_'+k,s.eyes,r.x,r.y,s.z+0.001,s.hgt,{add:true}).position.addScaledVector(fwd,-0.01);k++;}}
     else if(rl==='seeker'){if(cloakedFor(id,role))continue;const gh=ghostFor(id,role),mv=e.m>0,fr=mv&&Math.floor(T*3.6)%2?1:0,tw=mv?Math.sin(T*9.3)*0.03+(Math.sin(T*2.1)>0.93?0.06:0):Math.sin(T*1.3)*0.008;
       const sx=r.x+Math.cos(e.a+1.57)*tw,sy=r.y+Math.sin(e.a+1.57)*tw;
       put('e'+id,TX.seek[fr],sx,sy,ezAt(r.x,r.y),1.35,{name:role==='hider'?null:V.names[id],col:ROLE[rl].c,trans:gh,alpha:gh?0.3:1});

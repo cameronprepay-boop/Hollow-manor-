@@ -16,6 +16,7 @@ function handleMsg(m){
   NET.lastHost=now();
   if(m.t==='lobby'){
     clearTimeout(joinTimer);NET.me=m.you;V=null;
+    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`Mode: <b>${MN[m.mode]||'Classic'}</b>`;}
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
     $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
@@ -56,8 +57,9 @@ function handleMsg(m){
       // (answers to inputs sent before my last correction are ignored: they still carry the old positions)
       if(!NET.host&&PRED&&m.ak&&typeof m.ak[NET.me]==='number'&&m.ak[NET.me]>NET.corrQ&&m.e[NET.me]){const s=NET.sent[m.ak[NET.me]],me=m.e[NET.me];
         if(s){const dx=me[0]-s.x,dy=me[1]-s.y,err=Math.hypot(dx,dy);
-          if(err>3||isUp(me[0])!==isUp(s.x)){PRED={x:me[0],y:me[1]};NET.corrQ=NET.inSeq;}
-          else if(err>0.25){const nx=PRED.x+dx,ny=PRED.y+dy;if(canOccupy(nx,ny,CFG.R*0.9)){PRED.x=nx;PRED.y=ny;}else PRED={x:me[0],y:me[1]};NET.corrQ=NET.inSeq;}}}}
+          const ph=isPhantomMode()&&myRole()==='seeker';
+          if(err>3||isUp(me[0])!==isUp(s.x)){PRED={x:me[0],y:me[1],pz:me[13]};NET.corrQ=NET.inSeq;}
+          else if(err>0.25){const nx=PRED.x+dx,ny=PRED.y+dy;if(ph||canOccupy(nx,ny,CFG.R*0.9)){PRED.x=nx;PRED.y=ny;}else PRED={x:me[0],y:me[1]};NET.corrQ=NET.inSeq;}}}}
     try{sfxDiff(m);}catch(e){}
     const mine=m.e[NET.me];
     V.chk=mine&&mine.length>7?mine[7]:0;
@@ -66,7 +68,7 @@ function handleMsg(m){
         if(PT[pp]&&PT[pp].cur)brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}. Odd for this room, so pick your spot. ${TOUCH?'Tap Random':'Press Q'} again for something else.`,4);
         else{brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}.`+(V.hold?'':' Stay still and blend in.'),3);
           if(!V.hold&&!INTRO.has('Qh')){INTRO.add('Qh');try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}setTimeout(()=>{if(V&&myRole()==='hider')brief(`Tip: ${TOUCH?'tap Random':'press Q'} to turn into something random wherever you stand (sometimes something odd, like a coffin).`,6,'#ffd9a8');},3500);}}}
-      const q=m.e[id];V.ents[id]={x,y,a,m:mv,su,sc,p:PT[pp]?pp:null,chk:q.length>7?q[7]:0,bt:0,to:0,scr:0,ck:q[10]||0,ckc:q[11]||0,stun:q[12]||0};}
+      const q=m.e[id];V.ents[id]={x,y,a,m:mv,su,sc,p:PT[pp]?pp:null,chk:q.length>7?q[7]:0,bt:0,to:0,scr:0,ck:q[10]||0,ckc:q[11]||0,stun:q[12]||0,pz:q[13]||0,ps:q[14]||'floor'};}
     // for the hider, "the seeker" means whichever seeker is closest right now
     if(myRole()==='hider'&&PRED){let bd=1e9;for(const id of V.seekers){const e=V.ents[id];if(!e)continue;const d=dist3(e,PRED);if(d<bd){bd=d;V.seekerId=id;}}}
   }else if(m.t==='res'){
@@ -147,6 +149,10 @@ function handleMsg(m){
     if(r==='hider'){buzz([60,40,140]);V.shake=now()+0.6;V.shakeK=0.8;if(V.lighting)V.lighting=null;brief('<b style="color:#ff6a6a">You burst free!</b> Run. You can hide again in a few seconds.',4,'#fff');}
     else{const near=PRED&&dist3({x:m.x,y:m.y},PRED)<5;if(near){buzz(70);V.shake=now()+0.5;V.shakeK=0.7;}
       brief(m.by===NET.me?'<b>It burst out of hiding!</b> Get after them before they hide again.':`<b>${esc(V.names[m.by]||'A seeker')} flushed out the hider!</b> Get after them.`,4,'#ffd9a8');}
+  }else if(m.t==='drop'){
+    if(!V)return;const [v,pn]=PRED?hearFar(m.x,m.y):[0.6,0];SFX.shriek(Math.max(0.25,v),pn);
+    if(m.by===NET.me){V.shake=now()+0.25;V.shakeK=0.5;}
+    else if(myRole()==='hider'&&PRED&&isUp(m.x)===isUp(PRED.x)&&Math.hypot(m.x-PRED.x,m.y-PRED.y)<6){V.shake=now()+0.4;V.shakeK=0.7;buzz([60,30,90]);}
   }else if(m.t==='cloak'){
     if(!V)return;const r=myRole();
     if(m.by===NET.me){SFX.cloak();brief('Cloaked. The hider can\'t see you, but your footsteps are thunderous.',4,'#b9c3ff');}
@@ -202,7 +208,7 @@ function sfxDiff(m){
   const keys=new Set(m.n.map(n=>n[0]+','+n[1]));
   AU.heard=keys;
   for(const id in m.e){const su=m.e[id][4]||0,prev=V.ents[id];if(su>0&&prev&&!(prev.su>0))SFX.whoosh(id===NET.me?1:spatial(m.e[id][0],m.e[id][1])[0]);}
-  if(V.ph==='hide'&&m.ph==='seek'){SFX.horn();if(role==='seeker')brief(`<b style="color:#ff6a6a">Hunt!</b> Aim at anything suspicious and ${TOUCH?'tap it (or Check)':'click'} to check it.`,6);}
+  if(V.ph==='hide'&&m.ph==='seek'){SFX.horn();if(role==='seeker')brief(isPhantomMode()?`<b style="color:#ff6a6a">Hunt!</b> Crawl walls and ceilings, ${TOUCH?'Rise and Sink':'Space and Shift'} to climb and pass through floors. You can only strike from the floor: ${TOUCH?'tap Drop':'click'} to drop down.`:`<b style="color:#ff6a6a">Hunt!</b> Aim at anything suspicious and ${TOUCH?'tap it (or Check)':'click'} to check it.`,isPhantomMode()?9:6);}
   if(m.ph==='hide'&&Math.ceil(m.tl)!==Math.ceil(V.tl)&&Math.ceil(m.tl)<=3&&Math.ceil(m.tl)>0)SFX.beep();
 }
 // a low drone that swells as the seeker gets close (hider only)
@@ -302,7 +308,8 @@ $('btnFind').onclick=openFind;$('btnFindAgain').onclick=openFind;$('btnFindClose
 const HOW=[
   ['🕯️','The hider lights candles','One player hides. To win they must light 4 of the 5 candles hidden around the house before time runs out. Hold E (or hold Become) on a candle for a few seconds.'],
   ['🪑','…disguised as furniture','Between candles the hider turns into any object in the house: look at it and press E. Standing still as a vase in a room full of vases is the whole trick. Q (or Random on a phone) turns you into something random wherever you stand, sometimes something odd like a coffin or a harp: a few real ones turn up in odd rooms every round, so a coffin in the kitchen might be furniture, or might be you.'],
-  ['👁','The seekers hunt in the dark','Everyone else hunts. Check suspicious objects (click, or tap them on a phone); a wrong guess makes you wait a moment before checking again. Send the hound to the hider\'s room (F), go invisible for 5 seconds (Q). The first catch turns into a chase: the hider bursts free, and you have to tag them before they hide again. Catch the hider or guard the candles until the clock runs out.']];
+  ['👁','The seekers hunt in the dark','Everyone else hunts. Check suspicious objects (click, or tap them on a phone); a wrong guess makes you wait a moment before checking again. Send the hound to the hider\'s room (F), go invisible for 5 seconds (Q). The first catch turns into a chase: the hider bursts free, and you have to tag them before they hide again. Catch the hider or guard the candles until the clock runs out.'],
+  ['🕷','Phantom mode','Everything is the same for the hider, but the seekers are Phantoms. A Phantom crawls along floors, walls and ceilings, drifts through the air as a vast shadow, and passes through walls, and through floors and ceilings by pushing on for a moment. Inside a wall it can\'t see; listen for the scraping. It can only check or catch from the floor, so it has to drop down first, with a shriek.']];
 let howI=0;
 function showHow(i){howI=i;const [ic,h,p]=HOW[i];$('howBody').innerHTML=`<div class="big">${ic}</div><h3>${h}</h3><p>${p}</p>`;$('howStep').textContent=`${i+1} / ${HOW.length}`;
   $('btnHowBack').style.visibility=i?'visible':'hidden';$('btnHowNext').textContent=i<HOW.length-1?'Next':'Let\'s play';$('howModal').classList.remove('hidden');}
@@ -314,6 +321,7 @@ $('btnInvite').onclick=()=>{const t=$('inviteLink').dataset.full||$('inviteLink'
   const done=()=>{$('btnInvite').textContent='Copied!';setTimeout(()=>$('btnInvite').textContent='Copy invite link',1600);};
   try{navigator.clipboard.writeText(t).then(done,()=>{const r=document.createRange();r.selectNodeContents($('inviteLink'));getSelection().removeAllRanges();getSelection().addRange(r);});}catch(e){}};
 for(const [id,key] of [['optSeek','seek'],['optHide','hide'],['optBat','battery']]){$(id).value=String(HOSTSET[key]);$(id).onchange=()=>{HOSTSET[key]=+$(id).value;};}
+$('optMode').value=HOSTSET.mode;$('optMode').onchange=()=>{HOSTSET.mode=$('optMode').value;try{localStorage.setItem('hm-mode',HOSTSET.mode);}catch(e){}sendLobby();};
 $('optBots').value=HOSTSET.bots;$('optBots').onchange=()=>{HOSTSET.bots=$('optBots').value;try{localStorage.setItem('hm-bots',HOSTSET.bots);}catch(e){}};
 if(FAST)Object.assign(HOSTSET,{seek:CFG.seek,hide:CFG.hide});
 let quitArm=0,quitT=0;
@@ -379,6 +387,7 @@ function hint(k){if(myRole()!=='seeker'||INTRO.has(k)||V.ph!=='seek')return;INTR
 function showRoleCard(){
   const r=myRole();if(!ROLE[r])return;
   if(r==='hider')brief(V.hold?'You\'re the <b style="color:#5ee6a8">hider</b>.':`You're the <b style="color:#5ee6a8">hider</b>. Turn into furniture: look at an object and ${TOUCH?'tap Become':'press E'}.`,6);
+  else if(isPhantomMode())brief(`You're the <b style="color:#ff6a6a">Phantom</b>. Eyes shut: plan your route. Glowing rings are candles.`,7);
   else brief(`You're a <b style="color:#ff6a6a">seeker</b>. Eyes shut: plan your route. Glowing rings are candles.`,7);
   return;
   const R0=ROLE[r];
@@ -403,7 +412,7 @@ ticker(()=>{
 },30);
 
 /* ---------- input ---------- */
-const K={u:0,d:0,l:0,r:0,sn:0,tl:0,tr:0};let PRED=null,SEEN=null,bobT=0,moving=false,pitch=0,TPU=0;
+const K={u:0,d:0,l:0,r:0,sn:0,tl:0,tr:0,ri:0,si:0};let PRED=null,SEEN=null,bobT=0,moving=false,pitch=0,TPU=0;
 const clampPitch=()=>{pitch=Math.max(-0.42,Math.min(0.42,pitch));};let mx=0,my=0,myAng=0,lastSent='',lastSentT=0,hoverDoor=-1;
 const KEYMAP={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'tl',KeyD:'r',ArrowRight:'tr'};
 function act(a){if(NET.host)hostAction(NET.me,a);else if(NET.hostConn)NET.hostConn.send(Object.assign({t:'act'},a));}
@@ -428,7 +437,14 @@ function stopLight(){if(V&&V.lighting){V.lighting=null;act({a:'unlight'});}}
 function pressBust(i){if(!M.puzzle||M.puzzle.open)return;if(V.ph!=='seek'&&!(V.ph==='hide'&&myRole()==='hider'))return;act({a:'pz',i});}
 const SYMN=['moon','sun','star'];
 const noteText=()=>M.puzzle?`A torn note: "Wake them in order: ${M.puzzle.order.map(b=>SYMN[M.puzzle.sym[b]]).join(', then ')}."`:'';
+function doDrop(){
+  const st=phState(PRED.x,PRED.y,PRED.pz,PRED.phase);
+  if(st==='in'){toast('You can\'t strike from inside the walls. Come out first.');return;}
+  if(st==='floor')return;
+  PRED.pz=phFloor(PRED.x,PRED.y);PRED.phase=null;act({a:'drop'});
+}
 function doCheck(){
+  if(V&&isPhantomMode()&&myRole()==='seeker'&&PRED&&phState(PRED.x,PRED.y,PRED.pz,PRED.phase)!=='floor'){if(V.ph==='seek')doDrop();return;}
   if(!V)return;if(V.ph!=='seek'){toast('Wait until the hunt starts.');return;}
   if(!AIM){toast('Get close and aim at something to check it.');return;}
   if(AIM.kind==='z'){pressBust(AIM.i);return;}
@@ -488,10 +504,11 @@ function onKey(e){
   if(e.code==='KeyF'&&r==='seeker')doHound();
   if(e.code==='KeyQ'){if(r==='seeker')doCloak();else if(r==='hider')doCurio();}
   if(e.code==='KeyC')clipSave();
-  if(e.code==='Space'){e.preventDefault();doSprint();}
+  if(e.code==='Space'){e.preventDefault();if(isPhantomMode()&&r==='seeker')K.ri=1;else doSprint();}
+  if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&isPhantomMode()&&r==='seeker')K.si=1;
 }
 addEventListener('keydown',onKey);
-addEventListener('keyup',e=>{if(KEYMAP[e.code])K[KEYMAP[e.code]]=0;});
+addEventListener('keyup',e=>{if(KEYMAP[e.code])K[KEYMAP[e.code]]=0;if(e.code==='Space')K.ri=0;if(e.code==='ShiftLeft'||e.code==='ShiftRight')K.si=0;});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;});
 const cv=$('cv'),ctx=cv.getContext('2d');
 let cam={x:0,y:0,s:40},CW=0,CH=0,dpr=1;
@@ -514,7 +531,8 @@ cv.addEventListener('pointerdown',e=>{
 function sendInput(){
   if(!V||screen!=='game')return;
   const inp={sn:0,mv:moving?1:0,a:Math.round(myAng*100)/100};
-  if(PRED){inp.x=Math.round(PRED.x*1000)/1000;inp.y=Math.round(PRED.y*1000)/1000;if(now()<TPU)inp.tp=1;}
+  if(PRED){inp.x=Math.round(PRED.x*1000)/1000;inp.y=Math.round(PRED.y*1000)/1000;if(now()<TPU)inp.tp=1;
+    if(isPhantomMode()&&myRole()==='seeker'&&PRED.pz!=null){inp.pz=Math.round(PRED.pz*1000)/1000;inp.pf=PRED.phase?1:0;}}
   if(NET.host){H.inputs[NET.me]=inp;return;}
   const s=JSON.stringify(inp),t=performance.now();
   if(NET.hostConn&&((s!==lastSent&&t-lastSentT>33)||t-lastSentT>250)){const q=++NET.inSeq;NET.sent[q]={x:inp.x,y:inp.y};delete NET.sent[q-300];NET.hostConn.sendFast(Object.assign({t:'in',q},inp));lastSent=s;lastSentT=t;}
@@ -531,8 +549,16 @@ function draw3D(role,myE){
   // no torches: seekers see by a soft glow that reaches a little further than the hider's
   LT.me=role==='seeker';LT.amb=role==='seeker'?CFG.amb:CFG.hAmb;LT.ambK=role==='seeker'?0.8:0.6;LT.base=role==='seeker'?0.09:0.03;LT.R=0;LT.k=1;
   buildBeam([]);
-  if(use3D()){ctx.clearRect(0,0,CW,CH);render3Dgl(PRED,myAng,ezAt(PRED.x,PRED.y),pitch*CH+bob,role);}
-  else render3D(PRED,myAng,ezAt(PRED.x,PRED.y),pitch*CH+bob,role);
+  const feet=camFeet(role);
+  if(use3D()){ctx.clearRect(0,0,CW,CH);render3Dgl(PRED,myAng,feet,pitch*CH+bob,role);}
+  else render3D(PRED,myAng,feet,pitch*CH+bob,role);
+  // the Phantom inside a wall or floor: it can't see a thing
+  if(isPhantomMode()&&role==='seeker'&&phState(PRED.x,PRED.y,PRED.pz,PRED.phase)==='in'){AIM=null;const T2=now();
+    ctx.fillStyle='rgba(5,2,7,.95)';ctx.fillRect(0,0,CW,CH);
+    for(let i=0;i<40;i++){ctx.fillStyle=`rgba(90,20,30,${Math.random()*0.08})`;ctx.fillRect(Math.random()*CW,Math.random()*CH,2+Math.random()*30,1+Math.random()*3);}
+    ctx.font="600 16px 'Chakra Petch',sans-serif";ctx.textAlign='center';ctx.fillStyle=`rgba(220,190,200,${0.55+0.2*Math.sin(T2*3)})`;
+    ctx.fillText(PRED.phase?(PRED.phase.dir>0?'Rising through the floor…':'Sinking through the floor…'):'Inside the walls. You can\'t see a thing.',CW/2,CH/2-10);
+    ctx.font="500 13px Inter,sans-serif";ctx.fillStyle='rgba(200,180,190,.6)';ctx.fillText(roomLabel(roomAt(PRED.x,PRED.y))||'',CW/2,CH/2+14);}
   aimAssist(role);
   // first solo round as hider: point at a nearby object until they've tried a disguise
   {const on=role==='hider'&&V.ph==='hide'&&V.hold&&myE&&!myE.p;$('tutBox').classList.toggle('hidden',!on);
@@ -552,7 +578,7 @@ function draw3D(role,myE){
   if((!AIM||AIM.kind==='p')&&M.puzzle&&!M.puzzle.open)M.busts.forEach((b,i)=>{if(isUp(b[0])!==isUp(PRED.x))return;const d=Math.hypot(b[0]-PRED.x,b[1]-PRED.y);
     if(d>CFG.reach+0.3||angDiff(Math.atan2(b[1]-PRED.y,b[0]-PRED.x),myAng)>0.3/Math.max(0.6,d))return;if(castRay(PRED.x,PRED.y,Math.atan2(b[1]-PRED.y,b[0]-PRED.x),d)<d-0.7)return;
     if(!AIM||AIM.d>d-0.5)AIM={kind:'z',i,d,name:`bust marked with a ${SYMN[M.puzzle.sym[i]]}`};});
-  cloakSteps();
+  cloakSteps();phSounds();
   if(role==='seeker'&&myE&&myE.ck>0){const a=0.35+0.08*Math.sin(T*5);const g=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*0.25,CW/2,CH/2,Math.max(CW,CH)*0.7);
     g.addColorStop(0,'rgba(40,50,120,0)');g.addColorStop(1,`rgba(20,24,70,${a+0.25})`);ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);ctx.fillStyle=`rgba(60,70,160,${a*0.25})`;ctx.fillRect(0,0,CW,CH);}
   if(role==='seeker'&&myE&&myE.stun>0){ctx.fillStyle=`rgba(255,255,255,${Math.min(0.35,myE.stun*0.25)})`;ctx.fillRect(0,0,CW,CH);}
@@ -595,7 +621,7 @@ function draw3D(role,myE){
     ctx.font=`600 ${TOUCH?13:15}px Inter,sans-serif`;ctx.textAlign='center';const w=ctx.measureText(txt).width+24;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(CW/2-w/2,CH/2+34,w,28);ctx.fillStyle='#ffd27a';ctx.fillText(txt,CW/2,CH/2+53);
   }else if(AIM&&(V.ph==='hide'||V.ph==='seek')&&(role==='seeker'?V.ph==='seek':AIM.kind==='p')){
     const col=role==='seeker'?(V.chk>0?'150,150,160':'255,90,90'):'94,230,168',hid=V.ents[V.hiderId];
-    const txt=role==='seeker'?(V.chk>0?`Check again in ${Math.ceil(V.chk)}s`:`${TOUCH?'Tap it or tap Check':'Click'}: check the ${AIM.kind==='h'&&hid&&!hid.p?'hider':AIM.name}`):`${TOUCH?'Tap it or tap Become':'Press E'}: become the ${AIM.name}`;
+    const txt=role==='seeker'&&isPhantomMode()&&phState(PRED.x,PRED.y,PRED.pz,PRED.phase)!=='floor'?`${TOUCH?'Tap Drop':'Click'}: drop down to strike`:role==='seeker'?(V.chk>0?`Check again in ${Math.ceil(V.chk)}s`:`${TOUCH?'Tap it or tap Check':'Click'}: check the ${AIM.kind==='h'&&hid&&!hid.p?'hider':AIM.name}`):`${TOUCH?'Tap it or tap Become':'Press E'}: become the ${AIM.name}`;
     const bx=targetBox(AIM);
     const fl=Math.max(0,1-(now()-(V.flashT||0))/0.3);
     if(bx){const L=Math.max(8,Math.min(bx.w,bx.h)*0.28);ctx.strokeStyle=fl>0?`rgba(255,255,255,${0.6+0.4*fl})`:`rgba(${col},.95)`;ctx.lineWidth=3+fl*3;ctx.beginPath();
@@ -673,6 +699,8 @@ function targets(role){
 const TGT={last:null};
 function aimAssist(role){
   TGT.last=null;
+  // the Phantom can only check from the floor: nothing to aim at anywhere else
+  if(role==='seeker'&&isPhantomMode()&&PRED&&phState(PRED.x,PRED.y,PRED.pz,PRED.phase)!=='floor'){AIM=null;return;}
   if(!(role==='seeker'&&V.ph==='seek')&&!(role==='hider'&&(V.ph==='hide'||V.ph==='seek')))return;
   if(AIM&&!(AIM.kind==='p'||AIM.kind==='h'))return; // candles, busts and notes keep priority
   if(AIM&&AIM.d!=null&&AIM.d<=CFG.reach)return;   // already dead centre on something in reach
@@ -744,3 +772,44 @@ setInterval(()=>{
   c.sendFast({t:'pg',c:performance.now(),r:NET.rtt|0,v:NET.path});
 },2000);
 setInterval(async()=>{const c=NET.hostConn;if(!c||NET.host||!c.pc)return;const r=await relayed(c.pc);if(r!=null)NET.path=r?'relay':'direct';},5000);
+
+/* ---------- playing the Phantom ---------- */
+// where its eyes are: low when crawling, just under the ceiling when hanging there
+function camFeet(role){
+  if(!(isPhantomMode()&&role==='seeker')||PRED.pz==null)return ezAt(PRED.x,PRED.y);
+  const st=phState(PRED.x,PRED.y,PRED.pz,PRED.phase);
+  const cz=st==='ceil'?PRED.pz-0.42:st==='floor'?PRED.pz+0.36:PRED.pz+0.15;
+  return Math.max(0.05,cz)-CFG.EYE;
+}
+// moving: no walls, up and down freely; push on at a floor or ceiling to pass through to the other storey
+function phMove(dt,vx,vy,L,amt){
+  const P=PRED;if(P.pz==null)P.pz=phFloor(P.x,P.y);
+  const before=phState(P.x,P.y,P.pz,P.phase),up=(K.ri?1:0)-(K.si?1:0);
+  if(P.phase){P.phase.t+=dt;
+    if(P.phase.t>=PH.phase){if(P.phase.dir>0){P.x+=OX;P.pz=FH;}else{P.x-=OX;P.pz=FH;}P.phase=null;}}
+  else{
+    const fz=phFloor(P.x,P.y),cz=phCeil(P.x);
+    if(up>0&&P.pz>=cz-0.001&&!isUp(P.x)){P.hold=(P.hold||0)+dt;if(P.hold>PH.hold){P.phase={dir:1,t:0};P.hold=0;SFX.phase();}}
+    else if(up<0&&P.pz<=fz+0.001&&isUp(P.x)){P.hold=(P.hold||0)+dt;if(P.hold>PH.hold){P.phase={dir:-1,t:0};P.hold=0;SFX.phase();}}
+    else P.hold=0;
+    P.pz=Math.max(fz,Math.min(cz,P.pz+up*PH.vz*dt));
+  }
+  let mv=false;
+  if(L>0.12){const sp=(before==='air'||before==='in')?PH.fly:PH.crawl,ox=P.x,oy=P.y;
+    P.x+=vx/L*sp*dt*amt;P.y+=vy/L*sp*dt*amt;phClamp(P);mv=Math.hypot(P.x-ox,P.y-oy)>0.0005;}
+  // clinging: on a floor it follows the floor (stairs too); on a ceiling it stays on the ceiling
+  if(!P.phase&&!up){if(before==='floor')P.pz=phFloor(P.x,P.y);else if(before==='ceil')P.pz=phCeil(P.x);}
+  // hanging from a ceiling: look down at the room
+  const now2=phState(P.x,P.y,P.pz,P.phase);if(now2==='ceil'&&before!=='ceil'&&pitch>-0.3)pitch=-0.42;
+  return mv;
+}
+// what the hider hears of a Phantom on the move: scraping inside the walls, whispering in the air, ticking limbs on surfaces
+function phSounds(){
+  if(!V||V.ph!=='seek'||!PRED||!isPhantomMode())return;const T=now();V.phT=V.phT||{};
+  for(const id of V.seekers){if(id===NET.me)continue;const e=V.ents[id];if(!e||!(e.m>0))continue;
+    const r=RP[id]||e,st=e.ps||'floor',gap=st==='in'?0.5:st==='air'?0.9:0.28;if(T-(V.phT[id]||0)<gap)continue;V.phT[id]=T;
+    const same=isUp(r.x)===isUp(PRED.x),d=Math.hypot(toGround(r.x)-toGround(PRED.x),r.y-PRED.y);
+    const R=st==='in'?10:st==='air'?9:6,v=Math.max(0,1-d/R)*(same?1:0.55);if(v<0.05)continue;
+    const pan=Math.sin(relAng(r.x,r.y,PRED,myAng))*0.8;
+    if(st==='in')SFX.scrape(v,pan);else if(st==='air')SFX.whisper(v,pan);else SFX.tick(v,pan);}
+}

@@ -105,6 +105,12 @@ const SFX={
   snarl:(v,pan)=>{tone(70,0.5,{type:'sawtooth',vol:.18*v,slide:-15,pan});tone(74,0.5,{type:'square',vol:.08*v,slide:-18,pan});noise(0.45,{type:'bandpass',freq:500,q:2,vol:.25*v,pan});},
   pant:(v,pan)=>{noise(0.09,{type:'bandpass',freq:1400,q:1.5,vol:.18*v,pan});noise(0.09,{type:'bandpass',freq:1100,q:1.5,vol:.14*v,at:.14,pan});},
   stomp:(v,pan)=>{tone(48,0.22,{vol:.55*v,slide:-14,pan});noise(0.18,{type:'lowpass',freq:260,vol:.6*v,pan});noise(0.08,{type:'bandpass',freq:900,q:2,vol:.2*v,at:.02,pan});},
+  // the Phantom
+  scrape:(v,pan)=>{noise(0.55,{type:'bandpass',freq:260,to:140,q:3,vol:.32*v,pan});noise(0.3,{type:'bandpass',freq:900,q:6,vol:.08*v,at:.12,pan});},
+  whisper:(v,pan)=>{for(let i=0;i<3;i++)noise(0.16,{type:'bandpass',freq:2600+i*700,q:4,vol:.07*v,at:i*.12,pan});tone(180,0.5,{type:'sine',vol:.04*v,slide:-40,pan});},
+  tick:(v,pan)=>{noise(0.03,{type:'bandpass',freq:2800,q:5,vol:.22*v,pan});noise(0.025,{type:'bandpass',freq:1900,q:5,vol:.16*v,at:.07,pan});},
+  shriek:(v,pan)=>{tone(880,0.55,{type:'sawtooth',vol:.16*v,slide:620,pan});tone(1310,0.5,{type:'square',vol:.07*v,slide:-300,at:.05,pan});noise(0.5,{type:'highpass',freq:2500,vol:.2*v,pan});tone(70,0.4,{type:'sine',vol:.35*v,slide:-30,at:.35,pan});},
+  phase:()=>{noise(0.7,{type:'bandpass',freq:180,to:900,q:2,vol:.22});tone(60,0.7,{type:'sine',vol:.2,slide:30});},
   cloak:()=>{noise(0.9,{type:'bandpass',freq:2600,to:200,q:2,vol:.25});tone(160,0.9,{type:'sawtooth',vol:.08,slide:-110});tone(118,1.1,{type:'triangle',vol:.1,slide:-60,at:.1});},
   uncloak:()=>{noise(0.5,{type:'bandpass',freq:200,to:2400,q:2,vol:.2});tone(90,0.6,{type:'sawtooth',vol:.07,slide:80});},
   burst:()=>{noise(0.5,{type:'lowpass',freq:3000,to:300,vol:.7});tone(130,0.35,{type:'square',vol:.25,slide:-70});for(let i=0;i<5;i++)noise(0.07,{type:'bandpass',freq:1500+i*400,q:3,vol:.25,at:.05+i*.06});},

@@ -63,6 +63,7 @@ function approach(e,x,y,within){
 function botSeeker(g,t,dt,id,e,b,h){
   if(g.phase!=='seek'){b.seenT=0;return;}
   if(t<(e.stun||0)){b.seenT=0;return;} // knocked back by a hider bursting out
+  if(isPhantomMode()&&phantomBot(g,t,dt,id,e,b,h))return;
   if(!b.started){b.started=t;b.until=t+1.5+Math.random()*2;b.mode='look';b.spin=(Math.random()<.5?-1:1)*0.8;b.lastClue=t;}
   const hd=Math.hypot(h.x-e.x,h.y-e.y),lv=botLv();
   // what a person could actually notice: the hider out in the open (in the torch's reach), or a piece of furniture moving close by
@@ -97,7 +98,9 @@ function botSeeker(g,t,dt,id,e,b,h){
   // is the hider: a disguised hider is just one more object on the list
   if(b.mode==='look'&&b.sweep>0&&t>=b.sweepT&&t>=e.checkCd){b.sweep--;b.sweepT=t+0.9;b.checkNow=true;}
   if(b.mode!=='look'||b.checkNow){const fresh=b.mode!=='look';b.checkNow=false;
-    if(fresh){b.mode='look';b.until=t+1.5+Math.random()*2.5+(lv.sweep-1)*0.9;b.spin=(Math.random()<.5?-1:1)*(0.6+Math.random()*0.8);b.sweep=lv.sweep-1;b.sweepT=t+0.9;}
+    if(fresh){b.mode='look';b.until=t+1.5+Math.random()*2.5+(lv.sweep-1)*0.9;b.spin=(Math.random()<.5?-1:1)*(0.6+Math.random()*0.8);b.sweep=lv.sweep-1;b.sweepT=t+0.9;
+      // the Phantom sometimes climbs up and watches the room from the ceiling before dropping
+      if(isPhantomMode()&&Math.random()<0.3){b.ceil=t+2.5+Math.random()*2.5;e.pz=phCeil(e.x);e.ps=phState(e.x,e.y,e.pz,0);b.until=Math.max(b.until,b.ceil+0.8);return;}}
     const inReach=(x,y)=>isUp(x)===isUp(e.x)&&Math.hypot(x-e.x,y-e.y)<=CFG.reach&&castRay(e.x,e.y,Math.atan2(y-e.y,x-e.x),Math.hypot(x-e.x,y-e.y))>=Math.hypot(x-e.x,y-e.y)-0.3;
     // each object nearby is a candidate. The hider is one more, but weighted: a thing that wasn't there before stands out
     // more the sharper the bot is, and curiosities look odd anyway
@@ -115,6 +118,8 @@ function botSeeker(g,t,dt,id,e,b,h){
   if(unlitF.length&&Math.random()<0.4){const c=rndOf(unlitF),sp=approach(e,c.x+(Math.random()-.5)*3,c.y+(Math.random()-.5)*3,2.5);if(sp)botPath(b,e,sp[0],sp[1]);}
   else{const w=walkable(),wf=w.filter(i=>farFromMate(i%M.W+.5,Math.floor(i/M.W)+.5)),i=rndOf(wf.length?wf:w);botPath(b,e,i%M.W+.5,Math.floor(i/M.W)+.5);}
   b.mode='patrol';
+  // the Phantom often skips the corridors: straight through the walls as a shadow (same floor only)
+  if(isPhantomMode()&&b.goal&&isUp(b.goal.x)===isUp(e.x)&&Math.hypot(b.goal.x-e.x,b.goal.y-e.y)>6&&Math.random()<0.5){b.fly={x:b.goal.x,y:b.goal.y};b.path=[];}
 }
 function botHider(g,t,dt,id,e,b){
   const seekers=g.seekers.map(s=>g.ents[s]),near=r=>seekers.some(s=>dist3(s,e)<r),spotted=seekers.some(s=>sees(s,e,7)),lv=botLv();
@@ -173,4 +178,24 @@ function botHider(g,t,dt,id,e,b){
     if(b.mode==='light'&&g.lightI<0&&!c.lit)hostAction(id,{a:'light',i:b.candle});
     return;}
   if(b.mode==='flee'){botWalk(b,e,dt,speed,t);if(t>b.until)goDisguise(4)||goDisguise(8)||(b.mode='wait',b.until=t+2);return;}
+}
+
+// Phantom bots: hanging on the ceiling, flying through walls, and otherwise crawling along the floor.
+// Returns true when it handled this tick itself.
+function phantomBot(g,t,dt,id,e,b,h){
+  if(b.ceil){
+    e.pz=phCeil(e.x);e.ps=phState(e.x,e.y,e.pz,0);e.a+=(b.spin||0.6)*dt*0.6;
+    // it saw the hider move, or got bored: let go
+    const saw=!h.p&&isUp(h.x)===isUp(e.x)&&Math.hypot(h.x-e.x,h.y-e.y)<5&&castRay(e.x,e.y,Math.atan2(h.y-e.y,h.x-e.x),Math.hypot(h.x-e.x,h.y-e.y))>=Math.hypot(h.x-e.x,h.y-e.y)-0.3;
+    if(t>=b.ceil||saw){b.ceil=0;hostAction(id,{a:'drop'});if(saw){b.mode='chase';b.lastSeen=t;botPath(b,e,h.x,h.y);}}
+    return true;
+  }
+  if(b.fly){
+    const dx=b.fly.x-e.x,dy=b.fly.y-e.y,d=Math.hypot(dx,dy),st=Math.min(d,PH.fly*dt);
+    if(d<0.35){e.pz=phFloor(e.x,e.y);e.ps='floor';b.fly=null;b.mode='look';b.until=t;return true;}
+    e.x+=dx/d*st;e.y+=dy/d*st;e.a=Math.atan2(dy,dx);e.m=2;e.pz=phFloor(e.x,e.y)+0.75;e.ps=phState(e.x,e.y,e.pz,0);
+    return true;
+  }
+  e.pz=phFloor(e.x,e.y);e.ps='floor';
+  return false;
 }

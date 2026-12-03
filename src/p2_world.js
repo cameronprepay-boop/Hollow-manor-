@@ -240,3 +240,28 @@ function buildLight(m){
     lm[i]=v;}
   m.lm=lm;
 }
+
+/* ---------- the Phantom (Phantom mode's seeker) ----------
+   It moves freely in three dimensions. pz is the height it clings at: the floor (it crawls), the ceiling (it hangs
+   and crawls upside down), a wall, or anywhere in the air (a great drifting shadow). It can pass through walls and,
+   by pushing on for a moment, through the floor or ceiling to the other storey. Inside a wall or floor it sees nothing. */
+const PH={crawl:3.3,fly:4.6,vz:2.6,phase:0.7,hold:0.4};
+const phFloor=(x,y)=>ezAt(x,y);
+const phCeil=x=>(isUp(x)?FH:0)+FH;
+function phState(x,y,pz,phasing){
+  const tx=Math.floor(x),ty=Math.floor(y);
+  if(phasing||tx<0||ty<0||tx>=M.W||ty>=M.H)return 'in';
+  const i=ty*M.W+tx;
+  if(M.g[i]&&!M.hole[i])return 'in';
+  if(pz<=phFloor(x,y)+0.03)return 'floor';
+  if(pz>=phCeil(x)-0.03)return 'ceil';
+  const fx=x-tx,fy=y-ty,w=0.42;
+  if((fx<w&&solid(tx-1,ty))||(fx>1-w&&solid(tx+1,ty))||(fy<w&&solid(tx,ty-1))||(fy>1-w&&solid(tx,ty+1)))return 'wall';
+  return 'air';
+}
+// keep it inside the house
+function phClamp(P){
+  const up=isUp(P.x),x0=(up?OX:0)+0.3,x1=(up?OX:0)+FW-0.3;
+  P.x=Math.max(x0,Math.min(x1,P.x));P.y=Math.max(0.3,Math.min(M.H-0.3,P.y));
+}
+const isPhantomMode=()=>CFG.mode==='phantom';

@@ -26,13 +26,13 @@ function touchEnd(e){for(const t of e.changedTouches){
 addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchEnd);
 const TB={
   sprint:{l:'Sprint',f:doSprint},become:{l:'Become / Light',big:1,f:doBecome,up:()=>stopLight()},
-  check:{l:'Check',big:1,f:doCheck,c:'seek'},torch:{l:'Torch',f:doTorch,c:'seek'},hound:{l:'Hound',f:doHound,c:'seek'},cloak:{l:'Cloak',f:doCloak,c:'seek'},curio:{l:'Random',f:doCurio},salt:{l:'Salt',f:doSalt,c:'seek'},scream:{l:'Scream',f:doScream,c:'seek'}
+  check:{l:'Check',big:1,f:doCheck,c:'seek'},torch:{l:'Torch',f:doTorch,c:'seek'},hound:{l:'Hound',f:doHound,c:'seek'},cloak:{l:'Cloak',f:doCloak,c:'seek'},curio:{l:'Random',f:doCurio},rise:{l:'Rise',f:()=>{K.ri=1;},up:()=>{K.ri=0;}},sink:{l:'Sink',f:()=>{K.si=1;},up:()=>{K.si=0;}},salt:{l:'Salt',f:doSalt,c:'seek'},scream:{l:'Scream',f:doScream,c:'seek'}
 };
 function touchFrame(){
   const rl=myRole(),res=V.ph==='result';
   const IK={hound:'F',cloak:'Q'};
   const eyes=rl==='seeker'&&V.ph==='hide';
-  const list=res||eyes?[]:rl==='hider'?['curio','sprint','become']:rl==='seeker'?['hound','cloak','sprint','check'].filter(k=>IK[k]?INTRO.has(IK[k]):true):[];
+  const list=res||eyes?[]:rl==='hider'?['curio','sprint','become']:rl==='seeker'?(isPhantomMode()?['rise','sink','check']:['hound','cloak','sprint','check'].filter(k=>IK[k]?INTRO.has(IK[k]):true)):[];
   const key=list.join(',')+(eyes?'|eyes':'');
   if(key!==btnKey){btnKey=key;
     $('tBtns').classList.toggle('many',list.length>4);
@@ -50,7 +50,8 @@ function touchFrame(){
     if(k==='sprint'&&me)b.classList.toggle('cd',me.sc>0&&me.su<=0);
     if(k==='hound')b.classList.toggle('cd',V.hc>0);
     if(k==='cloak'&&me)b.classList.toggle('cd',me.ckc>0);
-    if(k==='check')b.classList.toggle('cd',V.chk>0);
+    if(k==='check'){b.classList.toggle('cd',V.chk>0);if(isPhantomMode()&&PRED){const lab=phState(PRED.x,PRED.y,PRED.pz,PRED.phase)==='floor'?'Check':'Drop';if(b.firstChild&&b.firstChild.nodeType===3&&b.firstChild.textContent!==lab)b.firstChild.textContent=lab;}}
+    if(k==='rise')b.classList.toggle('on',!!K.ri);if(k==='sink')b.classList.toggle('on',!!K.si);
     if(k==='curio')b.classList.toggle('cd',V.lk>0);
     if(k==='torch')b.classList.toggle('on',!!V.to&&V.bt>0);
     if(k==='cloak'&&me)b.classList.toggle('on',me.ck>0);
@@ -270,13 +271,14 @@ function frame(){
   if(inside&&myE){
     myAng+=(K.tr-K.tl)*2.4*dt*SET.sens;
     const frozen=(role==='seeker'&&V.ph==='hide')||(V.ph!=='hide'&&V.ph!=='seek')||(role==='seeker'&&myE.stun>0);
-    if(!PRED||frozen)PRED={x:myE.x,y:myE.y};
+    if(!PRED||frozen)PRED={x:myE.x,y:myE.y,pz:myE.pz};
     else{
       const fwd=K.u-K.d-JOY.y,str=K.r-K.l+JOY.x,vx=fwd*Math.cos(myAng)-str*Math.sin(myAng),vy=fwd*Math.sin(myAng)+str*Math.cos(myAng),L=Math.hypot(vx,vy),amt=Math.min(1,L);
-      if(L>0.12){const run=myE.su>0||now()<NET.runUntil;let sp=role==='seeker'?CFG.sSpeed:CFG.hSpeed;if(run)sp*=CFG.sprintMul;
+      if(isPhantomMode()&&role==='seeker'){moving=phMove(dt,vx,vy,L,amt);if(moving)bobT+=dt*3;}
+      else if(L>0.12){const run=myE.su>0||now()<NET.runUntil;let sp=role==='seeker'?CFG.sSpeed:CFG.hSpeed;if(run)sp*=CFG.sprintMul;
         const ox=PRED.x,oy=PRED.y;moveEnt(PRED,vx/L*sp*dt*amt,vy/L*sp*dt*amt);moving=Math.hypot(PRED.x-ox,PRED.y-oy)>0.0005;if(moving)bobT+=dt*sp*2.6;
         if(stairJump(PRED))TPU=now()+0.5;}
-      const err=flatDist(myE,PRED);if(NET.host?(err>2.5||(err>1&&!moving)):err>4.5)PRED={x:myE.x,y:myE.y};
+      const err=isPhantomMode()&&role==='seeker'?(isUp(myE.x)===isUp(PRED.x)||PRED.phase?Math.hypot(toGround(myE.x)-toGround(PRED.x),myE.y-PRED.y):0):flatDist(myE,PRED);if(NET.host?(err>2.5||(err>1&&!moving)):err>4.5)PRED={x:myE.x,y:myE.y};
     }
     const fx=Math.floor(PRED.x),fy=Math.floor(PRED.y);
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=fx+dx,ty=fy+dy;if(tx>=0&&ty>=0&&tx<M.W&&ty<M.H)SEEN[ty*M.W+tx]=1;}
@@ -303,7 +305,7 @@ function frame(){
   // players connected to someone else's game see their ping to the host
   const pg=!NET.host&&!NET.local&&NET.rtt>0?`<span class="ping ${pingCls(NET.rtt)}">${NET.rtt} ms${NET.path==='relay'?' · relay':''}</span>`:'';
   setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Candles ${litCount()}/${CFG.candlesNeed}${pg}`);
-  setHud('hKeys',result?'':esc(role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
+  setHud('hKeys',result?'':esc(role==='seeker'&&isPhantomMode()?'WASD move · Mouse look · Space rise (hold at the ceiling to pass up through it) · Shift sink · Click or E: check from the floor, or drop down · Esc frees mouse':role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
   let banner='',status='';
   if(V.ph==='hide'){
     const c=Math.ceil(V.tl);
@@ -318,7 +320,9 @@ function frame(){
   }else if(role==='seeker'&&V.ph==='seek'&&myE){
     status=(V.chk>0?`<span style="color:#8f95a5">Check again in ${Math.ceil(V.chk)}s</span>`:'<span style="color:#ff8a8a">Check ready</span>')+' · '+
       // abilities appear here once they've been introduced
-      (INTRO.has('F')?cdTxt(V.hc,'Hound','F','#ff8a8a')+' · ':'')+(INTRO.has('Q')?(myE.ck>0?`<b style="color:#b9c3ff">Cloaked ${myE.ck.toFixed(1)}s</b>`:cdTxt(myE.ckc,'Cloak','Q','#b9c3ff'))+' · ':'')+sprintTxt(myE);
+      (isPhantomMode()?(()=>{const st=PRED?phState(PRED.x,PRED.y,PRED.pz,PRED.phase):'floor';
+        return `<b style="color:#d9c6ff">${{floor:'Crawling',wall:'On the wall',ceil:'On the ceiling',air:'Drifting',in:'Inside the walls'}[st]}</b>`+(st!=='floor'&&st!=='in'?' · drop down to strike':'');})():
+      (INTRO.has('F')?cdTxt(V.hc,'Hound','F','#ff8a8a')+' · ':'')+(INTRO.has('Q')?(myE.ck>0?`<b style="color:#b9c3ff">Cloaked ${myE.ck.toFixed(1)}s</b>`:cdTxt(myE.ckc,'Cloak','Q','#b9c3ff'))+' · ':'')+sprintTxt(myE));
     // kept out of the middle of the screen: the minimap label and the arrow carry the rest
     if(myE.stun>0)status='<b style="color:#fff">Knocked back!</b> · '+status;
     else if(V.lk>0)status=`<b style="color:#ff6a6a">After them! Tag the hider (${Math.ceil(V.lk)}s)</b> · `+status;
