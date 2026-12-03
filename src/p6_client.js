@@ -1,0 +1,696 @@
+/* ---------- shared client state ---------- */
+let V=null,RP={},screen='menu',joinTimer=null;
+function show(name){
+  screen=name;musicFor(name);
+  $('menu').classList.toggle('hidden',name!=='menu');$('lobby').classList.toggle('hidden',name!=='lobby');
+  $('cv').classList.toggle('hidden',name!=='game');if(name!=='game')$('hud').style.opacity='';$('hud').classList.toggle('hidden',name!=='game');
+  $('touch').classList.toggle('hidden',!(TOUCH&&name==='game'));if(name!=='game'){$('roleCard').classList.add('hidden');$('tutBox').classList.add('hidden');}
+  if(name!=='game')$('overlay').classList.add('hidden');
+}
+let toastT=0;
+function toast(s){$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),2400);}
+const myRole=()=>V&&V.roles[NET.me];
+const floorWord=(a,b)=>isUp(a)===isUp(b)?'':isUp(a)?' (above you)':' (below you)';
+function handleMsg(m){
+  if(!m||typeof m!=='object')return;
+  NET.lastHost=now();
+  if(m.t==='lobby'){
+    clearTimeout(joinTimer);NET.me=m.you;V=null;
+    $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
+    if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
+    $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}</span></li>`).join('')
+      +(m.players.length<3?`<li><span class="small">Waiting for ${3-m.players.length} more player${m.players.length===2?'':'s'}…</span></li>`:'');
+    $('lobHint').textContent=m.players.length<2?'You need at least 2 players to start (3 is best: one hider against two seekers).':m.players.length===2?'You can start now (one hider, one seeker) or wait for a third to make it two seekers.':'One hider against two seekers. The hider role rotates, so everyone hides once.';
+    $('btnStart').classList.toggle('hidden',!NET.host);$('btnStart').disabled=m.players.length<2;$('lobWait').classList.toggle('hidden',NET.host);
+    $('hostSet').classList.toggle('hidden',!NET.host);
+    $('btnAddBot').classList.toggle('hidden',!NET.host||m.players.length>=3);$('optPublic').parentElement.classList.toggle('hidden',!!m.local);
+    for(const b of document.querySelectorAll('[data-bot]'))b.onclick=()=>removeBot(b.dataset.bot);
+    const link=`${location.origin}${location.pathname}?join=${m.code}`,tp=turnParam();$('inviteRow').classList.toggle('hidden',!!m.local);$('inviteLink').textContent=link+(tp?'  (+ relay)':'');$('inviteLink').dataset.full=link+(tp?'&turn='+tp:'');
+    show('lobby');$('lobby').scrollTop=0;
+  }else if(m.t==='full'){
+    clearTimeout(joinTimer);$('menuErr').textContent='That game is already full (3 players) or a round is being played. Ask the host to finish the match, then try again.';
+  }else if(m.t==='rnd'){
+    if(m.you)NET.me=m.you;pitch=0;if(m.set)Object.assign(CFG,m.set);
+    $('lobNote').classList.add('hidden');
+    setMaze(m.props,m.cn);M.puzzle=m.pz||null;if(m.pz&&m.pz.open)openSecret(M);(m.cl||[]).forEach((l,i)=>{if(l&&M.candles[i])M.candles[i].lit=1;});if((m.cl||[]).some(x=>x))buildLight(M);RP={};PRED=null;SEEN=new Uint8Array(M.W*M.H);
+    V={round:m.round,rounds:m.rounds,roles:m.roles,names:m.names,scores:m.scores,ents:{},ph:'hide',tl:CFG.hide,n:[],
+      res:null,bt:CFG.battery,to:1,wob:{},taunt:null,hc:99,xc:99,yc:99,sl:[],saltAlert:null,hound:null,reveal:null,tpFx:0};
+    V.seekers=Object.keys(m.roles).filter(id=>m.roles[id]==='seeker');
+    for(const id in m.roles)if(m.roles[id]==='hider')V.hiderId=id;
+    V.seekerId=V.seekers.includes(NET.me)?NET.me:V.seekers[0];
+    myAng=-Math.PI/2;$('hud').style.opacity='';$('overlay').classList.remove('result');$('overlay').classList.add('hidden');show('game');showRoleCard();
+  }else if(m.t==='s'){
+    if(!V)return;
+    try{sfxDiff(m);}catch(e){}
+    const mine=m.e[NET.me];
+    V.chk=mine&&mine.length>7?mine[7]:0;
+    Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});
+    for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp){SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
+        if(PT[pp]&&PT[pp].cur)brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}. Odd for this room, so pick your spot. ${TOUCH?'Tap Random':'Press Q'} again for something else.`,4);
+        else{brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}.`+(V.hold?'':' Stay still and blend in.'),3);
+          if(!V.hold&&!INTRO.has('Qh')){INTRO.add('Qh');try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}setTimeout(()=>{if(V&&myRole()==='hider')brief(`Tip: ${TOUCH?'tap Random':'press Q'} to turn into something random wherever you stand (sometimes something odd, like a coffin).`,6,'#ffd9a8');},3500);}}}
+      const q=m.e[id];V.ents[id]={x,y,a,m:mv,su,sc,p:PT[pp]?pp:null,chk:q.length>7?q[7]:0,bt:0,to:0,scr:0,ck:q[10]||0,ckc:q[11]||0,stun:q[12]||0};}
+    // for the hider, "the seeker" means whichever seeker is closest right now
+    if(myRole()==='hider'&&PRED){let bd=1e9;for(const id of V.seekers){const e=V.ents[id];if(!e)continue;const d=dist3(e,PRED);if(d<bd){bd=d;V.seekerId=id;}}}
+  }else if(m.t==='res'){
+    if(!V)return;V.ph='result';V.scores=m.scores;V.res=m;
+    if(document.pointerLockElement)document.exitPointerLock();
+    if(V.ents[V.hiderId])Object.assign(V.ents[V.hiderId],{x:m.hp[0],y:m.hp[1]});
+    (m.sps||[]).forEach((p,k)=>{const e=V.ents[V.seekers[k]];if(e)Object.assign(e,{x:p[0],y:p[1]});});
+    const hn=esc(V.names[V.hiderId]),sn=esc(V.names[m.sid]),dis=PT[m.p]?` disguised as a ${PT[m.p].n}`:'',where=roomLabel(m.hr);
+    const title=m.why==='candles'?`${hn} lit the candles!`:m.why==='time'?'The candles stay dark':m.chase?'Caught after a chase!':'Found!';
+    const sub=m.why==='candles'?`${m.lit} candles burning: ${hn} wins, ${fmt(m.at)} into the hunt. Last seen ${dis?dis.slice(1)+', ':''}${where}.`
+      :m.why==='time'?`Time's up. ${hn} only lit ${m.lit} of the ${CFG.candlesNeed} candles needed${dis}, hiding in ${where}.${m.walk!=null?` ${sn} was a ${m.walk} m walk away.`:''}`
+      :`${sn} found ${hn}${dis} (${where}) after ${fmt(m.at)}, with ${m.lit} of ${CFG.candlesNeed} candles lit.`;
+    const showRes=()=>{if(!V||V.res!==m)return;$('hud').style.opacity='';
+      overlay(`<h2 style="color:${m.w==='seeker'?ROLE.seeker.c:ROLE.hider.c}">${title}</h2><p class="sub">${sub}</p>${scoreList(m.scores,m.gain)}<p class="small">${m.last?'Final scores coming up…':'Next round starting soon. Roles rotate.'}</p>`);
+      $('overlay').classList.add('result');};
+    const r=myRole();
+    if(m.w==='seeker'&&r==='hider'){ // caught: the seeker's face fills your screen, screaming
+      V.jump={start:now()};buzz([120,60,300]);$('hud').style.opacity='0';scream(1,0,true);noise(0.5,{type:'lowpass',freq:900,vol:.5});setTimeout(showRes,1750);
+    }else{showRes();if(r)((m.w==='seeker')===(r==='seeker')?SFX.win:SFX.lose)();}
+  }else if(m.t==='fin'){
+    if(document.pointerLockElement)document.exitPointerLock();
+    $('overlay').classList.remove('result');
+    const best=Math.max(...Object.values(m.scores)),win=Object.keys(m.scores).filter(id=>m.scores[id]===best).map(id=>esc(m.names[id]));
+    overlay(`<h2>${win.length>1?'Tie: '+win.join(' & '):win[0]+' wins'}</h2><p class="sub">Final scores after every role rotation.</p>${scoreList(m.scores,{},m.names)}
+      <div class="lobfoot">${NET.host?'<button class="primary" id="ovAgain">Play again</button>':'<p class="small" style="flex:1;margin:0">Waiting for the host…</p>'}<button class="ghost" id="ovLobby">${NET.host?'Back to lobby':'Leave'}</button></div>`);
+    if(NET.host){$('ovAgain').onclick=()=>startGame();$('ovLobby').onclick=()=>{H.game=null;sendLobby();};}
+    else $('ovLobby').onclick=()=>location.reload();
+  }else if(m.t==='miss'){
+    if(!V)return;V.wob[m.i]=now()+0.7;const pr=M.props[m.i],[v,pn]=spatial(pr.x,pr.y);SFX.miss(v,pn);
+    const r=myRole(),who=esc(V.names[m.by]||'A seeker');
+    if(m.by===NET.me){toast(`Just a ${PT[pr.k].n}. You can check again in ${m.cd}s.`);buzz(40);}
+    else if(r==='seeker')toast(`${who} checked a ${PT[pr.k].n}. Not the hider.`);
+    else if(r==='hider')toast(`${who} checked a ${PT[pr.k].n}. Phew.`);
+  }else if(m.t==='strike'){
+    // a match strikes: heard only nearby
+    if(!V||!PRED)return;const d=dist3({x:m.x,y:m.y},PRED),v=Math.max(0,1-d/CFG.strikeR);
+    if(m.x===V.lighting?.x&&m.y===V.lighting?.y)return;
+    if(v>0){const[,pn]=spatial(m.x,m.y);noise(0.12,{type:'highpass',freq:2500,vol:.35*v,pan:pn});noise(0.6,{type:'bandpass',freq:900,vol:.18*v,pan:pn,at:.08});
+      if(myRole()==='seeker')toast(v>0.5?'A match strikes, very close!':'You hear a match strike nearby…');}
+  }else if(m.t==='pz'){
+    if(!V||!M.puzzle)return;M.puzzle.prog=m.prog;const b=M.busts[m.i];
+    if(b&&PRED){const d=dist3({x:b[0],y:b[1]},PRED),v=Math.max(0,1-d/10);const[,pn]=spatial(b[0],b[1]);
+      if(v>0){if(m.wrong){tone(98,0.5,{vol:.25*v,pan:pn});noise(0.3,{type:'lowpass',freq:300,vol:.3*v,pan:pn});}else{tone(392+m.prog*130,0.5,{vol:.18*v,pan:pn});noise(0.15,{type:'lowpass',freq:800,vol:.25*v,pan:pn});}}
+      if(m.wrong&&d<3)toast('The busts click back into place. Wrong order.');}
+  }else if(m.t==='secret'){
+    if(!V)return;openSecret(M);V.secretAt={until:now()+5};
+    noise(2.2,{type:'lowpass',freq:180,vol:.6});tone(55,2,{vol:.2});
+    toast(m.by===NET.me?'The bookcase swings open… a hidden study!':'Stone grinds on stone… something opened upstairs in the Library.');
+  }else if(m.t==='candle'){
+    if(!V)return;const c=M.candles[m.i];if(!c)return;c.lit=1;if(V.lighting&&V.lighting.i===m.i)V.lighting=null;buildLight(M);const r=myRole(),need=CFG.candlesNeed;
+    tone(784,0.5,{vol:.12});tone(1175,0.9,{vol:.1,at:.12});
+    if(r==='hider'){buzz(35);brief(`${(c.w||1)>1?'Black candle lit, worth two!':'Candle lit!'}  ${m.n} of ${need}${m.n<need?'. Now get out of sight.':''}`,3.5,'#ffd27a');}
+    else{toast(`Candle lit · ${roomLabel(roomAt(c.x,c.y))}${(c.w||1)>1?' (black candle, worth two)':''}`);if(r==='seeker')hint('F');}
+    V.candleAt={x:c.x,y:c.y,until:now()+4};
+  }else if(m.t==='scream'){
+    if(!V)return;const r=myRole();
+    if(m.by===NET.me){scream(0.4,0);V.shake=now()+0.35;V.shakeK=0.4;}
+    else if(PRED){ // only heard close by: fades to nothing a few rooms away, muffled through walls, barely through a floor
+      const same=isUp(m.x)===isUp(PRED.x),d=dist3({x:m.x,y:m.y},PRED),flat=Math.hypot(m.x-PRED.x,m.y-PRED.y);
+      const clear=same&&castRay(m.x,m.y,Math.atan2(PRED.y-m.y,PRED.x-m.x),flat)>=flat-0.3,R=same?CFG.screamR*(clear?1:0.6):2.5,v=Math.pow(Math.max(0,1-d/R),1.5);
+      if(v<=0.02)return;
+      scream(v,same?Math.sin(relAng(m.x,m.y,PRED,myAng))*0.8:0);buzz(Math.round(40+120*v));
+      if(r==='hider'){V.shake=now()+0.4+v*0.8;V.shakeK=v;V.screamAt={x:m.x,y:m.y,until:now()+2.5};toast(v>0.55?'A scream, right on top of you!':'A scream, somewhere close…');}}
+  }else if(m.t==='salted'){
+    if(!V)return;const d=M.doors[m.i];V.saltAlert={x:d.x+.5,y:d.y+.5,until:now()+5};SFX.salt();V.sl=V.sl.filter(x=>x!==m.i);
+    const r=myRole();if(r==='hider')toast('You stepped through salt! The seekers know which doorway.');else toast(`The hider crossed your salt line: ${roomLabel(roomAt(d.x+.5,d.y+.5))} doorway!`);
+  }else if(m.t==='wob'){
+    if(!V)return;V.wob[m.i]=now()+1.2;const pr=M.props[m.i],[v]=spatial(pr.x,pr.y);SFX.creak(v);
+  }else if(m.t==='taunt'){
+    if(!V)return;V.taunt={x:m.x,y:m.y,room:m.room,until:now()+4};const r=myRole(),me=V.ents[NET.me],[v,pn]=r==='hider'?[0.8,0]:spatial(m.x,m.y);SFX.taunt(m.k,v,pn);
+    if(r==='hider')toast('You let out a taunt! The seeker heard which room you are in.');
+    else toast(`Taunt heard: ${roomLabel(m.room)}${r==='seeker'&&me?floorWord(m.x,me.x):''}`);
+  }else if(m.t==='hound'){
+    if(!V)return;V.hound={path:m.path,room:m.room,start:now(),howled:false,pantT:0};const s0=m.path[0],[v0,p0]=spatial(s0[0],s0[1]);SFX.snarl(v0,p0);
+    const r=myRole();if(r==='hider')toast('Something is loose in the house… a hound, coming for your room.');else if(r==='seeker')toast(m.by===NET.me?'The hound is on the scent. It will howl in the hider\'s room.':'The hound is on the scent…');
+  }else if(m.t==='break'){
+    if(!V)return;const r=myRole(),me=V.ents[NET.me];SFX.burst();V.chaseAt={x:m.x,y:m.y,until:now()+CFG.chaseLock};
+    if(r==='hider'){buzz([60,40,140]);V.shake=now()+0.6;V.shakeK=0.8;if(V.lighting)V.lighting=null;brief('<b style="color:#ff6a6a">You burst free!</b> Run. You can hide again in a few seconds.',4,'#fff');}
+    else{const near=PRED&&dist3({x:m.x,y:m.y},PRED)<5;if(near){buzz(70);V.shake=now()+0.5;V.shakeK=0.7;}
+      brief(m.by===NET.me?'<b>It burst out of hiding!</b> Get after them before they hide again.':`<b>${esc(V.names[m.by]||'A seeker')} flushed out the hider!</b> Get after them.`,4,'#ffd9a8');}
+  }else if(m.t==='cloak'){
+    if(!V)return;const r=myRole();
+    if(m.by===NET.me){SFX.cloak();brief('Cloaked. The hider can\'t see you, but your footsteps are thunderous.',4,'#b9c3ff');}
+    else if(r==='seeker')toast(`${esc(V.names[m.by]||'Your partner')} vanished under the cloak.`);
+  }else if(m.t==='reveal'){
+    if(!V)return;V.reveal={room:m.room,until:now()+m.dur};const r=myRole();
+    if(r==='seeker'){SFX.reveal();toast(`Revealed: ${roomLabel(m.room)}`);}else if(r==='hider')toast('You feel watched… the seeker knows which room you are in.');else toast(`The seeker revealed: ${roomLabel(m.room)}`);
+  }else if(m.t==='toast'){toast(m.s);}
+  else if(m.t==='ended'){
+    if(document.pointerLockElement)document.exitPointerLock();$('overlay').classList.add('hidden');V=null;show('lobby');
+    $('lobNote').textContent=`${m.who} left, so the match ended. ${NET.host?'Press Start game to play again with everyone still here.':'The host can start a new match.'}`;$('lobNote').classList.remove('hidden');}
+  else if(m.t==='bye'){NET.bye=true;alertMenu('The host closed the game.');}
+}
+function houndPos(){
+  const H2=V&&V.hound;if(!H2)return null;const t=now()-H2.start,n=H2.path.length,dist=t*CFG.houndSpeed;
+  if(dist>=n-1){const e=H2.path[n-1],ht=t-(n-1)/CFG.houndSpeed;
+    if(!H2.howled){H2.howled=true;const [v,pn]=hearFar(e[0],e[1]);SFX.howl(Math.max(0.35,v),pn);const r=myRole();
+      if(r==='seeker'){toast(`The hound is howling: ${roomLabel(H2.room)}`);V.reveal={room:H2.room,until:now()+CFG.howl+2};}
+      else if(r==='hider'&&PRED&&roomAt(PRED.x,PRED.y)===H2.room&&(buzz([80,60,80])||1))toast('The hound is howling right here. They know which room you\'re in!');
+      else if(r==='hider'&&PRED)toast(`The hound is howling in the ${THEMES[M.rooms[H2.room].t].n}. Good thing you left.`);}
+    if(ht>CFG.howl){V.hound=null;return null;}return {x:e[0],y:e[1],howl:true,vx:H2.vx||1,vy:H2.vy||0};}
+  const k=Math.floor(dist),f=dist-k,a=H2.path[k],b=H2.path[k+1];
+  if(t-H2.pantT>0.3){H2.pantT=t;const [v,pn]=spatial(a[0],a[1]);if(v>0.15)SFX.pant(v,pn);}
+  if(Math.abs(a[0]-b[0])>2)return {x:b[0],y:b[1],vx:H2.vx||1,vy:H2.vy||0};
+  H2.vx=b[0]-a[0];H2.vy=b[1]-a[1];
+  return {x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,vx:H2.vx,vy:H2.vy};
+}
+// a loud sound: carries further than footsteps, muffled through a floor
+function hearFar(x,y){
+  if(!PRED)return [0.5,0];if(isUp(x)!==isUp(PRED.x))return [0.3,0];
+  return [Math.max(0.2,1-Math.hypot(x-PRED.x,y-PRED.y)/20),Math.sin(relAng(x,y,PRED,myAng))];
+}
+// cloaked seekers: invisible to the hider, but every step booms through the floorboards
+function cloakSteps(){
+  if(!V||V.ph!=='seek'||!PRED)return;const T=now();V.stT=V.stT||{};
+  for(const id of V.seekers){const e=V.ents[id];if(!e||!(e.ck>0)||!(e.m>0))continue;if(T-(V.stT[id]||0)<0.36)continue;V.stT[id]=T;
+    if(id===NET.me){SFX.stomp(0.35,0);continue;}
+    const r=RP[id]||e,same=isUp(r.x)===isUp(PRED.x),d=Math.hypot(r.x-PRED.x,r.y-PRED.y),v=same?Math.max(0.15,1-d/18):0.3;
+    SFX.stomp(v,same?Math.sin(relAng(r.x,r.y,PRED,myAng))*0.8:0);if(myRole()==='hider'&&same&&d<6){buzz(18);V.shake=T+0.12;V.shakeK=0.25*(1-d/6);}}
+}
+// a cloaked seeker is invisible to the hider and see-through to the other seeker; their torch beam goes too
+const cloakedFor=(id,role)=>{const e=V.ents[id];return !!(e&&e.ck>0&&id!==NET.me&&role==='hider');};
+const ghostFor=(id,role)=>{const e=V.ents[id];return !!(e&&e.ck>0&&id!==NET.me&&role==='seeker');};
+function spatial(x,y){
+  const role=myRole(),me=V&&V.ents[NET.me],inM=(role==='hider'||role==='seeker')&&me&&PRED;
+  if(!inM)return [0.55,0];if(isUp(x)!==isUp(PRED.x))return [0.3,0];
+  return [Math.max(0.1,1-Math.hypot(x-PRED.x,y-PRED.y)/12),Math.sin(relAng(x,y,PRED,myAng))];
+}
+function sprintTxt(e){return e.su>0?`<span style="color:#fff">Sprinting ${e.su.toFixed(1)}s</span>`:e.sc>0?`<span style="color:#8f95a5">Sprint ${Math.ceil(e.sc)}s</span>`:(TOUCH?'Sprint ready':'Sprint: Space');}
+function sfxDiff(m){
+  if(!AU.ctx||!V||!M)return;
+  const role=myRole();
+  const keys=new Set(m.n.map(n=>n[0]+','+n[1]));
+  AU.heard=keys;
+  for(const id in m.e){const su=m.e[id][4]||0,prev=V.ents[id];if(su>0&&prev&&!(prev.su>0))SFX.whoosh(id===NET.me?1:spatial(m.e[id][0],m.e[id][1])[0]);}
+  if(V.ph==='hide'&&m.ph==='seek'){SFX.horn();if(role==='seeker')brief(`<b style="color:#ff6a6a">Hunt!</b> Aim at anything suspicious and ${TOUCH?'tap it (or Check)':'click'} to check it.`,6);}
+  if(m.ph==='hide'&&Math.ceil(m.tl)!==Math.ceil(V.tl)&&Math.ceil(m.tl)<=3&&Math.ceil(m.tl)>0)SFX.beep();
+}
+// a low drone that swells as the seeker gets close (hider only)
+function droneTo(v){
+  if(!AU.ctx)return;const c=AU.ctx;
+  if(!AU.drone){const g=c.createGain();g.gain.value=0;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=240;lp.connect(g);g.connect(AU.sfx);
+    for(const [f,dt] of [[41,0],[41.6,0],[61.7,0]]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lp);o.start();}
+    AU.drone=g;AU.droneLp=lp;}
+  AU.drone.gain.setTargetAtTime(v*v*0.22,c.currentTime,0.25);AU.droneLp.frequency.setTargetAtTime(160+v*500,c.currentTime,0.3);
+}
+function audioFrame(){
+  if(!AU.ctx||screen!=='game'||!V)return;
+  const t=AU.ctx.currentTime,role=myRole(),me=V.ents[NET.me];
+  if(t>AU.nextNote){AU.nextNote=t+1.6+Math.random()*2.6;const sc=[220,261.6,293.7,329.6,392,440,523.3];tone(sc[Math.random()*sc.length|0],2.2,{vol:.05,att:.4,dest:AU.mel});}
+  if(V.ph!=='seek'||!me||!PRED||role!=='hider'){if(AU.drone)droneTo(0);if(V.ph!=='seek'||!me||!PRED)return;}
+  if(role==='hider'&&V.ents[V.seekerId]){
+    const sk=V.ents[V.seekerId],d=dist3(sk,PRED);
+    if(d<8&&t>AU.nextBeat){AU.nextBeat=t+0.35+(d/8)*1.0;SFX.beat(Math.min(1,1.15-d/8));}
+    droneTo(Math.max(0,1-d/11));
+  }
+  if((role==='hider'||role==='seeker')&&moving&&t>AU.nextStep){AU.nextStep=t+(me.su>0?0.2:0.32);SFX.step(0.18);}
+}
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function scoreList(scores,gain,names){
+  names=names||V.names;
+  return '<ul class="scores">'+Object.keys(scores).sort((a,b)=>scores[b]-scores[a]).map(id=>{
+    const role=V&&V.roles[id];
+    return `<li><span>${esc(names[id])}${id===NET.me?' (you)':''}${role?` <span class="small" style="color:${ROLE[role].c}">${ROLE[role].n}</span>`:''}</span><span><span class="pts">${scores[id]}</span>${gain[id]?`<span class="gain">+${gain[id]}</span>`:''}</span></li>`;}).join('')+'</ul>';
+}
+function overlay(html){$('ovCard').innerHTML=html;$('overlay').classList.remove('hidden');}
+function bindHost(c,code,local){
+  NET.hostConn=c;NET.code=code;NET.local=local;NET.lastHost=now();
+  c.onData(handleMsg);c.onClose(()=>{if(NET.hostConn===c)connLost('connection closed');});
+  c.send({t:'hello',name:NET.myName||'Player',tok:TOK});
+}
+let RC=null;
+function connLost(why){
+  if(NET.host||RC||!NET.code)return;
+  if(screen==='menu'){NET.hostConn=null;return;}
+  if(NET.bye){alertMenu('The host closed the game.');return;}
+  NET.hostConn=null;try{NET.peer&&NET.peer.destroy();}catch(e){}try{NET.room&&NET.room.leave();}catch(e){}
+  RC={start:now(),why};$('recon').classList.remove('hidden');$('recon').textContent=`Connection lost (${why}). Reconnecting…`;
+  for(const k in K)K[k]=0;
+  const attempt=()=>{
+    if(!RC)return;
+    if(now()-RC.start>45){RC=null;$('recon').classList.add('hidden');alertMenu(`Lost connection to the host (${why}) and couldn't get back in. Check your signal, then join again with the same code to get your spot back.`);return;}
+    clientOpen(NET.code,NET.local,c=>{RC=null;$('recon').classList.add('hidden');bindHost(c,NET.code,NET.local);toast('Reconnected!');},()=>setTimeout(attempt,1000));
+  };
+  attempt();
+}
+function alertMenu(why){show('menu');$('menuErr').textContent=why;NET.hostConn=null;$('recon').classList.add('hidden');$('btnJoin').disabled=false;if(NET.code)$('code').value=NET.code;}
+
+/* ---------- menu, lobby, settings ---------- */
+try{$('name').value=localStorage.getItem('shutters-name')||'';}catch(e){}
+$('local').checked=false;
+const myName=()=>{const n=$('name').value.trim().slice(0,12)||'Player';try{localStorage.setItem('shutters-name',n);}catch(e){}return n;};
+{const j=(URLP.get('join')||'').toUpperCase();if(/^[A-Z]{4}$/.test(j)){$('code').value=j;$('menuErr').innerHTML=`<span style="color:var(--dim)">You've been invited to game <b>${j}</b>. Enter your name and tap Join.</span>`;}}
+$('btnCreate').onclick=()=>{
+  $('menuErr').textContent='';const name=myName(),local=$('local').checked,code=randCode();NET.solo=false;
+  $('btnCreate').disabled=true;
+  hostOpen(code,local,()=>{NET.host=true;NET.me='host';NET.code=code;NET.local=local;H.players=[{id:'host',name}];sendLobby();netUpd();},
+    e=>{$('btnCreate').disabled=false;$('menuErr').textContent=e;});
+};
+$('btnJoin').onclick=()=>{
+  $('menuErr').textContent='';const code=$('code').value.trim().toUpperCase();
+  if(!/^[A-Z]{4}$/.test(code)){$('menuErr').textContent='Enter the 4-letter code from the host\'s screen.';return;}
+  const name=myName(),local=$('local').checked;$('menuErr').innerHTML=`<span style="color:var(--dim)">Looking for game ${code}… (can take up to 20 seconds)</span>`;
+  $('btnJoin').disabled=true;NET.myName=name;NET.solo=false;
+  clientOpen(code,local,c=>{$('btnJoin').disabled=false;bindHost(c,code,local);
+    joinTimer=setTimeout(()=>{if(screen==='menu')$('menuErr').textContent=local?'No game with that code in another window. Is Practice mode ticked there too?':'Reached the host, but their game didn\'t answer. Ask them to check they\'re still in the lobby, then tap Join again.';},4000);
+  },e=>{$('btnJoin').disabled=false;$('menuErr').textContent=e;});
+};
+$('btnAddBot').onclick=()=>addBot();
+$('optPublic').onchange=()=>pubSet($('optPublic').checked);
+// solo: a practice game on this device with two bots
+$('btnSolo').onclick=()=>{
+  $('menuErr').textContent='';const name=myName(),code=randCode();
+  hostOpen(code,true,()=>{NET.host=true;NET.me='host';NET.code=code;NET.local=true;NET.solo=true;H.players=[{id:'host',name}];addBot();addBot();},e=>{$('menuErr').textContent=e;});
+};
+// public games list
+let FIND=null;const FOUND=new Map();
+function drawFound(){
+  const open=[...FOUND.values()].filter(a=>a.open&&now()-a.at<60);
+  $('findList').innerHTML=open.map(a=>`<li><div><b>${esc(a.host)}'s game</b><br><span>${a.n}/3 players · code ${esc(a.code)}</span></div><button data-code="${esc(a.code)}">Join</button></li>`).join('');
+  for(const b of $('findList').querySelectorAll('button'))b.onclick=()=>{closeFind();$('code').value=b.dataset.code;$('btnJoin').click();};
+  $('findStatus').textContent=open.length?'Tap Join on a game. Games appear here when their host ticks "List publicly".':(now()-FIND.start<8?'Looking for open games…':'No public games right now. Create one and tick "List publicly" in the lobby, or play solo vs bots.');
+}
+function openFind(){
+  closeFind();$('findModal').classList.remove('hidden');FOUND.clear();
+  FIND={start:now(),room:null,iv:setInterval(drawFound,1000)};
+  try{FIND.room=pubBrowse((ad,pid)=>{if(!ad)FOUND.delete(pid);else if(/^[A-Z]{4}$/.test(String(ad.code)))FOUND.set(pid,Object.assign({},ad,{at:now()}));drawFound();});}catch(e){console.warn(e);}
+  if(!FIND.room)$('findStatus').textContent='Couldn\'t reach the relays. Check your internet connection.';else drawFound();
+}
+function closeFind(){if(FIND){clearInterval(FIND.iv);try{FIND.room&&FIND.room.leave();}catch(e){}FIND=null;}$('findModal').classList.add('hidden');}
+$('btnFind').onclick=openFind;$('btnFindAgain').onclick=openFind;$('btnFindClose').onclick=closeFind;
+// how to play: shown once on the first visit, and from the menu
+const HOW=[
+  ['🕯️','The hider lights candles','One player hides. To win they must light 4 of the 5 candles hidden around the house before time runs out. Hold E (or hold Become) on a candle for a few seconds.'],
+  ['🪑','…disguised as furniture','Between candles the hider turns into any object in the house: look at it and press E. Standing still as a vase in a room full of vases is the whole trick. Q (or Random on a phone) turns you into something random wherever you stand, sometimes something odd like a coffin or a harp: a few real ones turn up in odd rooms every round, so a coffin in the kitchen might be furniture, or might be you.'],
+  ['👁','The seekers hunt in the dark','Everyone else hunts. Check suspicious objects (click, or tap them on a phone); a wrong guess makes you wait a moment before checking again. Send the hound to the hider\'s room (F), go invisible for 5 seconds (Q). The first catch turns into a chase: the hider bursts free, and you have to tag them before they hide again. Catch the hider or guard the candles until the clock runs out.']];
+let howI=0;
+function showHow(i){howI=i;const [ic,h,p]=HOW[i];$('howBody').innerHTML=`<div class="big">${ic}</div><h3>${h}</h3><p>${p}</p>`;$('howStep').textContent=`${i+1} / ${HOW.length}`;
+  $('btnHowBack').style.visibility=i?'visible':'hidden';$('btnHowNext').textContent=i<HOW.length-1?'Next':'Let\'s play';$('howModal').classList.remove('hidden');}
+$('btnHowNext').onclick=()=>{if(howI<HOW.length-1)showHow(howI+1);else{$('howModal').classList.add('hidden');try{localStorage.setItem('hm-howto','1');}catch(e){}}};
+$('btnHowBack').onclick=()=>showHow(Math.max(0,howI-1));$('btnHow').onclick=()=>showHow(0);
+
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnJoin').click();});
+$('btnInvite').onclick=()=>{const t=$('inviteLink').dataset.full||$('inviteLink').textContent;
+  const done=()=>{$('btnInvite').textContent='Copied!';setTimeout(()=>$('btnInvite').textContent='Copy invite link',1600);};
+  try{navigator.clipboard.writeText(t).then(done,()=>{const r=document.createRange();r.selectNodeContents($('inviteLink'));getSelection().removeAllRanges();getSelection().addRange(r);});}catch(e){}};
+for(const [id,key] of [['optSeek','seek'],['optHide','hide'],['optBat','battery']]){$(id).value=String(HOSTSET[key]);$(id).onchange=()=>{HOSTSET[key]=+$(id).value;};}
+$('optBots').value=HOSTSET.bots;$('optBots').onchange=()=>{HOSTSET.bots=$('optBots').value;try{localStorage.setItem('hm-bots',HOSTSET.bots);}catch(e){}};
+if(FAST)Object.assign(HOSTSET,{seek:CFG.seek,hide:CFG.hide});
+let quitArm=0,quitT=0;
+function doQuit(){if(NET.host){H.game=null;sendLobby();hostBroadcast({t:'toast',s:'The host ended the game.'});}else location.reload();}
+function armQuit(){
+  if(performance.now()-quitArm<3000){clearTimeout(quitT);$('btnQuit').textContent='Quit';$('btnQuit').classList.remove('armed');quitArm=0;doQuit();return;}
+  quitArm=performance.now();$('btnQuit').textContent=NET.host?'Click again: end game for all':'Click again to quit';$('btnQuit').classList.add('armed');
+  clearTimeout(quitT);quitT=setTimeout(()=>{$('btnQuit').textContent='Quit';$('btnQuit').classList.remove('armed');},3000);
+}
+$('btnQuit').onclick=armQuit;
+function setMute(m){AU.muted=m;try{localStorage.setItem('shutters-muted',m?'1':'0');}catch(e){}if(AU.master)AU.master.gain.value=m?0:0.9;toast(m?'Sound off (M to turn on)':'Sound on');}
+function openSettings(){if(document.pointerLockElement)document.exitPointerLock();
+  $('setGfx').value=SET.gfx||'3d';if(!r3Supported())$('setGfx').disabled=true;$('setSens').value=SET.sens;$('setInv').checked=!!SET.invert;$('setMusic').value=SET.music;$('setSfx').value=SET.sfx;$('setModal').classList.remove('hidden');}
+$('btnSet').onclick=openSettings;$('btnMenuSet').onclick=openSettings;
+$('btnSetClose').onclick=()=>$('setModal').classList.add('hidden');
+// relay settings
+$('turnUrls').value=TURN.urls||'';$('turnUser').value=TURN.user||'';$('turnPass').value=TURN.pass||'';
+for(const [id,k] of [['turnUrls','urls'],['turnUser','user'],['turnPass','pass']])$(id).oninput=()=>{TURN[k]=$(id).value.trim();try{localStorage.setItem('shutters-turn',JSON.stringify(TURN));}catch(e){}};
+// connection check
+function openNetCheck(){
+  $('setModal').classList.add('hidden');$('netModal').classList.remove('hidden');
+  const st={},L={a:'Matchmaking route A',b:'Matchmaking route B',d:'Direct connections',r:'Relay'};
+  st.upd=()=>{
+    const w=v=>v==='ok'?'<b class="ok">✓ works</b>':v==='fail'?'<b class="fail">✗ blocked</b>':v==='none'?'<b class="none">not set up</b>':'<b class="none">checking…</b>';
+    $('netRows').innerHTML=['a','b','d','r'].map(k=>`<div class="netrow"><span>${L[k]}</span>${w(st[k])}</div>`).join('');
+    const done=['a','b','d','r'].every(k=>st[k]&&st[k]!=='…');if(!done){$('netVerdict').textContent='';return;}
+    const mm=st.a==='ok'||st.b==='ok',ok=mm&&(st.d==='ok'||st.r==='ok');
+    $('netVerdict').innerHTML=!mm?'<span style="color:var(--seeker)">This network can\'t reach the matchmaking servers.</span> Switch to mobile data or another Wi-Fi.'
+      :st.r==='ok'?'<span style="color:var(--hider)">Good to go.</span> The relay works, so this device should connect from almost any network.'
+      :st.d==='ok'?'<span style="color:var(--hider)">Should work.</span> If a friend on another network still can\'t join, set up the relay in Settings.'
+      :st.r==='fail'&&st.d==='fail'?'<span style="color:var(--seeker)">This network blocks both direct connections and the relay.</span> Switch to mobile data or another Wi-Fi.'
+      :'<span style="color:var(--seeker)">This network blocks direct connections.</span> Switch to mobile data, or set up the relay in Settings.';
+  };
+  netCheck(st);
+}
+$('btnNetCheck').onclick=openNetCheck;$('btnNetCheck2').onclick=openNetCheck;$('btnNetAgain').onclick=openNetCheck;
+$('btnNetClose').onclick=()=>$('netModal').classList.add('hidden');
+$('setClip').checked=!!SET.clip;$('setClip').onchange=()=>{SET.clip=$('setClip').checked;saveSet();if(SET.clip)clipStart();else clipStop();};
+$('btnClip').onclick=()=>clipSave();
+$('setGfx').onchange=()=>{SET.gfx=$('setGfx').value;saveSet();};
+$('setFov').value=SET.fov||(TOUCH?'wide':'normal');$('setFov').onchange=()=>{SET.fov=$('setFov').value;saveSet();};
+$('setBuzz').checked=SET.buzz!==false;$('setBuzz').onchange=()=>{SET.buzz=$('setBuzz').checked;saveSet();buzz(20);};
+if(!navigator.vibrate)$('rowBuzz').style.display='none';
+$('setSens').oninput=()=>{SET.sens=+$('setSens').value;saveSet();};
+$('setInv').onchange=()=>{SET.invert=$('setInv').checked;saveSet();};
+$('setMusic').oninput=()=>{SET.music=+$('setMusic').value;saveSet();musicFor(screen);};
+$('setSfx').oninput=()=>{SET.sfx=+$('setSfx').value;saveSet();if(AU.sfx)AU.sfx.gain.value=SET.sfx;SFX.click();};
+$('btnStart').onclick=()=>{if(NET.host&&H.players.length>=2)startGame();};
+$('btnLeave').onclick=()=>{if(NET.host)for(const c of NET.conns.values())c.send({t:'bye'});location.reload();};
+addEventListener('beforeunload',()=>{if(NET.host)for(const c of NET.conns.values())c.send({t:'bye'});});
+let rcT=0;
+// short instructions in a strip near the top: never covers the centre, never holds up the countdown
+let briefT=null;
+function brief(html,secs=6,col){const el=$('roleCard');el.innerHTML=html;el.style.color=col||'';el.classList.remove('hidden');clearTimeout(briefT);briefT=setTimeout(()=>el.classList.add('hidden'),secs*1000);}
+// abilities are introduced one at a time, when they become useful (remembered on this device)
+const INTRO=new Set((()=>{try{return JSON.parse(localStorage.getItem('hm-intro')||'["T"]');}catch(e){return ['T'];}})());
+const HINTS={G:()=>`${TOUCH?'Tap Salt':'Press G'} to pour salt across this doorway. You'll know if the hider crosses it.`,
+  F:()=>`${TOUCH?'Tap Hound':'Press F'} to release the hound. It runs to the hider's room and howls there.`,
+  Q:()=>`${TOUCH?'Tap Cloak':'Press Q'} to turn invisible for ${CFG.cloakDur} seconds. The hider will hear your footsteps, though.`,
+  R:()=>`${TOUCH?'Tap Scream':'Press R'} to scream. A hider close by will hear it and panic.`,
+  B:()=>`Torch battery low. ${TOUCH?'Tap Torch':'Press T'} to switch it off when you don't need it.`};
+function hint(k){if(myRole()!=='seeker'||INTRO.has(k)||V.ph!=='seek')return;INTRO.add(k);try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}brief(HINTS[k](),7,'#ffd9a8');}
+function showRoleCard(){
+  const r=myRole();if(!ROLE[r])return;
+  if(r==='hider')brief(V.hold?'You\'re the <b style="color:#5ee6a8">hider</b>.':`You're the <b style="color:#5ee6a8">hider</b>. Turn into furniture: look at an object and ${TOUCH?'tap Become':'press E'}.`,6);
+  else brief(`You're a <b style="color:#ff6a6a">seeker</b>. Eyes shut: plan your route. Glowing rings are candles.`,7);
+  return;
+  const R0=ROLE[r];
+  $('roleCard').innerHTML=`<div class="small">Round ${V.round+1} of ${V.rounds}</div><h2 style="color:${R0.c}">You are the ${R0.n}</h2><ul>${R0.card.map(l=>`<li>${esc(TOUCH?l.replace(/press E \(or tap Become\)/,'tap Become').replace(/click \(or tap Check\)/,'tap Check').replace(/Q: /,'Hound: ').replace(/F: /,'Reveal: ').replace(/Right-click \(or Ping\)/,'Tap Ping, then the map,'):l)}</li>`).join('')}</ul><div class="small">${TOUCH?'Tap':'Click'} to close</div>`;
+  $('roleCard').classList.remove('hidden');clearTimeout(rcT);rcT=setTimeout(()=>$('roleCard').classList.add('hidden'),8000);
+}
+$('tutSkip').onclick=()=>{act({a:'skipTut'});$('tutBox').classList.add('hidden');};
+
+/* heartbeat + host simulation */
+let beat=0;
+ticker(()=>{
+  hostTick();
+  if(++beat%30)return;
+  const t=now();
+  if(NET.host){
+    if(!H.game||H.game.phase==='final')for(const c of NET.conns.values())c.send({t:'hb'});
+    for(const id of [...NET.conns.keys()])if(t-(NET.seen[id]||t)>12)playerGone(id,'no signal');
+  }else if(NET.hostConn){
+    NET.hostConn.send({t:'hb'});
+    if(screen!=='menu'&&t-NET.lastHost>10)connLost('no signal from the host');
+  }
+},30);
+
+/* ---------- input ---------- */
+const K={u:0,d:0,l:0,r:0,sn:0,tl:0,tr:0};let PRED=null,SEEN=null,bobT=0,moving=false,pitch=0,TPU=0;
+const clampPitch=()=>{pitch=Math.max(-0.42,Math.min(0.42,pitch));};let mx=0,my=0,myAng=0,lastSent='',lastSentT=0,hoverDoor=-1;
+const KEYMAP={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'tl',KeyD:'r',ArrowRight:'tr'};
+function act(a){if(NET.host)hostAction(NET.me,a);else if(NET.hostConn)NET.hostConn.send(Object.assign({t:'act'},a));}
+function doBecome(){
+  if(!V||(V.ph!=='hide'&&V.ph!=='seek'))return;
+  if(V.lk>0&&!(AIM&&(AIM.kind==='c'||AIM.kind==='z'||AIM.kind==='n'))){toast(`Too shaken to hide. Run! (${Math.ceil(V.lk)}s)`);return;}
+  if(AIM&&AIM.kind==='c'){startLight(AIM.i);return;}
+  if(AIM&&AIM.kind==='z'){pressBust(AIM.i);return;}
+  if(AIM&&AIM.kind==='n'){toast(AIM.name);return;}
+  if(!AIM||AIM.kind!=='p'){toast(TOUCH?'Look at an object up close, then tap Become':'Look at an object up close, then press E');return;}
+  act({a:'become',i:AIM.i});
+}
+// lighting a candle: hold E (or hold Become) while aiming at it
+function startLight(i){
+  const c=M.candles[i];if(!c||c.lit)return;
+  if(V.ph!=='seek'){toast('Candles can be lit once the hunt starts.');return;}
+  if(V.lighting)return;V.lighting={i,t0:now(),x:c.x,y:c.y};act({a:'light',i});noise(0.12,{type:'highpass',freq:2500,vol:.3});
+}
+function stopLight(){if(V&&V.lighting){V.lighting=null;act({a:'unlight'});}}
+// the puzzle busts: press them in the order the torn note shows
+function pressBust(i){if(!M.puzzle||M.puzzle.open)return;if(V.ph!=='seek'&&!(V.ph==='hide'&&myRole()==='hider'))return;act({a:'pz',i});}
+const SYMN=['moon','sun','star'];
+const noteText=()=>M.puzzle?`A torn note: "Wake them in order: ${M.puzzle.order.map(b=>SYMN[M.puzzle.sym[b]]).join(', then ')}."`:'';
+function doCheck(){
+  if(!V)return;if(V.ph!=='seek'){toast('Wait until the hunt starts.');return;}
+  if(!AIM){toast('Get close and aim at something to check it.');return;}
+  if(AIM.kind==='z'){pressBust(AIM.i);return;}
+  if(AIM.kind==='n'){toast(AIM.name);return;}
+  if(AIM.kind==='c')return;
+  act({a:'check',k:AIM.kind,i:AIM.i==null?-1:AIM.i});
+}
+function doSprint(){
+  const rl=myRole(),me=V&&V.ents[NET.me];if(!me||(V.ph!=='hide'&&V.ph!=='seek'))return;
+  if(rl==='seeker'&&V.ph==='hide')return;
+  if(me.sc>0&&me.su<=0){toast(`Sprint recharging: ${Math.ceil(me.sc)}s`);return;}
+  act({a:'sprint'});
+}
+function doHound(){if(V.ph!=='seek')toast('The hound waits until the hunt starts.');else if(V.hc>0)toast(`Hound resting: ${Math.ceil(V.hc)}s`);else act({a:'hound'});}
+addEventListener('keyup',e=>{if(e.code==='KeyE')stopLight();});
+function doTorch(){if(V.bt<=0)toast('Your torch is dead.');else act({a:'torch'});}
+function doScream(){
+  const me=V&&V.ents[NET.me];if(!me)return;
+  if(V.ph!=='seek'){toast('Save your scream for the hunt.');return;}
+  if(me.scr>0){toast(`Your throat needs ${Math.ceil(me.scr)}s`);return;}
+  act({a:'scream'});
+}
+function doSalt(){
+  if(V.ph!=='seek'){toast('Salt works once the hunt starts.');return;}
+  if(V.sl.length>=CFG.saltMax){toast(`Only ${CFG.saltMax} salt lines at once. One disappears when the hider crosses it.`);return;}
+  if(V.yc>0){toast(`Salt ready in ${Math.ceil(V.yc)}s`);return;}
+  const me=PRED;if(!me||!M.doors.some((d,i)=>isUp(d.x)===isUp(me.x)&&Math.hypot(d.x+.5-me.x,d.y+.5-me.y)<1.7&&!V.sl.includes(i))){toast('Stand in a doorway to pour salt across it.');return;}
+  act({a:'salt'});toast('Salt poured across the doorway.');
+}
+function doReveal(){doHound();}
+// hider: become a curiosity wherever you stand (each press, the next one)
+function doCurio(){
+  if(!V||(V.ph!=='hide'&&V.ph!=='seek'))return;
+  if(V.lk>0){toast(`Too shaken to hide. Run! (${Math.ceil(V.lk)}s)`);return;}
+  // anything at all, the odd stuff included; never the same thing twice in a row
+  const me=V.ents[NET.me],all=Object.keys(PT).filter(k=>!(me&&me.p===k));
+  if(V.lighting)stopLight();act({a:'become',k:rndOf(all)});
+}
+function doCloak(){
+  const me=V&&V.ents[NET.me];if(!me)return;
+  if(V.ph!=='seek'){toast('The cloak works once the hunt starts.');return;}
+  if(me.ck>0)return;if(me.ckc>0){toast(`Cloak ready in ${Math.ceil(me.ckc)}s`);return;}
+  act({a:'cloak'});
+}
+function onKey(e){
+  if(screen!=='game')return;
+  if(e.code==='Escape'){armQuit();return;}
+  if(e.code==='KeyM'&&!e.repeat){setMute(!AU.muted);return;}
+  if(KEYMAP[e.code]){K[KEYMAP[e.code]]=1;e.preventDefault();}
+  if(e.repeat)return;
+  const r=myRole();
+  if(e.code==='KeyE'){if(r==='hider')doBecome();else if(r==='seeker')doCheck();}
+  if(e.code==='KeyF'&&r==='seeker')doHound();
+  if(e.code==='KeyQ'){if(r==='seeker')doCloak();else if(r==='hider')doCurio();}
+  if(e.code==='KeyC')clipSave();
+  if(e.code==='Space'){e.preventDefault();doSprint();}
+}
+addEventListener('keydown',onKey);
+addEventListener('keyup',e=>{if(KEYMAP[e.code])K[KEYMAP[e.code]]=0;});
+addEventListener('blur',()=>{for(const k in K)K[k]=0;});
+const cv=$('cv'),ctx=cv.getContext('2d');
+let cam={x:0,y:0,s:40},CW=0,CH=0,dpr=1;
+addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;if(document.pointerLockElement===cv){myAng+=e.movementX*0.0026*SET.sens;pitch+=(SET.invert?1:-1)*e.movementY*0.0018*SET.sens;clampPitch();}});
+const toWorld=(sx,sy)=>({x:(sx-CW/2)/cam.s+cam.x,y:(sy-CH/2)/cam.s+cam.y});
+const toScreen=(x,y)=>[(x-cam.x)*cam.s+CW/2,(y-cam.y)*cam.s+CH/2];
+function doorUnder(sx,sy){
+  const w=toWorld(sx,sy);let best=-1,bd=TOUCH?1.4:0.8;
+  M.doors.forEach((d,i)=>{const dd=Math.hypot(d.x+.5-w.x,d.y+.5-w.y);if(dd<bd){bd=dd;best=i;}});return best;
+}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+  const rl=myRole();if(!V)return;
+  if((rl==='hider'||rl==='seeker')&&e.button===0&&(V.ph==='hide'||V.ph==='seek')){
+    if(TOUCH)return;
+    if(document.pointerLockElement!==cv){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(err){}return;}
+    if(rl==='hider')doBecome();else doCheck();return;
+  }
+});
+function sendInput(){
+  if(!V||screen!=='game')return;
+  const inp={sn:0,mv:moving?1:0,a:Math.round(myAng*100)/100};
+  if(PRED){inp.x=Math.round(PRED.x*1000)/1000;inp.y=Math.round(PRED.y*1000)/1000;if(now()<TPU)inp.tp=1;}
+  if(NET.host){H.inputs[NET.me]=inp;return;}
+  const s=JSON.stringify(inp),t=performance.now();
+  if(NET.hostConn&&((s!==lastSent&&t-lastSentT>33)||t-lastSentT>250)){NET.hostConn.send(Object.assign({t:'in'},inp));lastSent=s;lastSentT=t;}
+}
+
+/* ---------- first-person view: overlays and minimap ---------- */
+function draw3D(role,myE){
+  const bob=moving?Math.sin(bobT)*CH*0.007:0,T=now();
+  // a scream shakes the picture
+  const shk=V.shake&&T<V.shake?(V.shakeK||0.5)*Math.min(1,(V.shake-T)*2)*Math.min(CW,CH)*0.025:0;
+  if(shk){ctx.save();ctx.translate((Math.random()-.5)*shk*2,(Math.random()-.5)*shk*2);}
+  if(R3.cv)R3.cv.style.transform=shk?`translate(${((Math.random()-.5)*shk*2)|0}px,${((Math.random()-.5)*shk*2)|0}px)`:'';
+  // lighting for this view: seekers carry torches (yours lights your view, the others light up the rooms they point at)
+  // no torches: seekers see by a soft glow that reaches a little further than the hider's
+  LT.me=role==='seeker';LT.amb=role==='seeker'?CFG.amb:CFG.hAmb;LT.ambK=role==='seeker'?0.8:0.6;LT.base=role==='seeker'?0.09:0.03;LT.R=0;LT.k=1;
+  buildBeam([]);
+  if(use3D()){ctx.clearRect(0,0,CW,CH);render3Dgl(PRED,myAng,ezAt(PRED.x,PRED.y),pitch*CH+bob,role);}
+  else render3D(PRED,myAng,ezAt(PRED.x,PRED.y),pitch*CH+bob,role);
+  aimAssist(role);
+  // first solo round as hider: point at a nearby object until they've tried a disguise
+  {const on=role==='hider'&&V.ph==='hide'&&V.hold&&myE&&!myE.p;$('tutBox').classList.toggle('hidden',!on);
+    if(on){if(!V.tutT||T-V.tutT>0.5){V.tutT=T;let best=null,bd=1e9;M.props.forEach((p,i)=>{if(isUp(p.x)!==isUp(PRED.x))return;const d=Math.hypot(p.x-PRED.x,p.y-PRED.y);
+        if(d<8&&d<bd&&castRay(PRED.x,PRED.y,Math.atan2(p.y-PRED.y,p.x-PRED.x),d)>=d-0.3){bd=d;best=i;}});V.tutProp=best;}
+      const p=M.props[V.tutProp];
+      if(p){const nm=PT[p.k].n,aimed=AIM&&AIM.kind==='p'&&AIM.i===V.tutProp,near=Math.hypot(p.x-PRED.x,p.y-PRED.y)<=CFG.reach;
+        chevron(relAng(p.x,p.y,PRED,myAng),'255,210,120',0.9,20,Math.min(CW,CH)*0.22);
+        $('tutText').textContent=aimed?`${TOUCH?'Tap Become':'Press E'} to become the ${nm}.`:near?`Look at the ${nm} and ${TOUCH?'tap Become':'press E'}.`:`Walk to the ${nm} (follow the arrow), look at it and ${TOUCH?'tap Become':'press E'}.`;}
+      else $('tutText').textContent=`Look at any object and ${TOUCH?'tap Become':'press E'} to turn into it.`;}}
+  // seekers: introduce each ability when it becomes useful
+  if(role==='seeker'&&V.ph==='seek'&&myE){
+    if(!V.huntT)V.huntT=T;
+    if(T-V.huntT>20&&myE.ckc<=0)hint('Q');
+    if(T-V.huntT>60&&V.hc<=0)hint('F');}
+  // the busts sit on pedestals: looking at the pedestal counts as looking at the bust
+  if((!AIM||AIM.kind==='p')&&M.puzzle&&!M.puzzle.open)M.busts.forEach((b,i)=>{if(isUp(b[0])!==isUp(PRED.x))return;const d=Math.hypot(b[0]-PRED.x,b[1]-PRED.y);
+    if(d>CFG.reach+0.3||angDiff(Math.atan2(b[1]-PRED.y,b[0]-PRED.x),myAng)>0.3/Math.max(0.6,d))return;if(castRay(PRED.x,PRED.y,Math.atan2(b[1]-PRED.y,b[0]-PRED.x),d)<d-0.7)return;
+    if(!AIM||AIM.d>d-0.5)AIM={kind:'z',i,d,name:`bust marked with a ${SYMN[M.puzzle.sym[i]]}`};});
+  cloakSteps();
+  if(role==='seeker'&&myE&&myE.ck>0){const a=0.35+0.08*Math.sin(T*5);const g=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*0.25,CW/2,CH/2,Math.max(CW,CH)*0.7);
+    g.addColorStop(0,'rgba(40,50,120,0)');g.addColorStop(1,`rgba(20,24,70,${a+0.25})`);ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);ctx.fillStyle=`rgba(60,70,160,${a*0.25})`;ctx.fillRect(0,0,CW,CH);}
+  if(role==='seeker'&&myE&&myE.stun>0){ctx.fillStyle=`rgba(255,255,255,${Math.min(0.35,myE.stun*0.25)})`;ctx.fillRect(0,0,CW,CH);}
+  if(shk){ctx.restore();if(role==='hider'){ctx.fillStyle=`rgba(120,0,0,${Math.min(0.35,shk/40)})`;ctx.fillRect(0,0,CW,CH);}}
+  // the seeker's gaze: if it is looking right at you, the picture flickers
+  if(role==='hider'&&V.ph==='seek'){const sk=V.ents[V.seekerId];
+    if(sk){const d=dist3(sk,PRED),same=isUp(sk.x)===isUp(PRED.x),look=angDiff(sk.a,Math.atan2(PRED.y-sk.y,PRED.x-sk.x));
+      const sees=d<9&&look<0.45&&(same?castRay(sk.x,sk.y,Math.atan2(PRED.y-sk.y,PRED.x-sk.x),Math.hypot(PRED.x-sk.x,PRED.y-sk.y))>=Math.hypot(PRED.x-sk.x,PRED.y-sk.y)-0.3:d<4);
+      V.gaze=sees?Math.min(1,(V.gaze||0)+0.08):Math.max(0,(V.gaze||0)-0.05);
+      if(V.gaze>0){const fl2=Math.random();ctx.fillStyle=`rgba(0,0,0,${V.gaze*(fl2<0.25?0.55:fl2<0.5?0.2:0.05)})`;ctx.fillRect(0,0,CW,CH);
+        if(fl2<0.08){ctx.fillStyle=`rgba(120,0,0,${V.gaze*0.25})`;ctx.fillRect(0,(Math.random()*CH)|0,CW,(4+Math.random()*30)|0);}}}}
+  const R=Math.min(CW,CH)*0.2,fl=isUp(PRED.x);
+  if(V.screamAt&&T<V.screamAt.until&&isUp(V.screamAt.x)===fl&&role==='hider')chevron(relAng(V.screamAt.x,V.screamAt.y,PRED,myAng),'255,60,60',Math.min(1,V.screamAt.until-T),26,R*1.3);
+  if(role==='hider'&&!V.hold)candleMarks(fl,T);
+  // the chase: seekers get an arrow to the hider until they can hide again
+  if(role==='seeker'&&V.lk>0){const h=V.ents[V.hiderId],r=h&&(RP[V.hiderId]||h);if(r&&isUp(r.x)===fl)chevron(relAng(r.x,r.y,PRED,myAng),'255,70,70',0.6+0.4*Math.sin(T*10),26,R*1.2);}
+  if(role==='seeker'&&V.candleAt&&T<V.candleAt.until&&isUp(V.candleAt.x)===fl)chevron(relAng(V.candleAt.x,V.candleAt.y,PRED,myAng),'255,210,120',Math.min(1,V.candleAt.until-T),22,R*1.25);
+  // lighting progress around the crosshair
+  if(V.lighting){const c=M.candles[V.lighting.i],far=!c||Math.hypot(c.x-PRED.x,c.y-PRED.y)>1.5||isUp(c.x)!==fl;
+    if(far||T-V.lighting.t0>CFG.lightTime+1.5)stopLight();
+    else{const f=Math.min(1,(T-V.lighting.t0)/CFG.lightTime);ctx.strokeStyle='rgba(255,210,120,.25)';ctx.lineWidth=6;ctx.beginPath();ctx.arc(CW/2,CH/2,26,0,7);ctx.stroke();
+      ctx.strokeStyle='#ffd27a';ctx.beginPath();ctx.arc(CW/2,CH/2,26,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke();
+      ctx.font='600 14px Inter,sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd27a';ctx.fillText('Lighting… keep holding',CW/2,CH/2+50);}}
+  if(V.saltAlert&&T<V.saltAlert.until&&isUp(V.saltAlert.x)===fl)chevron(relAng(V.saltAlert.x,V.saltAlert.y,PRED,myAng),'255,255,255',Math.min(1,V.saltAlert.until-T),22,R*1.25);
+  if(role==='seeker'){
+    if(V.taunt&&T<V.taunt.until&&isUp(V.taunt.x)===fl)chevron(relAng(V.taunt.x,V.taunt.y,PRED,myAng),'210,160,255',Math.min(1,V.taunt.until-T),24,R*1.15);
+  }
+  if(role==='hider'){
+    const sk=V.ents[V.seekerId];
+    if(sk&&V.ph==='seek'&&isUp(sk.x)===fl){const d=Math.hypot(sk.x-PRED.x,sk.y-PRED.y);if(d<7){
+      const a=(1-d/7)*0.45*(0.75+0.25*Math.sin(T*(4+(7-d))));
+      const g=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*0.35,CW/2,CH/2,Math.max(CW,CH)*0.75);
+      g.addColorStop(0,'rgba(140,0,0,0)');g.addColorStop(1,`rgba(140,0,0,${a})`);ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);}}
+  }
+  const te=(performance.now()-V.tpFx)/1000;if(V.tpFx&&te<0.35){ctx.fillStyle=`rgba(0,0,0,${1-te/0.35})`;ctx.fillRect(0,0,CW,CH);}
+  ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(CW/2,CH/2,2.2,0,Math.PI*2);ctx.fill();
+  if(V.lighting){}
+  else if(AIM&&(AIM.kind==='z'||AIM.kind==='n'||AIM.kind==='c')&&(V.ph==='hide'||V.ph==='seek')){
+    const txt=AIM.kind==='n'?AIM.name:AIM.kind==='z'?`${TOUCH?(role==='seeker'?'Tap Check':'Tap Become'):(role==='seeker'?'Click':'Press E')}: press the ${AIM.name}`:(TOUCH?'Hold the “Hold to light” button':'Hold E to light');
+    ctx.font=`600 ${TOUCH?13:15}px Inter,sans-serif`;ctx.textAlign='center';const w=ctx.measureText(txt).width+24;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(CW/2-w/2,CH/2+34,w,28);ctx.fillStyle='#ffd27a';ctx.fillText(txt,CW/2,CH/2+53);
+  }else if(AIM&&(V.ph==='hide'||V.ph==='seek')&&(role==='seeker'?V.ph==='seek':AIM.kind==='p')){
+    const col=role==='seeker'?(V.chk>0?'150,150,160':'255,90,90'):'94,230,168',hid=V.ents[V.hiderId];
+    const txt=role==='seeker'?(V.chk>0?`Check again in ${Math.ceil(V.chk)}s`:`${TOUCH?'Tap it or tap Check':'Click'}: check the ${AIM.kind==='h'&&hid&&!hid.p?'hider':AIM.name}`):`${TOUCH?'Tap it or tap Become':'Press E'}: become the ${AIM.name}`;
+    const bx=targetBox(AIM);
+    if(bx){const L=Math.max(8,Math.min(bx.w,bx.h)*0.28);ctx.strokeStyle=`rgba(${col},.95)`;ctx.lineWidth=3;ctx.beginPath();
+      for(const [cx,cy,dx,dy] of [[bx.x0,bx.y0,1,1],[bx.x1,bx.y0,-1,1],[bx.x0,bx.y1,1,-1],[bx.x1,bx.y1,-1,-1]]){ctx.moveTo(cx+dx*L,cy);ctx.lineTo(cx,cy);ctx.lineTo(cx,cy+dy*L);}ctx.stroke();}
+    else{ctx.strokeStyle=`rgba(${col},.9)`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(CW/2,CH/2,12,0,Math.PI*2);ctx.stroke();}
+    const ty=bx?Math.min(CH-90,bx.y1+22):CH/2+40;
+    ctx.font="600 15px Inter,sans-serif";ctx.textAlign='center';const tw=ctx.measureText(txt).width+20;ctx.fillStyle='#000a';ctx.fillRect(CW/2-tw/2,ty-18,tw,26);ctx.fillStyle=V.chk>0&&role==='seeker'?'#aab':'#fff';ctx.fillText(txt,CW/2,ty);
+  }
+  const ri=roomAt(PRED.x,PRED.y);
+  if(ri>=0&&!(CH<520&&V.ph==='hide')){ctx.font="600 14px 'Chakra Petch',sans-serif";ctx.textAlign='center';ctx.fillStyle='#e8d9b8cc';ctx.fillText(roomLabel(ri).toUpperCase(),CW/2,CH<520?78:96);}
+  // minimap of the floor you are on (only places you've been, plus a revealed room)
+  const x0=fl?OX:0,ts=Math.max(4,Math.min(7,Math.floor((TOUCH?150:200)/FW))),mw=FW*ts,mh=M.H*ts,ox=TOUCH?16+SAFE.l:16,oy=TOUCH?(CH<520?102:130):CH-mh-30;
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(ox-6,oy-20,mw+12,mh+26);
+  ctx.font="600 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#e8d9b8aa';ctx.fillText(fl?'UPSTAIRS':'DOWNSTAIRS',ox,oy-7);
+  const rev=V.reveal&&T<V.reveal.until?V.reveal.room:-1,pulse=0.5+0.5*Math.sin(T*8);
+  for(let y=0;y<M.H;y++)for(let lx=0;lx<FW;lx++){
+    const i=y*M.W+lx+x0;const isRev=rev>=0&&M.room[i]===rev&&!M.g[i];if(!SEEN[i]&&!isRev)continue;
+    const di=doorAt[i];ctx.fillStyle=M.g[i]?(M.ob[i]?'#8a6a48':'#6a5a48'):di>=0?(V.sl.includes(di)?'#f4f1ea':'#2a2018'):(M.room[i]>=0?THEMES[M.rooms[M.room[i]].t].f:'#2a2018');
+    ctx.fillRect(ox+lx*ts,oy+y*ts,ts,ts);if(isRev){ctx.fillStyle=`rgba(255,90,90,${0.35+0.35*pulse})`;ctx.fillRect(ox+lx*ts,oy+y*ts,ts,ts);}
+  }
+  if(rev>=0&&role==='seeker'){ctx.font="700 12px 'Chakra Petch',sans-serif";ctx.textAlign='left';const lbl='HIDER: '+roomLabel(rev).toUpperCase(),lw=ctx.measureText(lbl).width;ctx.fillStyle='#000c';ctx.fillRect(ox-6,oy-40,Math.max(mw+12,lw+12),20);ctx.fillStyle='#ff8a8a';ctx.fillText(lbl,ox,oy-26);}
+  {const hp=houndPos();if(hp&&isUp(hp.x)===fl&&(role==='seeker'||SEEN[tileOf(hp.x,hp.y)])){ctx.fillStyle='#aaeaff';ctx.beginPath();ctx.arc(ox+(hp.x-x0)*ts,oy+hp.y*ts,ts*.55,0,7);ctx.fill();}}
+  for(const cd of M.candles){if(isUp(cd.x)!==fl)continue;ctx.fillStyle=cd.lit?'#ffd27a':'#7a6a50';ctx.beginPath();ctx.arc(ox+(cd.x-x0)*ts,oy+cd.y*ts,ts*(cd.lit?.55:.4),0,7);ctx.fill();}
+  if(role==='seeker'&&V.lk>0){const h=V.ents[V.hiderId];if(h&&isUp(h.x)===fl){ctx.fillStyle=`rgba(255,70,70,${0.6+0.4*Math.sin(T*10)})`;ctx.beginPath();ctx.arc(ox+(h.x-x0)*ts,oy+h.y*ts,ts*.7,0,7);ctx.fill();}}
+  if(role==='seeker')for(const id of V.seekers){if(id===NET.me)continue;const e=V.ents[id];if(e&&isUp(e.x)===fl){ctx.fillStyle='#ff9a9a';ctx.beginPath();ctx.arc(ox+(e.x-x0)*ts,oy+e.y*ts,ts*.5,0,7);ctx.fill();}}
+  if(role==='hider'&&V.candleOther){ctx.font="600 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#ffd27a';ctx.fillText('🕯 '+V.candleOther,ox,oy+mh+14);}
+  const px=ox+(PRED.x-x0)*ts,py=oy+PRED.y*ts;ctx.fillStyle=ROLE[role].c;ctx.beginPath();ctx.arc(px,py,ts*0.6,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=ROLE[role].c;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(myAng)*ts*2,py+Math.sin(myAng)*ts*2);ctx.stroke();
+  if(!TOUCH&&document.pointerLockElement!==cv&&(V.ph==='hide'||V.ph==='seek')&&$('setModal').classList.contains('hidden')){
+    ctx.font="600 18px Inter,sans-serif";ctx.textAlign='center';const tw=250;
+    ctx.fillStyle='#000b';ctx.fillRect(CW/2-tw/2,CH*0.74-24,tw,40);ctx.fillStyle='#fff';ctx.fillText('Click to look around',CW/2,CH*0.74+2);
+  }
+}
+
+/* ---------- phones: landscape only, fullscreen where allowed, notch-safe layout ---------- */
+const SAFE={l:0,r:0,b:0};
+function readSafe(){const p=$('safeProbe');if(!p)return;const cs=getComputedStyle(p);SAFE.l=parseFloat(cs.paddingLeft)||0;SAFE.r=parseFloat(cs.paddingRight)||0;SAFE.b=parseFloat(cs.paddingBottom)||0;}
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function checkRotate(){
+  const port=TOUCH&&innerHeight>innerWidth*1.05;
+  $('rotHint').classList.toggle('hidden',!port);
+  $('rotIOS').classList.toggle('hidden',!IOS);$('rotAnd').classList.toggle('hidden',IOS);
+  readSafe();
+  const canFull=TOUCH&&!IOS&&!!document.documentElement.requestFullscreen;
+  $('btnFull').classList.toggle('hidden',!canFull||!!document.fullscreenElement);
+}
+// Android: going fullscreen hides the browser bars, and only then can the page lock itself sideways
+function goLandscape(){
+  if(!TOUCH)return;const d=document.documentElement;
+  const lock=()=>{try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}};
+  if(!document.fullscreenElement&&d.requestFullscreen&&!IOS){try{d.requestFullscreen({navigationUI:'hide'}).then(lock).catch(lock);}catch(e){lock();}}else lock();
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#btnSolo,#btnCreate,#btnJoin,#btnStart,#ovAgain,#btnFull'))goLandscape();},true);
+addEventListener('resize',checkRotate);addEventListener('orientationchange',()=>setTimeout(checkRotate,150));
+document.addEventListener('fullscreenchange',checkRotate);
+checkRotate();setInterval(checkRotate,1000);
+
+/* ---------- targeting: the aim snaps to the nearest object near the middle of the view, and an object can be tapped ---------- */
+// where (x,y,z) lands on screen; null if behind you
+function projPt(x,y,z){
+  const dx=toGround(x)-toGround(PRED.x),dy=y-PRED.y,ca=Math.cos(myAng),sa=Math.sin(myAng),fw=dx*ca+dy*sa,lat=-dx*sa+dy*ca;if(fw<0.15)return null;
+  const PL=viewPlane(),fh=(CW/2)/PL,fv=use3D()?fh:CH*0.66/PL,E=CFG.EYE+ezAt(PRED.x,PRED.y);
+  return {x:CW/2+lat/fw*fh,y:CH/2+pitch*CH+(E-z)/fw*fv,d:fw};
+}
+// everything you could check (seeker) or become (hider) within reach and in sight
+function targets(role){
+  const out=[],fl=isUp(PRED.x),R=CFG.reach;
+  const ok=(x,y)=>{if(isUp(x)!==fl)return false;const d=Math.hypot(x-PRED.x,y-PRED.y);return d<=R&&castRay(PRED.x,PRED.y,Math.atan2(y-PRED.y,x-PRED.x),d)>=d-0.35;};
+  M.props.forEach((p,i)=>{if(isSecretTile(tileOf(p.x,p.y))&&!(M.puzzle&&M.puzzle.open))return;if(ok(p.x,p.y))out.push({kind:'p',i,name:PT[p.k].n,x:p.x,y:p.y,z:isUp(p.x)?FH:0,h:PT[p.k].h,tex:TX.prop[p.k]});});
+  if(role==='seeker'){const id=V.hiderId,e=V.ents[id],r=e&&(RP[id]||e);
+    if(r&&ok(r.x,r.y))out.push({kind:'h',name:e.p?PT[e.p].n:V.names[id],x:r.x,y:r.y,z:ezAt(r.x,r.y),h:e.p?PT[e.p].h:0.85,tex:e.p?TX.prop[e.p]:TX.fig.hider});}
+  return out;
+}
+const TGT={last:null};
+function aimAssist(role){
+  TGT.last=null;
+  if(!(role==='seeker'&&V.ph==='seek')&&!(role==='hider'&&(V.ph==='hide'||V.ph==='seek')))return;
+  if(AIM&&!(AIM.kind==='p'||AIM.kind==='h'))return; // candles, busts and notes keep priority
+  if(AIM&&AIM.d!=null&&AIM.d<=CFG.reach)return;   // already dead centre on something in reach
+  let best=null,bs=1e9;
+  for(const o of targets(role)){const a=Math.abs(relAng(o.x,o.y,PRED,myAng));if(a>0.42)continue;const s=a*Math.hypot(o.x-PRED.x,o.y-PRED.y);if(s<bs){bs=s;best=o;}}
+  AIM=best?{kind:best.kind,i:best.kind==='p'?best.i:undefined,name:best.name,d:Math.hypot(best.x-PRED.x,best.y-PRED.y)}:AIM&&AIM.d<=CFG.reach?AIM:null;
+}
+// the on-screen box of the current target
+function targetBox(A){
+  let o=null;
+  if(A.kind==='p'){const p=M.props[A.i];if(p)o={x:p.x,y:p.y,z:isUp(p.x)?FH:0,h:PT[p.k].h,tex:TX.prop[p.k]};}
+  else if(A.kind==='h'){const id=V.hiderId,e=V.ents[id],r=e&&(RP[id]||e);if(r)o={x:r.x,y:r.y,z:ezAt(r.x,r.y),h:e.p?PT[e.p].h:0.85,tex:e.p?TX.prop[e.p]:TX.fig.hider};}
+  if(!o)return null;
+  const b=projPt(o.x,o.y,o.z),t=projPt(o.x,o.y,o.z+o.h);if(!b||!t)return null;
+  const hh=b.y-t.y,w=hh*o.tex.width/o.tex.height,pad=6;
+  return {x0:b.x-w/2-pad,x1:b.x+w/2+pad,y0:t.y-pad,y1:b.y+pad,w:w+pad*2,h:hh+pad*2};
+}
+// a quick tap on the view: check (seeker) or become (hider) the object under your finger
+function tapTarget(px,py){
+  if(!V||!PRED)return false;const role=myRole();
+  if(!(role==='seeker'&&V.ph==='seek')&&!(role==='hider'&&(V.ph==='hide'||V.ph==='seek')))return false;
+  let best=null,bd=1e9;
+  for(const o of targets(role)){const b=projPt(o.x,o.y,o.z),t=projPt(o.x,o.y,o.z+o.h);if(!b||!t)continue;
+    const hh=b.y-t.y,w=hh*o.tex.width/o.tex.height,pad=22;
+    if(px<b.x-w/2-pad||px>b.x+w/2+pad||py<t.y-pad||py>b.y+pad)continue;
+    const d=Math.hypot(px-b.x,py-(t.y+b.y)/2)-b.d*0.01;if(d<bd){bd=d;best=o;}}
+  if(!best)return false;
+  AIM={kind:best.kind,i:best.kind==='p'?best.i:undefined,name:best.name,d:Math.hypot(best.x-PRED.x,best.y-PRED.y)};
+  if(role==='seeker')doCheck();else doBecome();
+  return true;
+}
+/* ---------- the hider always knows where the candles are ---------- */
+function candleMarks(fl,T){
+  const unlit=M.candles.filter(c=>!c.lit&&!isSecretTile(tileOf(c.x,c.y)));
+  for(const c of unlit){if(isUp(c.x)!==fl)continue;
+    const d=Math.hypot(c.x-PRED.x,c.y-PRED.y);if(d<1.6)continue;
+    const p=projPt(c.x,c.y,(isUp(c.x)?FH:0)+0.9),on=p&&p.x>30&&p.x<CW-30&&p.y>70&&p.y<CH-60;
+    if(on){const a=0.75+0.25*Math.sin(T*3+c.x),r=7;
+      ctx.fillStyle=`rgba(255,200,110,${a*0.25})`;ctx.beginPath();ctx.arc(p.x,p.y,r*2.2,0,7);ctx.fill();
+      ctx.fillStyle=`rgba(255,215,130,${a})`;ctx.beginPath();ctx.moveTo(p.x,p.y-r*1.4);ctx.quadraticCurveTo(p.x+r,p.y,p.x,p.y+r*0.8);ctx.quadraticCurveTo(p.x-r,p.y,p.x,p.y-r*1.4);ctx.fill();
+      ctx.font="600 11px Inter,sans-serif";ctx.textAlign='center';ctx.fillStyle='rgba(255,225,170,.85)';ctx.fillText(Math.round(d)+'m',p.x,p.y+r*2.6);}
+    else chevron(relAng(c.x,c.y,PRED,myAng),'255,210,120',0.55,13,Math.min(CW,CH)*0.2*0.9);}
+  const other=unlit.filter(c=>isUp(c.x)!==fl).length;
+  V.candleOther=other?`${other} unlit ${fl?'downstairs':'upstairs'}`:'';
+}

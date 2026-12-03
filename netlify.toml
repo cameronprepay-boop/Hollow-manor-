@@ -1,0 +1,4 @@
+# Netlify publishes the finished game from the public folder. No build step needed.
+[build]
+  publish = "public"
+  command = ""

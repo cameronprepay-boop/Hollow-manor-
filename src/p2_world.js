@@ -1,0 +1,242 @@
+/* ---------- the mansion: two floors, six rooms and a landing ---------- */
+// Legend: room letters are floor tiles (D dining, H hall, K kitchen, L library, A landing, N nursery, B bedroom)
+// S grand staircase (hall), T top of the stairs (landing), O the open stairwell upstairs, d door, # wall, f fireplace wall
+// tall furniture: p pillar, b bookcase, c wardrobe/cabinet, u panelling under the landing
+// low furniture (you can see over it, but not walk through it): t dining table, i kitchen island, h four-poster bed, x toy chest, r banister, w stairwell railing
+const FLOOR0=[
+'#############################',
+'#DDDDDDDD#HHHHHHHHH#KKKKKKKK#',
+'#DDDDDDDD#HHHHHHHHH#KKKKKKcK#',
+'#DDDDDDDD#HHHHHHHHH#KKKKKKcK#',
+'#DDDDDDDD#HHuuuuuHH#KKKKKKKK#',
+'#DDDDDDDDdHrSSSSSrH#KKKKKKKK#',
+'#DDDttDDD#HrSSSSSrHdKKKKKKKK#',
+'#DDDttDDD#HrSSSSSrH#KKiiiiKK#',
+'fDDDttDDD#HrSSSSSrH#KKiiiiKK#',
+'#DDDttDDD#HrSSSSSrH#KKiiiiKK#',
+'#DDDttDDD#HHHHHHHHH#KKKKKKKK#',
+'#DDDttDDDdHpHHHHHpH#KKKKKKKK#',
+'#DDDDDDDD#HHHHHHHHHdKKKKKccK#',
+'#DDDDDDDD#HHHHHHHHH#KKKKKccK#',
+'#DDDDDDDD#HpHHHHHpH#KKKKKKKK#',
+'#DDDDDDDD#HHHHHHHHH#KKKKKKKK#',
+'#############################'];
+const FLOOR1=[
+'#############################',
+'#LLLLLLLL#AAAAAAAAA#BBBBBBBB#',
+'#LLLLLLLLdAAAAAAAAA#BhhhBBcB#',
+'#LbbbbbLL#AAAAAAAAAdBhhhBBcB#',
+'#LLLLLLkL#AAAAAAAAA#BhhhBBBB#',
+'#LLLLLLLL#AATTTTTAA#BhhhBBBB#',
+'#LLLLLLLL#AwOOOOOwA#BBBBBBBB#',
+'#LbbbbbLLdAwOOOOOwA#BBBBBBBB#',
+'fLLLLLLkL#AwOOOOOwA#BBBBBccB#',
+'#LLLLLLLL#AwOOOOOwAdBBBBBBBB#',
+'#LLLLLLLL#d#######d#BBBBBBBB#',
+'#LbbbbbLL#NNNNNNNNN#BBBBBBBBf',
+'####LLLkL#NNxxNNNNN#BBBBBBBB#',
+'#ZZZ#LLLLdNNxxNNNNNdBBBBBBBB#',
+'#ZZZQLLLL#NNNNNNNxN#BBBBBBBB#',
+'#ZZZ#LLLL#NNNNNNNNN#BBBBBBBB#',
+'#############################'];
+const FW=29,OX=31; // the upstairs floor is stored to the right of the ground floor in one shared grid, but drawn directly above it
+const FH=1.5; // floor-to-floor height: the stairs climb exactly this much
+const THEMES={
+  hall:{n:'Grand Hall',w:['#5a2328','#7a3238'],p:'damask',f:'#4a3424',ft:0,props:['armour','armour','clock','plant','plant','candelabra','vase','chair','chair','globe','table','gramophone']},
+  dining:{n:'Dining Room',w:['#3e1f3a','#583055'],p:'damask',f:'#432f20',ft:0,props:['chair','chair','chair','chair','chair','chair','candelabra','candelabra','vase','clock','plant','table','birdcage']},
+  kitchen:{n:'Kitchen',w:['#7d7864','#9a9580'],p:'tile',f:'#514840',ft:2,props:['barrel','barrel','crate','crate','bucket','bucket','pot','pot','chair','chair']},
+  library:{n:'Library',w:['#1f3a2a','#2d5038'],p:'stripe',f:'#3e2c1e',ft:1,props:['books','books','books','armchair','armchair','lamp','lamp','globe','chair','candelabra','clock','piano','gramophone']},
+  landing:{n:'Landing',w:['#4a1e22','#62282e'],p:'damask',f:'#3a2a1c',ft:0,props:['vase','plant','clock','armour','chair','lamp','vase','mannequin']},
+  nursery:{n:'Nursery',w:['#6e5c38','#8a754c'],p:'stripe',f:'#2e3a52',ft:3,props:['teddy','teddy','teddy','horse','horse','books','lamp','bucket','chair','doll','doll','birdcage']},
+  study:{n:'Hidden Study',w:['#2a1712','#3c2219'],p:'stripe',f:'#2e2018',ft:1,props:['books','books','candelabra','globe'],secret:1},
+  bedroom:{n:'Master Bedroom',w:['#253050','#36446c'],p:'damask',f:'#3a2b1e',ft:0,props:['armchair','lamp','lamp','vase','teddy','chair','books','plant','clock','candelabra','mannequin','doll']}
+};
+const ROOMS=['dining','hall','kitchen','library','landing','nursery','bedroom','study'];
+const LETTER={D:'dining',H:'hall',S:'hall',K:'kitchen',L:'library',A:'landing',T:'landing',N:'nursery',B:'bedroom',Z:'study'};
+const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal'];
+const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal'};
+const LOWH={pedestal:.55,table:.42,island:.5,bed:.55,toybox:.55,banister:.55,railing:.55};
+const LOWTOP={pedestal:'#cfc8b8',table:'#e8e0d0',island:'#7a6a5a',bed:'#7a2a36',toybox:'#8a5a2e',banister:'#4a2c17',railing:'#4a2c17',stair:'#7a1f24'};
+// n: name, h: height (1 = door height), s: sprite size, wall: usually stands against a wall
+const PT={
+  chair:{n:'chair',h:.6,s:[32,48]},armchair:{n:'armchair',h:.62,s:[48,44]},table:{n:'side table',h:.48,s:[56,36]},
+  clock:{n:'grandfather clock',h:1.15,s:[26,80],wall:1},lamp:{n:'floor lamp',h:1.05,s:[24,72]},candelabra:{n:'candelabra',h:.55,s:[32,48]},
+  vase:{n:'vase',h:.42,s:[24,40]},plant:{n:'potted plant',h:.75,s:[36,56]},barrel:{n:'barrel',h:.58,s:[36,44]},
+  crate:{n:'crate',h:.48,s:[40,40]},bucket:{n:'bucket',h:.3,s:[28,28]},teddy:{n:'teddy bear',h:.36,s:[32,36]},
+  books:{n:'pile of books',h:.3,s:[32,30]},pot:{n:'cauldron',h:.42,s:[40,36]},
+  horse:{n:'rocking horse',h:.55,s:[44,40]},armour:{n:'suit of armour',h:1.15,s:[28,80],wall:1},globe:{n:'globe',h:.58,s:[32,48]},
+  gramophone:{n:'gramophone',h:.6,s:[36,44]},birdcage:{n:'birdcage',h:.95,s:[28,64]},mannequin:{n:'dress form',h:1,s:[28,68]},
+  doll:{n:'porcelain doll',h:.34,s:[20,30]},piano:{n:'upright piano',h:.82,s:[64,52],wall:1},
+  // curiosities: odd things that turn up in the wrong rooms. A few are scattered through the house each round,
+  // and the hider can become one anywhere (Q). Seekers who remember what was where can spot a fake.
+  bathtub:{n:'clawfoot bathtub',h:.45,s:[64,32],cur:1},coffin:{n:'coffin',h:1.12,s:[30,76],cur:1,wall:1},harp:{n:'harp',h:1,s:[36,68],cur:1},
+  skeleton:{n:'skeleton',h:1.05,s:[30,74],cur:1},pram:{n:'old pram',h:.6,s:[44,40],cur:1}
+};
+const CURIO=Object.keys(PT).filter(k=>PT[k].cur);
+const isUp=x=>x>=OX;
+// candles lit so far (the study's black candle counts as two)
+const litCount=()=>M&&M.candles?M.candles.reduce((n,c)=>n+(c.lit?c.w||1:0),0):0;
+const isSecretTile=i=>M&&!M.secretOpen&&(i===M.secret||(M.room[i]>=0&&THEMES[M.rooms[M.room[i]].t].secret));
+// solving the puzzle: the bookcase swings away and the study joins the house
+function openSecret(m){if(!m||m.secretOpen||m.secret<0)return;const i=m.secret;m.g[i]=0;m.ob[i]=0;m.ft[i]=THEMES.study.ft;m.secretOpen=true;m.ver=(m.ver||0)+1;doorAt[i]=m.doors.findIndex(d=>d.secret);buildLight(m);}
+// height of the stair tread at row y (12 steps of a third of a tile each, rising from y=10 up to the landing at y=6)
+const stairH=y=>y>=10?0:y<6?FH:Math.ceil((10-y)*3-1e-6)*FH/12;
+const roomLabel=ri=>{const r=M&&M.rooms[ri];return r?`${r.fl?'Upstairs':'Downstairs'} · ${THEMES[r.t].n}`:'';};
+// the fixed layout: identical on every device, so only the furniture has to be sent over the network
+function buildMansion(){
+  const W=OX+FW,H=FLOOR0.length,N=W*H;
+  let secret=-1;const busts=[];
+  const g=new Uint8Array(N).fill(1),ob=new Uint8Array(N),room=new Int8Array(N).fill(-1),ft=new Uint8Array(N),sp=new Uint8Array(N),lowH=new Float32Array(N),stair=new Uint8Array(N),hole=new Uint8Array(N),doors=[];
+  [FLOOR0,FLOOR1].forEach((rows,fl)=>rows.forEach((row,y)=>[...row].forEach((ch,lx)=>{
+    const x=lx+(fl?OX:0),i=y*W+x;
+    if(LETTER[ch]){g[i]=0;room[i]=ROOMS.indexOf(LETTER[ch]);ft[i]=THEMES[LETTER[ch]].ft;
+      if(ch==='S'){lowH[i]=stairH(y+0.01);ft[i]=6;stair[i]=1;}}
+    else if(ch==='O'){g[i]=0;hole[i]=1;ft[i]=7;}
+    else if(ch==='d'){g[i]=0;doors.push({x,y});}
+    else if(ch==='Q'){ob[i]=OBK.indexOf('bookcase')+1;secret=i;doors.push({x,y,secret:1});} // the secret bookcase door: a wall until the puzzle is solved
+    else if(OBCH[ch]){ob[i]=OBK.indexOf(OBCH[ch])+1;const k=OBCH[ch];if(LOWH[k])lowH[i]=LOWH[k];
+      if(k==='banister')lowH[i]=Math.min(FH,stairH(y)+0.5);} // the banister climbs with the stairs
+    else if(ch==='f')sp[i]=1;
+  })));
+  // low furniture and railings belong to the room around them (for the map and wallpaper)
+  for(let i=0;i<N;i++)if(ob[i]&&room[i]<0){for(const n of [i+1,i-1,i+W,i-W])if(room[n]>=0&&!ob[n]){room[i]=room[n];break;}if(room[i]<0)for(const n of [i+1,i-1,i+W,i-W])if(room[n]>=0){room[i]=room[n];break;}}
+  if(ft)for(let i=0;i<N;i++)if(ob[i]&&ft[i]===0&&room[i]>=0)ft[i]=THEMES[ROOMS[room[i]]].ft;
+  // rugs
+  const rug=(fl,x0,y0,x1,y1,k)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*W+x+(fl?OX:0);if(!g[i]||ob[i])ft[i]=k;}};
+  rug(0,13,10,15,15,4);rug(0,3,5,6,12,5);rug(1,21,7,25,11,4);rug(1,11,1,17,3,4);rug(1,3,4,6,6,5);
+  // windows on outside walls, paintings on inside ones
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!g[i]||ob[i]||sp[i])continue;
+    const lx=isUp(x)?x-OX:x;if(lx<0||lx>=FW)continue;
+    const nextTo=[i+1,i-1,i+W,i-W].some(n=>n>=0&&n<N&&room[n]>=0&&!g[n]);if(!nextTo)continue;
+    const outer=lx===0||lx===FW-1||y===0||y===H-1;
+    if(outer&&(x*3+y*7)%5===1)sp[i]=2;else if(!outer&&(x*7+y*13)%9===0)sp[i]=3;else if(outer&&(x*5+y*11)%13===4)sp[i]=3;}
+  const rooms=ROOMS.map((t,ri)=>{let sx=0,sy=0,n=0;for(let i=0;i<N;i++)if(room[i]===ri&&!g[i]){sx+=i%W+.5;sy+=Math.floor(i/W)+.5;n++;}
+    return {t,fl:(ri>=3)?1:0,x:Math.round(sx/n*10)/10,y:Math.round(sy/n*10)/10,n};});
+  // chandeliers: [x,y] in grid coordinates
+  const chand=[[14.5,12.5],[4.5,8.5],[OX+14.5,2.5],[OX+24,12.5]];
+  for(let i=0;i<N;i++)if(ob[i]===OBK.indexOf('pedestal')+1)busts.push([i%W+.5,Math.floor(i/W)+.5]);
+  return {W,H,OX,g,ob,room,ft,sp,lowH,stair,hole,doors,rooms,chand,secret,busts,spawn:{x:14.5,y:13.5}};
+}
+// furniture is shuffled every round by the host
+function placeProps(m){
+  const W=m.W,N=W*m.H,isDoor=new Uint8Array(N);m.doors.forEach(d=>isDoor[d.y*W+d.x]=1);
+  const near=(i,r)=>{const x=i%W,y=Math.floor(i/W);for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const j=(y+dy)*W+x+dx;if(j>=0&&j<N&&isDoor[j])return true;}return false;};
+  const props=[],slots=[];
+  m.rooms.forEach((r,ri)=>{
+    const wallT=[],midT=[];
+    for(let i=0;i<N;i++){if(m.room[i]!==ri||m.g[i]||m.lowH[i]||near(i,1))continue;
+      const x=i%W,y=Math.floor(i/W),lx=isUp(x)?x-OX:x;
+      if(Math.hypot(x+.5-m.spawn.x,y+.5-m.spawn.y)<2.2)continue;
+      if(lx>=10&&lx<=18&&y>=4&&y<=5)continue; // keep the top and bottom of the stairs clear
+      if(!isUp(x)&&(lx===10||lx===18)&&y<=9)continue; // walkways beside the staircase
+      const wd=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>m.g[(y+dy)*W+x+dx]&&!isDoor[(y+dy)*W+x+dx]&&!m.lowH[(y+dy)*W+x+dx]);
+      (wd.length?wallT:midT).push({x,y,wd});}
+    shuffle(wallT);shuffle(midT);const used=new Set();slots[ri]={wallT,midT,used};
+    for(const k of THEMES[r.t].props){
+      const src=(PT[k].wall||Math.random()<.65)?wallT:midT,alt=src===wallT?midT:wallT;
+      const tile=src.find(t=>!used.has(t.y*W+t.x))||alt.find(t=>!used.has(t.y*W+t.x));if(!tile)break;
+      used.add(tile.y*W+tile.x);let px=tile.x+.5,py=tile.y+.5;if(tile.wd.length){px+=tile.wd[0][0]*.2;py+=tile.wd[0][1]*.2;}
+      props.push({k,x:Math.round((px+(Math.random()-.5)*.14)*100)/100,y:Math.round((py+(Math.random()-.5)*.14)*100)/100});
+    }
+  });
+  // a few curiosities, each in a random room where it doesn't belong
+  const open=m.rooms.map((r,ri)=>ri).filter(ri=>!THEMES[m.rooms[ri].t].secret&&slots[ri]);
+  for(const k of shuffle(CURIO.slice()).slice(0,CFG.curiosities)){
+    const ri=open[Math.random()*open.length|0],sl=slots[ri];
+    const tile=(PT[k].wall?sl.wallT:sl.midT).find(t=>!sl.used.has(t.y*W+t.x))||sl.wallT.concat(sl.midT).find(t=>!sl.used.has(t.y*W+t.x));if(!tile)continue;
+    sl.used.add(tile.y*W+tile.x);let px=tile.x+.5,py=tile.y+.5;if(tile.wd.length){px+=tile.wd[0][0]*.2;py+=tile.wd[0][1]*.2;}
+    props.push({k,x:Math.round(px*100)/100,y:Math.round(py*100)/100});
+  }
+  return props;
+}
+let M=null,doorAt=null,doorClosed=[];
+// five candles, one each in five different rooms, on open floor away from the spawn, stairs and doorways
+function placeCandles(m){
+  const W=m.W,N=W*m.H,isDoor=new Uint8Array(N);m.doors.forEach(d=>isDoor[d.y*W+d.x]=1);
+  const taken=new Set(m.props.map(p=>Math.floor(p.y)*W+Math.floor(p.x)));
+  const rooms=shuffle(m.rooms.map((r,i)=>i).filter(i=>!THEMES[m.rooms[i].t].secret)).slice(0,CFG.candles),out=[];
+  for(const ri of rooms){const c=[];
+    for(let i=0;i<N;i++){if(m.room[i]!==ri||m.g[i]||m.lowH[i]||m.hole[i]||m.stair[i]||taken.has(i))continue;const x=i%W,y=Math.floor(i/W);
+      let bad=false;for(let dy=-1;dy<=1&&!bad;dy++)for(let dx=-1;dx<=1;dx++){const j=(y+dy)*W+x+dx;if(j>=0&&j<N&&isDoor[j])bad=true;}
+      if(bad||Math.hypot(x+.5-m.spawn.x,y+.5-m.spawn.y)<4)continue;const lx=isUp(x)?x-OX:x;if(lx>=10&&lx<=18&&y>=4&&y<=10)continue;c.push([x+.5,y+.5]);}
+    if(c.length)out.push(c[Math.random()*c.length|0]);}
+  // the hidden study holds a black candle that counts double
+  const si=m.rooms.findIndex(r=>THEMES[r.t].secret),st=[];
+  for(let i=0;i<N;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%W+.5,Math.floor(i/W)+.5,2]);
+  if(st.length)out.push(st[Math.random()*st.length|0]);
+  return out;
+}
+function setMaze(props,candles){
+  const m=buildMansion();m.props=props;m.candles=(candles||[]).map(([x,y,w])=>({x,y,lit:0,w:w||1}));m.secretOpen=false;m.ver=0;M=m;
+  doorAt=new Int16Array(m.W*m.H).fill(-1);m.doors.forEach((d,i)=>doorAt[d.y*m.W+d.x]=i);doorClosed=m.doors.map(()=>false);
+  buildLight(m);
+}
+const solid=(tx,ty)=>{if(tx<0||ty<0||tx>=M.W||ty>=M.H)return true;const i=ty*M.W+tx;if(M.g[i])return true;const d=doorAt[i];return d>=0&&doorClosed[d];};
+// for line of sight: low furniture and banisters do not block it
+const solidSight=(tx,ty)=>{if(tx<0||ty<0||tx>=M.W||ty>=M.H)return true;const i=ty*M.W+tx;if(M.g[i])return !M.lowH[i];const d=doorAt[i];return d>=0&&doorClosed[d];};
+function canOccupy(x,y,r){
+  for(let ty=Math.floor(y-r);ty<=Math.floor(y+r);ty++)for(let tx=Math.floor(x-r);tx<=Math.floor(x+r);tx++)if(solid(tx,ty))return false;
+  return true;
+}
+function moveEnt(e,dx,dy){if(dx&&canOccupy(e.x+dx,e.y,CFG.R))e.x+=dx;if(dy&&canOccupy(e.x,e.y+dy,CFG.R))e.y+=dy;}
+function castRay(ox,oy,ang,max){
+  const dx=Math.cos(ang)||1e-9,dy=Math.sin(ang)||1e-9;let tx=Math.floor(ox),ty=Math.floor(oy);
+  const stx=dx>0?1:-1,sty=dy>0?1:-1,tdx=Math.abs(1/dx),tdy=Math.abs(1/dy);
+  let sx=(dx>0?tx+1-ox:ox-tx)*tdx,sy=(dy>0?ty+1-oy:oy-ty)*tdy,d=0;
+  for(let k=0;k<80;k++){
+    if(sx<sy){d=sx;sx+=tdx;tx+=stx;}else{d=sy;sy+=tdy;ty+=sty;}
+    if(d>=max)return max;
+    if(solidSight(tx,ty))return d;
+  }
+  return max;
+}
+const angDiff=(a,b)=>Math.abs(((a-b)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);
+const rangeAt=(ang,a)=>angDiff(ang,a)<=0.55?CFG.torch:CFG.amb;
+function visPoly(x,y,a,n=200){
+  const pts=[];
+  for(let i=0;i<n;i++){const ang=a-Math.PI+i/n*Math.PI*2,r=rangeAt(ang,a),hit=castRay(x,y,ang,r);pts.push([ang,hit<r?Math.min(r,hit+0.3):r]);}
+  return pts;
+}
+// how high your feet are, in absolute terms (0 = ground floor, FH = upstairs)
+const inWell=(x,y)=>x>=12&&x<17&&y>=5&&y<10;
+const ezAt=(x,y)=>{if(isUp(x))return FH;if(!inWell(x,y))return 0;const r=Math.max(0,Math.min(1,(10-y)/4));return Math.min(FH,r*FH+Math.min(1,(10-y)*3)*FH/24);};
+const toGround=x=>isUp(x)?x-OX:x;
+// the staircase is one continuous climb. Near the top, where the stairs meet the landing,
+// your position simply switches from the ground-floor grid to the upstairs grid (same spot, same height)
+function stairJump(P){
+  if(!isUp(P.x)&&P.x>=12&&P.x<17&&P.y>=5&&P.y<6){P.x+=OX;return 'up';} // only from the top of the stairs, never from the hall behind them
+  if(isUp(P.x)&&P.x>=OX+12&&P.x<OX+17&&P.y>=6&&P.y<10){P.x-=OX;return 'down';}
+  return null;
+}
+// distance between two positions that knows the stair top is one place stored twice (ground grid / upstairs grid)
+const nearWell=p=>{const x=toGround(p.x);return x>=11.4&&x<17.6&&p.y>=4.8&&p.y<7.4;};
+const flatDist=(a,b)=>isUp(a.x)===isUp(b.x)?Math.hypot(a.x-b.x,a.y-b.y):(nearWell(a)&&nearWell(b)?Math.hypot(toGround(a.x)-toGround(b.x),a.y-b.y):1e9);
+const inArrival=(x,y)=>(x>=OX+11.6&&x<OX+17.4&&y>=5.2&&y<6.05)||(x>=11.6&&x<17.4&&y>=5.95&&y<6.8);
+// 3D distance (people on the stairs and on the landing can be right next to each other)
+const dist3=(a,b)=>Math.hypot(toGround(a.x)-toGround(b.x),a.y-b.y,(ezAt(a.x,a.y)-ezAt(b.x,b.y))*1.6);
+// path-finding that knows about the staircase
+function bfsPath(a,b){
+  const W=M.W,N=W*M.H,prev=new Int32Array(N).fill(-1),q=[a];prev[a]=a;
+  const link=i=>{const x=i%W,y=Math.floor(i/W);if(y===5&&x>=12&&x<17)return i+OX;if(y===5&&x>=OX+12&&x<OX+17)return i-OX;return -1;};
+  for(let k=0;k<q.length;k++){const c=q[k];if(c===b)break;
+    for(const n of [c+1,c-1,c+W,c-W,link(c)])if(n>=0&&n<N&&!M.g[n]&&!M.hole[n]&&prev[n]<0){prev[n]=c;q.push(n);}}
+  if(prev[b]<0)return null;const out=[];for(let c=b;;c=prev[c]){out.push([c%W+.5,Math.floor(c/W)+.5]);if(c===a)break;}return out.reverse();
+}
+const tileOf=(x,y)=>Math.floor(y)*M.W+Math.floor(x);
+function walkDist(a,b){const p=bfsPath(tileOf(a.x,a.y),tileOf(b.x,b.y));return p?p.length-1:-1;}
+function roomAt(x,y){const i=tileOf(x,y);let r=M.room[i];if(r<0)for(const n of [i+1,i-1,i+M.W,i-M.W])if(M.room[n]>=0){r=M.room[n];break;}return r;}
+// light map: chandeliers, lamps, candelabras, fireplaces and moonlit windows
+function buildLight(m){
+  const W=m.W,lm=new Float32Array(W*m.H),src=[];
+  m.props.forEach(p=>{if(p.k==='lamp'||p.k==='candelabra')src.push([p.x,p.y,3.4,.8]);});
+  m.chand.forEach(([x,y])=>src.push([x,y,6,.85]));
+  (m.candles||[]).forEach(c=>{if(c.lit)src.push([c.x,c.y,3.2,.8]);});
+  for(let i=0;i<W*m.H;i++){if(!m.sp[i])continue;const x=i%W,y=Math.floor(i/W);
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*W+x+dx;if(j>=0&&j<W*m.H&&!m.g[j]){
+      if(m.sp[i]===1)src.push([x+.5+dx*.9,y+.5+dy*.9,4.5,.95]);else if(m.sp[i]===2)src.push([x+.5+dx*.7,y+.5+dy*.7,2.2,.32]);}}}
+  for(let y=0;y<m.H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(m.g[i]&&!m.lowH[i])continue;let v=0;
+    for(const [sx,sy,r,I] of src){if(isUp(sx)!==isUp(x+.5))continue;const d=Math.hypot(x+.5-sx,y+.5-sy);if(d>=r)continue;const l=I*Math.pow(1-d/r,0.7);if(l<=v)continue;
+      if(d<0.6||castRay(sx,sy,Math.atan2(y+.5-sy,x+.5-sx),d)>=d-0.3)v=l;}
+    lm[i]=v;}
+  m.lm=lm;
+}
