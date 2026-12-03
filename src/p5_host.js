@@ -126,7 +126,12 @@ function hostAction(id,a){
     e.checkCd=t+0.6;const h=g.ents[g.hiderId];
     if(a.k==='h'){const d=dist3(h,e),same=isUp(h.x)===isUp(e.x),onStairs=inWell(toGround(h.x),h.y)||inWell(toGround(e.x),e.y);
       e.ck=0; // checking drops the cloak
-      if(d<=CFG.reach+0.8&&(same?castRay(e.x,e.y,Math.atan2(h.y-e.y,h.x-e.x),Math.hypot(h.x-e.x,h.y-e.y))>=Math.hypot(h.x-e.x,h.y-e.y)-0.3:onStairs))catchHider(id);return;}
+      const hit=p=>{const d=dist3(p,e),same=isUp(p.x)===isUp(e.x),onStairs=inWell(toGround(p.x),p.y)||inWell(toGround(e.x),e.y);
+        return d<=CFG.reach+0.8&&(same?castRay(e.x,e.y,Math.atan2(p.y-e.y,p.x-e.x),Math.hypot(p.x-e.x,p.y-e.y))>=Math.hypot(p.x-e.x,p.y-e.y)-0.3:onStairs);};
+      // what the seeker saw: the hider as they were about half a ping plus the smoothing delay ago
+      const pl=H.players.find(x=>x.id===id),back=Math.min(0.45,((pl&&pl.rt)||0)/2000+0.1);
+      let seen=null;if(g.hHist)for(const s of g.hHist){if(s.t<=t-back)seen=s;else break;}
+      if(hit(h)||(seen&&hit({x:seen.x,y:seen.y,z:h.z})))catchHider(id);return;}
     const pr=M.props[a.i|0];if(!pr||isUp(pr.x)!==isUp(e.x)||Math.hypot(pr.x-e.x,pr.y-e.y)>CFG.reach+0.8)return;
     // a wrong guess: no checking for a moment, longer each time you keep missing; a calm spell resets it
     e.ck=0;if(t-e.lastMiss>20)e.misses=0;e.misses++;e.lastMiss=t;const wait=[2,4,6][Math.min(2,e.misses-1)];e.checkCd=t+wait;
@@ -184,8 +189,9 @@ function hostTick(){
       e.m=0;
       if(role==='seeker'&&g.phase==='hide')continue;
       if(role==='seeker'&&t<(e.stun||0)){e.lu=t;continue;}
+      if(typeof inp.q==='number')e.ack=inp.q;
       if(typeof inp.x==='number'&&typeof inp.y==='number'){
-        const d=flatDist(inp,e),maxD=(role==='seeker'?CFG.sSpeed:CFG.hSpeed)*CFG.sprintMul*1.4*(t-(e.lu||t))+0.35;
+        const d=flatDist(inp,e),maxD=(role==='seeker'?CFG.sSpeed:CFG.hSpeed)*CFG.sprintMul*1.4*Math.min(1.5,t-(e.lu||t))+0.9;
         if(d<0.001)e.lu=t;
         else if(d<=maxD&&canOccupy(inp.x,inp.y,CFG.R*0.9)){e.x=inp.x;e.y=inp.y;e.lu=t;}
       }
@@ -196,6 +202,7 @@ function hostTick(){
     g.noise=g.noise.filter(n=>t-n.t<1.6);
     botTick(g,t);
     const h=g.ents[g.hiderId];
+    (g.hHist=g.hHist||[]).push({t,x:h.x,y:h.y});while(g.hHist.length&&t-g.hHist[0].t>1.2)g.hHist.shift();
     if(t-g.lastTrail>0.4){g.lastTrail=t;g.trail.h.push([r1(h.x),r1(h.y)]);if(g.phase==='seek')for(const id of g.seekers)g.trail.s[id].push([r1(g.ents[id].x),r1(g.ents[id].y)]);}
     if(g.phase==='seek'&&t>=g.nextTaunt){g.nextTaunt=t+CFG.tauntEvery;hostBroadcast({t:'taunt',x:r1(h.x),y:r1(h.y),room:roomAt(h.x,h.y),k:Math.random()*4|0});}
     if(g.phase==='seek'&&!h.p)for(const id of g.seekers)if(t>=(g.ents[id].stun||0)&&dist3(h,g.ents[id])<CFG.tag){catchHider(id);if(H.game!==g||g.phase!=='seek')return;break;}
@@ -212,7 +219,8 @@ function hostTick(){
   if(!H.game||H.game!==g)return;
   const e={},cd=v=>r2(Math.max(0,Math.min(999,v-t)));
   for(const id in g.ents){const x=g.ents[id];e[id]=[r2(x.x),r2(x.y),r2(x.a),x.m,cd(x.su),cd(x.sc),x.p||''];if(g.roles[id]==='seeker')e[id].push(cd(x.checkCd),0,0,cd(x.ck||0),cd(x.ckCd),cd(x.stun||0));}
-  g.tc=(g.tc||0)+1;sendSnap({t:'s',ph:g.phase,tl:cd(g.phaseEnd),e,n:g.noise.map(n=>[r2(n.x),r2(n.y),r2(t-n.t)]),
+  const ak={};for(const id in g.ents)if(typeof g.ents[id].ack==='number')ak[id]=g.ents[id].ack;
+  g.tc=(g.tc||0)+1;sendSnap({t:'s',ht:Math.round(t*1000),ak,ph:g.phase,tl:cd(g.phaseEnd),e,n:[],
     hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,lk:cd(g.ents[g.hiderId].lock||0)});
 }
 function ticker(fn,hz){

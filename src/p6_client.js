@@ -45,8 +45,19 @@ function handleMsg(m){
     if(!V)return;
     // the fast lane can deliver out of order: an older snapshot than one we've already used is thrown away
     if(typeof m.q==='number'){if(V.lastQ!=null&&m.q<=V.lastQ&&V.lastQ-m.q<600)return;V.lastQ=m.q;}
-    {const T=now();if(V.lastSnapT){const gap=T-V.lastSnapT;V.snapGap=V.snapGap?V.snapGap*0.9+gap*0.1:gap;V.snapJit=(V.snapJit||0)*0.9+Math.abs(gap-V.snapGap)*0.1;}V.lastSnapT=T;
-      V.hist=V.hist||{};for(const id in m.e){const q=m.e[id],h=V.hist[id]||(V.hist[id]=[]);h.push({t:T,x:q[0],y:q[1]});if(h.length>24)h.shift();}}
+    {const T=now();
+      // place each update on the host's own clock, so a burst of late updates doesn't squash together
+      let st=T;if(typeof m.ht==='number'){const lat=T-m.ht/1000;const L=V.lats||(V.lats=[]);L.push(lat);if(L.length>80)L.shift();
+        const base=Math.min(...L),srt=L.map(x=>x-base).sort((a,b)=>a-b);V.snapJit=srt[Math.floor(srt.length*0.95)]||0;st=m.ht/1000+base;}
+      else if(V.lastSnapT){V.snapJit=(V.snapJit||0)*0.9+Math.abs(T-V.lastSnapT-0.05)*0.1;}
+      V.lastSnapT=T;
+      V.hist=V.hist||{};for(const id in m.e){const q=m.e[id],h=V.hist[id]||(V.hist[id]=[]);if(h.length&&st<=h[h.length-1].t)continue;h.push({t:st,x:q[0],y:q[1]});if(h.length>30)h.shift();}
+      // my own position: compare the host's answer with where I was when I sent that same input
+      // (answers to inputs sent before my last correction are ignored: they still carry the old positions)
+      if(!NET.host&&PRED&&m.ak&&typeof m.ak[NET.me]==='number'&&m.ak[NET.me]>NET.corrQ&&m.e[NET.me]){const s=NET.sent[m.ak[NET.me]],me=m.e[NET.me];
+        if(s){const dx=me[0]-s.x,dy=me[1]-s.y,err=Math.hypot(dx,dy);
+          if(err>3||isUp(me[0])!==isUp(s.x)){PRED={x:me[0],y:me[1]};NET.corrQ=NET.inSeq;}
+          else if(err>0.25){const nx=PRED.x+dx,ny=PRED.y+dy;if(canOccupy(nx,ny,CFG.R*0.9)){PRED.x=nx;PRED.y=ny;}else PRED={x:me[0],y:me[1]};NET.corrQ=NET.inSeq;}}}}
     try{sfxDiff(m);}catch(e){}
     const mine=m.e[NET.me];
     V.chk=mine&&mine.length>7?mine[7]:0;
@@ -432,6 +443,7 @@ function doSprint(){
   const rl=myRole(),me=V&&V.ents[NET.me];if(!me||(V.ph!=='hide'&&V.ph!=='seek'))return;
   if(rl==='seeker'&&V.ph==='hide')return;
   if(me.sc>0&&me.su<=0){toast(`Sprint recharging: ${Math.ceil(me.sc)}s`);return;}
+  if(me.su<=0&&me.sc<=0)NET.runUntil=now()+CFG.sprint[rl];
   act({a:'sprint'});
 }
 function doHound(){if(V.ph!=='seek')toast('The hound waits until the hunt starts.');else if(V.hc>0)toast(`Hound resting: ${Math.ceil(V.hc)}s`);else act({a:'hound'});}
@@ -505,7 +517,7 @@ function sendInput(){
   if(PRED){inp.x=Math.round(PRED.x*1000)/1000;inp.y=Math.round(PRED.y*1000)/1000;if(now()<TPU)inp.tp=1;}
   if(NET.host){H.inputs[NET.me]=inp;return;}
   const s=JSON.stringify(inp),t=performance.now();
-  if(NET.hostConn&&((s!==lastSent&&t-lastSentT>33)||t-lastSentT>250)){NET.hostConn.sendFast(Object.assign({t:'in',q:++NET.inSeq},inp));lastSent=s;lastSentT=t;}
+  if(NET.hostConn&&((s!==lastSent&&t-lastSentT>33)||t-lastSentT>250)){const q=++NET.inSeq;NET.sent[q]={x:inp.x,y:inp.y};delete NET.sent[q-300];NET.hostConn.sendFast(Object.assign({t:'in',q},inp));lastSent=s;lastSentT=t;}
 }
 
 /* ---------- first-person view: overlays and minimap ---------- */
@@ -713,7 +725,7 @@ function candleMarks(fl,T){
    a far, jittery one a bit more, so nobody stutters. */
 function smoothPos(id,T){
   const h=V.hist&&V.hist[id];if(!h||!h.length)return null;
-  const D=Math.max(0.06,Math.min(0.3,(V.snapGap||0.05)*1.6+(V.snapJit||0)*2.5)),tt=T-D;
+  const D=Math.max(0.06,Math.min(0.45,0.055+(V.snapJit||0))),tt=T-D;
   if(tt<=h[0].t)return {x:h[0].x,y:h[0].y};
   for(let i=h.length-1;i>0;i--){const a=h[i-1],b=h[i];
     if(a.t<=tt&&tt<=b.t){if(Math.abs(b.x-a.x)>2.5||Math.abs(b.y-a.y)>2.5)return {x:b.x,y:b.y}; // stairs and teleports: no gliding through walls
@@ -725,7 +737,7 @@ function smoothPos(id,T){
   return {x:nx,y:ny};
 }
 /* ---------- ping ---------- */
-NET.inSeq=0;NET.rtt=0;NET.path='';
+NET.inSeq=0;NET.rtt=0;NET.path='';NET.sent={};NET.runUntil=0;NET.corrQ=0;
 const pingCls=ms=>ms<120?'good':ms<220?'ok':'bad';
 setInterval(()=>{
   const c=NET.hostConn;if(!c||NET.host)return;

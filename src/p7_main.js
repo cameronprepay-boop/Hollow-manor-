@@ -273,10 +273,10 @@ function frame(){
     if(!PRED||frozen)PRED={x:myE.x,y:myE.y};
     else{
       const fwd=K.u-K.d-JOY.y,str=K.r-K.l+JOY.x,vx=fwd*Math.cos(myAng)-str*Math.sin(myAng),vy=fwd*Math.sin(myAng)+str*Math.cos(myAng),L=Math.hypot(vx,vy),amt=Math.min(1,L);
-      if(L>0.12){const run=myE.su>0;let sp=role==='seeker'?CFG.sSpeed:CFG.hSpeed;if(run)sp*=CFG.sprintMul;
+      if(L>0.12){const run=myE.su>0||now()<NET.runUntil;let sp=role==='seeker'?CFG.sSpeed:CFG.hSpeed;if(run)sp*=CFG.sprintMul;
         const ox=PRED.x,oy=PRED.y;moveEnt(PRED,vx/L*sp*dt*amt,vy/L*sp*dt*amt);moving=Math.hypot(PRED.x-ox,PRED.y-oy)>0.0005;if(moving)bobT+=dt*sp*2.6;
         if(stairJump(PRED))TPU=now()+0.5;}
-      const err=flatDist(myE,PRED);if(err>2.5||(err>1&&!moving))PRED={x:myE.x,y:myE.y};
+      const err=flatDist(myE,PRED);if(NET.host?(err>2.5||(err>1&&!moving)):err>4.5)PRED={x:myE.x,y:myE.y};
     }
     const fx=Math.floor(PRED.x),fy=Math.floor(PRED.y);
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=fx+dx,ty=fy+dy;if(tx>=0&&ty>=0&&tx<M.W&&ty<M.H)SEEN[ty*M.W+tx]=1;}
