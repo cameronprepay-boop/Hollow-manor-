@@ -202,16 +202,16 @@ kbd{display:inline-block;min-width:16px;text-align:center;padding:1px 6px;border
 #btnMic.live{box-shadow:0 0 0 2px #7dffb0}
 #hTalk{position:absolute;left:max(16px,env(safe-area-inset-left));top:104px;font:600 13px Inter,sans-serif;color:#7dffb0;background:#000a;padding:4px 10px;border-radius:8px;pointer-events:none}
 body.touch #hTalk{top:92px;left:calc(max(12px,env(safe-area-inset-left)) + 168px)}
-#hLegend{position:absolute;right:14px;bottom:14px;width:270px;background:#000c;border:1px solid #ffffff22;border-radius:12px;padding:8px 10px;font:13px Inter,sans-serif;color:#e8e2d6;pointer-events:none}
-#hLegend .lgh{font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
-#hLegend .lg{display:flex;align-items:center;gap:8px;padding:3px 0}
-#hLegend .lg kbd{flex:0 0 auto;min-width:44px}
-#hLegend .lg span{flex:1;line-height:1.15}#hLegend .lg b{display:block;font-size:13px}#hLegend .lg i{display:block;font-style:normal;font-size:11px;color:var(--dim)}
-#hLegend .lg em{font-style:normal;font-weight:700;font-size:12px;color:#7dffb0}
-#hLegend .lg.off{opacity:.5}#hLegend .lg.off em{color:#c9c2b4}#hLegend .lg.on em{color:#c9e08a}
-#hLegend .lgf{margin-top:4px;font-size:11px;color:var(--dim);text-align:right}
-body.touch #hLegend{right:auto;left:max(12px,env(safe-area-inset-left));top:110px;bottom:auto;width:250px;font-size:12px}
-body.touch #hLegend .lg kbd{min-width:58px;font-size:11px}
+#hLegend{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;bottom:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:calc(100vw - 420px);pointer-events:none}
+#hLegend .ck{display:flex;align-items:center;gap:6px;background:#000c;border:1px solid #ffffff26;border-radius:10px;padding:5px 8px 5px 5px;font:13px Inter,sans-serif;color:#f2ece0}
+#hLegend .ck kbd{font-size:12px;min-width:22px}
+#hLegend .ck span{line-height:1.1}#hLegend .ck b{display:block;font-size:13px;white-space:nowrap}#hLegend .ck em{display:block;font-style:normal;font-size:11px;font-weight:700;color:#7dffb0;white-space:nowrap}
+#hLegend .ck.off{opacity:.5}#hLegend .ck.off em{color:#c9c2b4}#hLegend .ck.on{border-color:#c9e08a}#hLegend .ck.on em{color:#c9e08a}
+#hGoal small{display:block;font-size:12px;font-weight:500;margin-top:2px;color:#d8d0c0}
+#toast{bottom:66px;max-width:min(620px,calc(100vw - 440px));text-align:center}#toast.mute{opacity:0!important}#toast.big{font-size:16px;font-weight:600;padding:10px 16px;border-color:#ffffff40}
+body.touch #toast{bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 420px)}
+#tBtns button small{display:block;font-size:9px;font-weight:600;opacity:.75;margin-top:1px;line-height:1}
+@media(max-height:360px){#tBtns button small{display:none}}
 @media(max-height:520px){#hGoal{top:86px;font-size:12px;padding:4px 10px;max-width:calc(100vw - 330px)}body.touch #hLegend{top:124px;left:calc(max(12px,env(safe-area-inset-left)) + 168px);width:236px;padding:6px 8px}body.touch #hLegend .lg{padding:1px 0}body.touch #hLegend .lg i{display:none}}
 </style>
 </head>
@@ -6445,7 +6445,7 @@ function show(name){
   if(name!=='game')$('overlay').classList.add('hidden');
 }
 let toastT=0;
-function toast(s){$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),2400);}
+function toast(s){const el=$('toast');if(el.classList.contains('big')&&now()<(el._keep||0))return;clearTimeout(briefT);el.classList.remove('big');el.style.color='';el.textContent=s;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2400);}
 const myRole=()=>V&&V.roles[NET.me];
 const floorWord=(a,b)=>isUp(a)===isUp(b)?'':isUp(a)?' (above you)':' (below you)';
 function handleMsg(m){
@@ -6780,7 +6780,7 @@ function guideHTML(){
    ${R('Become an object / snuff a candle (hider)','E','Become / Snuff')}${R('Random object (hider)','Q','Random')}
    ${R('Check an object (seeker)','click or E','Check, or tap the object')}${R('Hound (seeker)','F','Hound')}${R('Mimic an object (seeker)','Q','Mimic')}
    ${R('Sprint','Space','Sprint')}</table>
-  <p class="gtip">During a game, the box in the corner always shows what you can do right now, and the line under the timer tells you what to aim for. Press <kbd>H</kbd> (or tap <b>Help</b>) to show or hide it.</p>`;
+  <p class="gtip">During a game, the line under the timer tells you what to aim for, and the bar along the bottom shows every control and whether it's ready. Press <kbd>H</kbd> (or tap <b>Help</b>) to see this guide again.</p>`;
 }
 function showHow(){$('howBody').innerHTML=guideHTML();$('howStep').classList.add('hidden');$('btnHowBack').classList.add('hidden');$('btnHowNext').textContent='Got it';$('howModal').classList.remove('hidden');}
 {const g=$('guideCard');if(g)g.innerHTML=guideHTML();}
@@ -6808,7 +6808,7 @@ $('btnQuit').onclick=armQuit;
 function setMute(m){AU.muted=m;try{localStorage.setItem('shutters-muted',m?'1':'0');}catch(e){}if(AU.master)AU.master.gain.value=m?0:0.9;toast(m?'Sound off (M to turn on)':'Sound on');}
 function openSettings(){if(document.pointerLockElement)document.exitPointerLock();
   $('setGfx').value=SET.gfx||'3d';if(!r3Supported())$('setGfx').disabled=true;$('setSens').value=SET.sens;$('setInv').checked=!!SET.invert;$('setMusic').value=SET.music;$('setSfx').value=SET.sfx;$('setModal').classList.remove('hidden');}
-$('btnSet').onclick=openSettings;$('btnMic').onclick=()=>voiceMute(!VOICE.muted);$('btnVoice').onclick=()=>{if(VOICE.on)voiceMute(!VOICE.muted);else{try{localStorage.setItem('hm-voice','1');}catch(e){}voiceStart();}};$('btnHelp').onclick=()=>toggleLegend();$('btnMenuSet').onclick=openSettings;
+$('btnSet').onclick=openSettings;$('btnMic').onclick=()=>voiceMute(!VOICE.muted);$('btnVoice').onclick=()=>{if(VOICE.on)voiceMute(!VOICE.muted);else{try{localStorage.setItem('hm-voice','1');}catch(e){}voiceStart();}};$('btnHelp').onclick=()=>{if(document.pointerLockElement)document.exitPointerLock();showHow();};$('btnMenuSet').onclick=openSettings;
 $('btnSetClose').onclick=()=>$('setModal').classList.add('hidden');
 // relay settings
 $('turnUrls').value=TURN.urls||'';$('turnUser').value=TURN.user||'';$('turnPass').value=TURN.pass||'';
@@ -6848,7 +6848,7 @@ addEventListener('beforeunload',()=>{if(NET.host)for(const c of NET.conns.values
 let rcT=0;
 // short instructions in a strip near the top: never covers the centre, never holds up the countdown
 let briefT=null;
-function brief(html,secs=6,col){const el=$('roleCard');el.innerHTML=html;el.style.color=col||'';el.classList.remove('hidden');clearTimeout(briefT);briefT=setTimeout(()=>el.classList.add('hidden'),secs*1000);}
+function brief(html,secs=6,col){const el=$('toast');secs=Math.min(secs,5);el._keep=now()+secs*0.6;clearTimeout(toastT);clearTimeout(briefT);el.innerHTML=html;el.style.color=col||'';el.classList.add('on','big');briefT=setTimeout(()=>el.classList.remove('on','big'),secs*1000);}
 // abilities are introduced one at a time, when they become useful (remembered on this device)
 const INTRO=new Set((()=>{try{return JSON.parse(localStorage.getItem('hm-intro')||'["T"]');}catch(e){return ['T'];}})());
 const HINTS={G:()=>`${TOUCH?'Tap Salt':'Press G'} to pour salt across this doorway. You'll know if the hider crosses it.`,
@@ -6856,10 +6856,11 @@ const HINTS={G:()=>`${TOUCH?'Tap Salt':'Press G'} to pour salt across this doorw
   Q:()=>CFG.seekPower==='mimic'?`${TOUCH?'Tap Mimic':'Press Q'} to become the object you're looking at and lie in wait. Keep still: moving breaks it. The hider can't tell you from the real thing; only your partner sees you rotten.`:`${TOUCH?'Tap Cloak':'Press Q'} to turn invisible for ${CFG.cloakDur} seconds. The hider will hear your footsteps, though.`,
   R:()=>`${TOUCH?'Tap Scream':'Press R'} to scream. A hider close by will hear it and panic.`,
   B:()=>`Torch battery low. ${TOUCH?'Tap Torch':'Press T'} to switch it off when you don't need it.`};
-function hint(k){if(myRole()!=='seeker'||INTRO.has(k)||V.ph!=='seek')return;INTRO.add(k);try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}brief(HINTS[k](),7,'#ffd9a8');}
+function hint(k){return; // abilities are always shown in the control bar now, so no pop-up introductions
+  if(myRole()!=='seeker'||INTRO.has(k)||V.ph!=='seek')return;INTRO.add(k);try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}brief(HINTS[k](),7,'#ffd9a8');}
 function showRoleCard(){
   const r=myRole();if(!ROLE[r])return;
-  if(r==='hider')brief(V.hold?'You\'re the <b style="color:#5ee6a8">hider</b>.':`You're the <b style="color:#5ee6a8">hider</b>. Turn into furniture: look at an object and ${TOUCH?'tap Become':'press E'}.`,6);
+  if(r==='hider'){if(!V.hold)brief(`You're the <b style="color:#5ee6a8">hider</b>. Turn into furniture: look at an object and ${TOUCH?'tap Become':'press E'}.`,6)}
   else if(isPhantomMode())brief(`You're the <b style="color:#ff6a6a">Phantom</b>. Eyes shut: plan your route. Glowing rings are candles.`,7);
   else brief(`You're a <b style="color:#ff6a6a">seeker</b>. Eyes shut: plan your route. Glowing rings are candles.`,7);
   return;
@@ -6991,7 +6992,7 @@ function onKey(e){
   const r=myRole();
   if(e.code==='KeyE'){if(r==='hider')doBecome();else if(r==='seeker')doCheck();}
   if(e.code==='KeyF'&&r==='seeker')doHound();
-  if(e.code==='KeyH'){toggleLegend();return;}
+  if(e.code==='KeyH'){showHow();return;}
   if(e.code==='KeyQ'){if(r==='seeker')(CFG.seekPower==='mimic'?doMimic:doCloak)();else if(r==='hider')doCurio();}
   if(e.code==='KeyC')clipSave();
   if(e.code==='Space'){e.preventDefault();if(isPhantomMode()&&r==='seeker')K.ri=1;else doSprint();}
@@ -7051,7 +7052,7 @@ function draw3D(role,myE){
     ctx.font="500 13px Inter,sans-serif";ctx.fillStyle='rgba(200,180,190,.6)';ctx.fillText(roomLabel(roomAt(PRED.x,PRED.y))||'',CW/2,CH/2+14);}
   aimAssist(role);
   // first solo round as hider: point at a nearby object until they've tried a disguise
-  {const on=role==='hider'&&V.ph==='hide'&&V.hold&&myE&&!myE.p;$('tutBox').classList.toggle('hidden',!on);
+  {const on=role==='hider'&&V.ph==='hide'&&V.hold&&myE&&!myE.p;$('tutBox').classList.toggle('hidden',!on);$('toast').classList.toggle('mute',on);
     if(on){if(!V.tutT||T-V.tutT>0.5){V.tutT=T;let best=null,bd=1e9;M.props.forEach((p,i)=>{if(isUp(p.x)!==isUp(PRED.x))return;const d=Math.hypot(p.x-PRED.x,p.y-PRED.y);
         if(d<8&&d<bd&&castRay(PRED.x,PRED.y,Math.atan2(p.y-PRED.y,p.x-PRED.x),d)>=d-0.3){bd=d;best=i;}});V.tutProp=best;}
       const p=M.props[V.tutProp];
@@ -7422,18 +7423,18 @@ function touchEnd(e){for(const t of e.changedTouches){
     if(performance.now()-lookT0<280&&lookMoved<14)tapTarget(t.clientX,t.clientY);}}}
 addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchEnd);
 const TB={
-  sprint:{l:'Sprint',f:doSprint},become:{l:'Become / Snuff',big:1,f:doBecome,up:()=>stopLight()},
-  check:{l:'Check',big:1,f:doCheck,c:'seek'},torch:{l:'Torch',f:doTorch,c:'seek'},hound:{l:'Hound',f:doHound,c:'seek'},cloak:{l:'Cloak',f:doCloak,c:'seek'},mimic:{l:'Mimic',f:doMimic,c:'seek'},curio:{l:'Random',f:doCurio},rise:{l:'Rise',f:()=>{K.ri=1;},up:()=>{K.ri=0;}},sink:{l:'Sink',f:()=>{K.si=1;},up:()=>{K.si=0;}},salt:{l:'Salt',f:doSalt,c:'seek'},scream:{l:'Scream',f:doScream,c:'seek'}
+  sprint:{l:'Sprint',s:'short burst',f:doSprint},become:{l:'Become',s:'turn into it',big:1,f:doBecome,up:()=>stopLight()},
+  check:{l:'Check',s:'or tap it',big:1,f:doCheck,c:'seek'},torch:{l:'Torch',f:doTorch,c:'seek'},hound:{l:'Hound',s:'finds room',f:doHound,c:'seek'},cloak:{l:'Cloak',f:doCloak,c:'seek'},mimic:{l:'Mimic',s:'ambush',f:doMimic,c:'seek'},curio:{l:'Random',s:'any object',f:doCurio},rise:{l:'Rise',f:()=>{K.ri=1;},up:()=>{K.ri=0;}},sink:{l:'Sink',f:()=>{K.si=1;},up:()=>{K.si=0;}},salt:{l:'Salt',f:doSalt,c:'seek'},scream:{l:'Scream',f:doScream,c:'seek'}
 };
 function touchFrame(){
   const rl=myRole(),res=V.ph==='result';
   const IK={hound:'F',cloak:'Q',mimic:'Q'};
   const eyes=rl==='seeker'&&V.ph==='hide';
-  const list=res||eyes?[]:rl==='hider'?['curio','sprint','become']:rl==='seeker'?(isPhantomMode()?['rise','sink','check']:['hound',CFG.seekPower==='mimic'?'mimic':'cloak','sprint','check'].filter(k=>IK[k]?INTRO.has(IK[k]):true)):[];
+  const list=res||eyes?[]:rl==='hider'?['curio','sprint','become']:rl==='seeker'?(isPhantomMode()?['rise','sink','check']:['hound',CFG.seekPower==='mimic'?'mimic':'cloak','sprint','check']):[];
   const key=list.join(',')+(eyes?'|eyes':'');
   if(key!==btnKey){btnKey=key;
     $('tBtns').classList.toggle('many',list.length>4);
-    $('tBtns').innerHTML=list.map(k=>`<button data-k="${k}" class="${TB[k].big?'big ':''}${TB[k].c||''}">${TB[k].l}</button>`).join('');
+    $('tBtns').innerHTML=list.map(k=>`<button data-k="${k}" class="${TB[k].big?'big ':''}${TB[k].c||''}">${TB[k].l}${TB[k].s?`<small>${TB[k].s}</small>`:''}</button>`).join('');
     for(const b of $('tBtns').children){b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();b.classList.add('press');buzz(8);TB[b.dataset.k].f();},{passive:false});
       const up=e=>{e.preventDefault();b.classList.remove('press');if(TB[b.dataset.k].up)TB[b.dataset.k].up();};b.addEventListener('touchend',up,{passive:false});b.addEventListener('touchcancel',up,{passive:false});}
     const maze=(rl==='hider'||rl==='seeker')&&!eyes;$('joyZone').style.display=$('lookZone').style.display=maze&&!res?'block':'none';$('joyHint').style.display=maze&&!res&&joyId===null?'block':'none';
@@ -7442,7 +7443,7 @@ function touchFrame(){
   const me=V.ents[NET.me];
   for(const b of $('tBtns').children){const k=b.dataset.k;
     if(k==='scream'&&me)b.classList.toggle('cd',me.scr>0);
-    if(k==='become'){const t=AIM&&AIM.kind==='c'?'Hold to snuff':'Become';if(b.textContent!==t)b.textContent=t;}
+    if(k==='become'){const t=AIM&&AIM.kind==='c'?'Hold to snuff':'Become';if(b.firstChild&&b.firstChild.textContent!==t)b.firstChild.textContent=t;}
     if(k==='salt')b.classList.toggle('cd',V.yc>0||V.sl.length>=CFG.saltMax);
     if(k==='sprint'&&me)b.classList.toggle('cd',me.sc>0&&me.su<=0);
     if(k==='hound')b.classList.toggle('cd',V.hc>0);
@@ -7703,8 +7704,8 @@ function frame(){
   // players connected to someone else's game see their ping to the host
   const pg=!NET.host&&!NET.local&&NET.rtt>0?`<span class="ping ${pingCls(NET.rtt)}">${NET.rtt} ms${NET.path==='relay'?' · relay':''}</span>`:'';
   setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Snuffed ${litCount()}/${CFG.candlesNeed}${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${candleList()}</div>`:''}${pg}`);
-  setHud('hGoal',result?'':goalText(role,myE));setHud('hLegend',result?'':legendHTML(role,myE));
-  $('hLegend').classList.toggle('hidden',!legendShown());
+  setHud('hGoal',result?'':goalText(role,myE)+goalSub(role,myE));setHud('hLegend',result||TOUCH?'':legendHTML(role,myE));
+  $('hLegend').classList.toggle('hidden',!!result||TOUCH);
   if(0)setHud('hKeys',result?'':esc(role==='seeker'&&isPhantomMode()?'WASD move · Mouse look · Space rise (hold at the ceiling to pass up through it) · Shift sink · Click or E: check from the floor, or drop down · Esc frees mouse':role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
   let banner='',status='';
   if(V.ph==='hide'){
@@ -7729,7 +7730,7 @@ function frame(){
     else if(myE.stun>0)pre('<b style="color:#fff">Knocked back!</b>');
     else if(V.lk>0)pre(`<b style="color:#ff6a6a">After them! Tag the hider (${Math.ceil(V.lk)}s)</b>`);
   }
-  setHud('banner',banner);setHud('hStatus',status);
+  setHud('banner',isPhantomMode()?banner:'');setHud('hStatus',isPhantomMode()?status:'');
 }
 requestAnimationFrame(frame);
 if(FAST)window.__dbg={run:src=>eval(src),H,getM:()=>M,hostAction,NET,get V(){return V;},setP:(x,y,a,p)=>{PRED={x,y};myAng=a;if(p!=null)pitch=p;const e=H.game&&H.game.ents[NET.me];if(e){e.x=x;e.y=y;}},get P(){return PRED;}};
@@ -7748,35 +7749,39 @@ function goalText(role,me){
     return `Snuff out ${left} more candle${left===1?'':'s'}: hold ${TOUCH?'Become':'E'} on a burning one for 5 s.${V.broke?' One more catch and you lose.':' Two catches and you lose.'}`;
   }
   if(role==='seeker'){
+    if(V.flashW&&now()-V.flashW<CFG.flash)return 'Dazzled! They burst out: get after them.';
     if(V.ph==='hide')return 'Eyes shut while the hider hides. Study the map: the burning candles are marked.';
-    if(V.lk>0)return 'Chase! Tag the hider before they hide again.';
-    if(me.p)return 'Keep still. When the hider comes close, strike.';
+    if(V.lk>0)return `Chase! Tag the hider before they hide again (${Math.ceil(V.lk)}s).`;
+    if(me.p)return `You're mimicking a ${PT[me.p].n} (${Math.ceil(me.mi||0)}s). Keep still; strike when the hider comes close.`;
     if(V.strikeAt&&now()<V.strikeAt.until)return 'Someone is snuffing a candle: check your map!';
     return `Find the hider before they snuff ${left} more candle${left===1?'':'s'}. Check anything that looks out of place.${V.broke?' They\'ve been caught once: one more tag wins.':''}`;
   }
   return '';
 }
 function legendHTML(role,me){
-  if(!V||!me||(role!=='hider'&&role!=='seeker'))return '';
-  const hunt=V.ph==='seek',T=TOUCH,row=(key,act,what,st,cls)=>`<div class="lg${cls?' '+cls:''}"><kbd>${key}</kbd><span><b>${act}</b>${what?`<i>${what}</i>`:''}</span>${st?`<em>${st}</em>`:''}</div>`;
+  if(!V||!me||(role!=='hider'&&role!=='seeker')||isPhantomMode())return '';
+  const hunt=V.ph==='seek',chip=(key,act,st,cls)=>`<div class="ck${cls?' '+cls:''}"><kbd>${key}</kbd><span><b>${act}</b>${st?`<em>${st}</em>`:''}</span></div>`;
   const cd=v=>v>0?`${Math.ceil(v)}s`:'ready',spr=me.su>0?'on':me.sc>0?`${Math.ceil(me.sc)}s`:'ready';
-  let h=`<div class="lgh">${role==='hider'?'You are the Hider':'You are a Seeker'}</div>`;
-  if(!T)h+=row('WASD','Move','','')+row('Mouse','Look','','');
+  let h=`<div class="ck"><kbd>W A S D</kbd><span><b>Move</b></span><kbd>Mouse</kbd><span><b>Look</b></span></div>`;
   if(role==='hider'){
-    h+=row(T?'Become':'E','Become an object','look at it first','','');
-    h+=row(T?'hold Become':'hold E','Snuff a candle',T?'':'stand at it for 5 s',hunt?`${litCount()}/${CFG.candlesNeed}`:'after hiding',hunt?'':'off');
-    h+=row(T?'Random':'Q','Random object',T?'':'anything, even odd things','');
-    h+=row(T?'Sprint':'Space',T?'Short burst of speed':'Sprint',T?'':'short burst',spr,me.sc>0&&!me.su?'off':'');
+    h+=chip('E','Become object','');
+    h+=chip('Hold E','Snuff candle',hunt?'':'after hiding',hunt?'':'off');
+    h+=chip('Q','Random','');
+    h+=chip('Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
   }else{
-    if(isPhantomMode())return h;
-    h+=row(T?'Check':'Click / E',T?'Check it, or tap the object':'Check an object',T?'':'wrong guess = lockout',hunt?cd(V.chk):'hunt only',V.chk>0||!hunt?'off':'');
-    const fOn=INTRO.has('F'),qOn=INTRO.has('Q');
-    h+=row(T?'Hound':'F',T?'Finds the hider\'s room':'Hound',T?'':'runs to the hider\'s room',!hunt?'hunt only':fOn?cd(V.hc):'soon',!fOn||V.hc>0||!hunt?'off':'');
-    h+=row(T?(me.p?'Unmask':'Mimic'):'Q',me.p?'Stop mimicking':T?'Become an object, wait':'Mimic an object',T?'':'wait in ambush',me.p?`${Math.ceil(me.mi||0)}s`:!hunt?'hunt only':qOn?cd(me.ckc):'soon',me.p?'on':!qOn||me.ckc>0||!hunt?'off':'');
-    h+=row(T?'Sprint':'Space',T?'Short burst of speed':'Sprint',T?'':'short burst',spr,me.sc>0&&!me.su?'off':'');
+    h+=chip('Click / E','Check object',hunt?cd(V.chk):'after hiding',V.chk>0||!hunt?'off':'');
+    h+=chip('F','Hound',hunt?cd(V.hc):'after hiding',V.hc>0||!hunt?'off':'');
+    h+=chip('Q',me.p?'Stop mimic':'Mimic',me.p?`${Math.ceil(me.mi||0)}s`:hunt?cd(me.ckc):'after hiding',me.p?'on':me.ckc>0||!hunt?'off':'');
+    h+=chip('Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
   }
-  if(VOICE.on&&VOICE.stream)h+=row(T?'Mic':'V',VOICE.muted?'Mic muted':'Mic on',T?'':(role==='seeker'?'partner always hears you':'seekers hear you up close'),VOICE.muted?'off':'on',VOICE.muted?'off':'on');
-  return h+`<div class="lgf">${T?'Tap Help to hide this':'H hides this'}</div>`;
+  if(VOICE.on&&VOICE.stream)h+=chip('V',VOICE.muted?'Mic muted':'Mic on','',VOICE.muted?'off':'on');
+  return h;
+}
+// the small line under the goal: what you are right now
+function goalSub(role,me){
+  if(!V||!me||V.ph!=='seek'&&!(role==='hider'&&V.ph==='hide'))return '';
+  if(role==='hider')return me.p?`<small>You are a <b style="color:#5ee6a8">${PT[me.p].n}</b></small>`:'<small style="color:#ffc857">Not disguised: anyone can see you</small>';
+  return '';
 }
 // shown on computers unless hidden with H; on phones it opens during hiding and shuts itself once the hunt is under way
 let LEG=null;

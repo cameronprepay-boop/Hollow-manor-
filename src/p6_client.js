@@ -8,7 +8,7 @@ function show(name){
   if(name!=='game')$('overlay').classList.add('hidden');
 }
 let toastT=0;
-function toast(s){$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),2400);}
+function toast(s){const el=$('toast');if(el.classList.contains('big')&&now()<(el._keep||0))return;clearTimeout(briefT);el.classList.remove('big');el.style.color='';el.textContent=s;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2400);}
 const myRole=()=>V&&V.roles[NET.me];
 const floorWord=(a,b)=>isUp(a)===isUp(b)?'':isUp(a)?' (above you)':' (below you)';
 function handleMsg(m){
@@ -343,7 +343,7 @@ function guideHTML(){
    ${R('Become an object / snuff a candle (hider)','E','Become / Snuff')}${R('Random object (hider)','Q','Random')}
    ${R('Check an object (seeker)','click or E','Check, or tap the object')}${R('Hound (seeker)','F','Hound')}${R('Mimic an object (seeker)','Q','Mimic')}
    ${R('Sprint','Space','Sprint')}</table>
-  <p class="gtip">During a game, the box in the corner always shows what you can do right now, and the line under the timer tells you what to aim for. Press <kbd>H</kbd> (or tap <b>Help</b>) to show or hide it.</p>`;
+  <p class="gtip">During a game, the line under the timer tells you what to aim for, and the bar along the bottom shows every control and whether it's ready. Press <kbd>H</kbd> (or tap <b>Help</b>) to see this guide again.</p>`;
 }
 function showHow(){$('howBody').innerHTML=guideHTML();$('howStep').classList.add('hidden');$('btnHowBack').classList.add('hidden');$('btnHowNext').textContent='Got it';$('howModal').classList.remove('hidden');}
 {const g=$('guideCard');if(g)g.innerHTML=guideHTML();}
@@ -371,7 +371,7 @@ $('btnQuit').onclick=armQuit;
 function setMute(m){AU.muted=m;try{localStorage.setItem('shutters-muted',m?'1':'0');}catch(e){}if(AU.master)AU.master.gain.value=m?0:0.9;toast(m?'Sound off (M to turn on)':'Sound on');}
 function openSettings(){if(document.pointerLockElement)document.exitPointerLock();
   $('setGfx').value=SET.gfx||'3d';if(!r3Supported())$('setGfx').disabled=true;$('setSens').value=SET.sens;$('setInv').checked=!!SET.invert;$('setMusic').value=SET.music;$('setSfx').value=SET.sfx;$('setModal').classList.remove('hidden');}
-$('btnSet').onclick=openSettings;$('btnMic').onclick=()=>voiceMute(!VOICE.muted);$('btnVoice').onclick=()=>{if(VOICE.on)voiceMute(!VOICE.muted);else{try{localStorage.setItem('hm-voice','1');}catch(e){}voiceStart();}};$('btnHelp').onclick=()=>toggleLegend();$('btnMenuSet').onclick=openSettings;
+$('btnSet').onclick=openSettings;$('btnMic').onclick=()=>voiceMute(!VOICE.muted);$('btnVoice').onclick=()=>{if(VOICE.on)voiceMute(!VOICE.muted);else{try{localStorage.setItem('hm-voice','1');}catch(e){}voiceStart();}};$('btnHelp').onclick=()=>{if(document.pointerLockElement)document.exitPointerLock();showHow();};$('btnMenuSet').onclick=openSettings;
 $('btnSetClose').onclick=()=>$('setModal').classList.add('hidden');
 // relay settings
 $('turnUrls').value=TURN.urls||'';$('turnUser').value=TURN.user||'';$('turnPass').value=TURN.pass||'';
@@ -411,7 +411,7 @@ addEventListener('beforeunload',()=>{if(NET.host)for(const c of NET.conns.values
 let rcT=0;
 // short instructions in a strip near the top: never covers the centre, never holds up the countdown
 let briefT=null;
-function brief(html,secs=6,col){const el=$('roleCard');el.innerHTML=html;el.style.color=col||'';el.classList.remove('hidden');clearTimeout(briefT);briefT=setTimeout(()=>el.classList.add('hidden'),secs*1000);}
+function brief(html,secs=6,col){const el=$('toast');secs=Math.min(secs,5);el._keep=now()+secs*0.6;clearTimeout(toastT);clearTimeout(briefT);el.innerHTML=html;el.style.color=col||'';el.classList.add('on','big');briefT=setTimeout(()=>el.classList.remove('on','big'),secs*1000);}
 // abilities are introduced one at a time, when they become useful (remembered on this device)
 const INTRO=new Set((()=>{try{return JSON.parse(localStorage.getItem('hm-intro')||'["T"]');}catch(e){return ['T'];}})());
 const HINTS={G:()=>`${TOUCH?'Tap Salt':'Press G'} to pour salt across this doorway. You'll know if the hider crosses it.`,
@@ -419,10 +419,11 @@ const HINTS={G:()=>`${TOUCH?'Tap Salt':'Press G'} to pour salt across this doorw
   Q:()=>CFG.seekPower==='mimic'?`${TOUCH?'Tap Mimic':'Press Q'} to become the object you're looking at and lie in wait. Keep still: moving breaks it. The hider can't tell you from the real thing; only your partner sees you rotten.`:`${TOUCH?'Tap Cloak':'Press Q'} to turn invisible for ${CFG.cloakDur} seconds. The hider will hear your footsteps, though.`,
   R:()=>`${TOUCH?'Tap Scream':'Press R'} to scream. A hider close by will hear it and panic.`,
   B:()=>`Torch battery low. ${TOUCH?'Tap Torch':'Press T'} to switch it off when you don't need it.`};
-function hint(k){if(myRole()!=='seeker'||INTRO.has(k)||V.ph!=='seek')return;INTRO.add(k);try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}brief(HINTS[k](),7,'#ffd9a8');}
+function hint(k){return; // abilities are always shown in the control bar now, so no pop-up introductions
+  if(myRole()!=='seeker'||INTRO.has(k)||V.ph!=='seek')return;INTRO.add(k);try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}brief(HINTS[k](),7,'#ffd9a8');}
 function showRoleCard(){
   const r=myRole();if(!ROLE[r])return;
-  if(r==='hider')brief(V.hold?'You\'re the <b style="color:#5ee6a8">hider</b>.':`You're the <b style="color:#5ee6a8">hider</b>. Turn into furniture: look at an object and ${TOUCH?'tap Become':'press E'}.`,6);
+  if(r==='hider'){if(!V.hold)brief(`You're the <b style="color:#5ee6a8">hider</b>. Turn into furniture: look at an object and ${TOUCH?'tap Become':'press E'}.`,6)}
   else if(isPhantomMode())brief(`You're the <b style="color:#ff6a6a">Phantom</b>. Eyes shut: plan your route. Glowing rings are candles.`,7);
   else brief(`You're a <b style="color:#ff6a6a">seeker</b>. Eyes shut: plan your route. Glowing rings are candles.`,7);
   return;
@@ -554,7 +555,7 @@ function onKey(e){
   const r=myRole();
   if(e.code==='KeyE'){if(r==='hider')doBecome();else if(r==='seeker')doCheck();}
   if(e.code==='KeyF'&&r==='seeker')doHound();
-  if(e.code==='KeyH'){toggleLegend();return;}
+  if(e.code==='KeyH'){showHow();return;}
   if(e.code==='KeyQ'){if(r==='seeker')(CFG.seekPower==='mimic'?doMimic:doCloak)();else if(r==='hider')doCurio();}
   if(e.code==='KeyC')clipSave();
   if(e.code==='Space'){e.preventDefault();if(isPhantomMode()&&r==='seeker')K.ri=1;else doSprint();}
@@ -614,7 +615,7 @@ function draw3D(role,myE){
     ctx.font="500 13px Inter,sans-serif";ctx.fillStyle='rgba(200,180,190,.6)';ctx.fillText(roomLabel(roomAt(PRED.x,PRED.y))||'',CW/2,CH/2+14);}
   aimAssist(role);
   // first solo round as hider: point at a nearby object until they've tried a disguise
-  {const on=role==='hider'&&V.ph==='hide'&&V.hold&&myE&&!myE.p;$('tutBox').classList.toggle('hidden',!on);
+  {const on=role==='hider'&&V.ph==='hide'&&V.hold&&myE&&!myE.p;$('tutBox').classList.toggle('hidden',!on);$('toast').classList.toggle('mute',on);
     if(on){if(!V.tutT||T-V.tutT>0.5){V.tutT=T;let best=null,bd=1e9;M.props.forEach((p,i)=>{if(isUp(p.x)!==isUp(PRED.x))return;const d=Math.hypot(p.x-PRED.x,p.y-PRED.y);
         if(d<8&&d<bd&&castRay(PRED.x,PRED.y,Math.atan2(p.y-PRED.y,p.x-PRED.x),d)>=d-0.3){bd=d;best=i;}});V.tutProp=best;}
       const p=M.props[V.tutProp];
