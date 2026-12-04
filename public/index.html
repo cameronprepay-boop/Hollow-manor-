@@ -259,6 +259,18 @@ body.touch #toast{bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc
 #loadScreen.snuff .flame,#loadScreen.snuff .glow{animation:none;opacity:0;transition:opacity .6s}
 .screen #inviteLink,.screen .role,.screen #lobPlayers li,.screen .lobfoot{background:#140f0c;border-color:var(--line)}
 .screen #btnVoice{border-color:#7dffb088;color:#cfeedd}.screen #btnVoice.on{background:#173024;border-color:#7dffb0}
+/* dog-eared page corners: the guide and the controls, folded away until you want them */
+.ear{display:none;position:fixed;bottom:0;width:118px;height:118px;padding:0;border:0;border-radius:0;min-height:0;background:none;cursor:pointer;z-index:7;filter:drop-shadow(-4px -4px 6px #0009);transition:width .18s ease,height .18s ease}
+body.ears .ear{display:block}
+.ear-r{right:0;background:linear-gradient(135deg,#d9c79f 0,#e9dbb9 46%,#a8916a 50%,transparent 50.5%)}
+.ear-l{left:0;background:linear-gradient(225deg,#d9c79f 0,#e9dbb9 46%,#a8916a 50%,transparent 50.5%);filter:drop-shadow(4px -4px 6px #0009)}
+.ear span{position:absolute;top:31%;width:120%;text-align:center;font:italic 16px 'IM Fell English',Georgia,serif;color:#2b1c10;white-space:nowrap;pointer-events:none}
+.ear-r span{left:-30%;transform:rotate(-45deg)}.ear-l span{left:10%;transform:rotate(45deg)}
+.ear:hover,.ear:focus-visible{width:136px;height:136px}
+.ear:focus-visible{outline:none;filter:drop-shadow(0 0 6px #f0a93b)}
+body.ears .screen{padding-bottom:120px}
+@media(max-height:500px){.ear{width:92px;height:92px}.ear span{font-size:13px}.ear:hover{width:104px;height:104px}}
+@media(prefers-reduced-motion:reduce){.ear{transition:none}}
 @media(prefers-reduced-motion:reduce){.candle .flame,.candle .glow,#menu .logo{animation:none}}
 @media (max-height:500px) and (orientation:landscape){.card.door{border-radius:22px;padding-top:16px}#menu .door .candle{display:none}#menu .logo{text-align:left;font-size:clamp(34px,5.6vw,48px)}#menu .tag{text-align:left;margin:10px 0 0;font-size:15px}.candle.big{transform:scale(1.2);margin:10px auto 26px}}
 </style>
@@ -277,8 +289,8 @@ body.touch #toast{bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc
   <details class="practice"><summary>Practice on one device</summary>
   <label class="check"><input type="checkbox" id="local"><span>Practice mode: every player is a browser window on <b>this one device</b>. Friends on other phones or laptops <b>can't join</b> while this is ticked.</span></label></details>
   <p id="menuErr" class="err"></p>
-  <div class="links"><button class="linkbtn" id="btnHow">How to play</button><button class="linkbtn" id="btnMenuSet">Settings</button><button class="linkbtn" id="btnNetCheck">Check my connection</button></div>
-</div><div class="card guide" id="guideCard"></div></div>
+  <div class="links"><button class="linkbtn" id="btnMenuSet">Settings</button><button class="linkbtn" id="btnNetCheck">Check my connection</button></div>
+</div></div>
 
 <div id="lobby" class="screen hidden"><div class="card wide">
   <div id="soloHead" class="hidden"><h2 style="margin:0 0 4px">Solo vs bots</h2><p class="small" style="margin:0 0 10px">Just you and computer players, on this device. Roles rotate each round.</p></div>
@@ -336,6 +348,7 @@ body.touch #toast{bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc
 </div>
 <div id="rotHint" class="hidden"><div class="rotPhone"><i></i></div><b>Turn your phone sideways</b><span>Hollow Manor is played in landscape.</span><small id="rotIOS" class="hidden">Nothing happening? Swipe down from the top-right corner and turn off Rotation Lock.</small><small id="rotAnd" class="hidden">Nothing happening? Turn on Auto-rotate in your quick settings.</small></div>
 <div id="recon" class="hidden"></div>
+<button class="ear ear-l" id="earCtl" aria-label="Controls"><span>Controls</span></button><button class="ear ear-r" id="earHow" aria-label="How to play"><span>How to play</span></button>
 <div id="loadScreen" class="hidden" role="status" aria-live="polite"><div class="ld"><div class="candle big" aria-hidden="true"><i class="glow"></i><i class="flame"></i><b class="wick"></b><span class="wax"></span></div><h2 id="ldTitle">Opening the house…</h2><p id="ldSub"></p><button id="ldCancel" class="ghost">Cancel</button></div></div>
 <div id="roleCard" class="hidden"></div>
 <div id="tutBox" class="hidden"><span id="tutText"></span><button id="tutSkip" class="ghost">Skip</button></div>
@@ -6489,6 +6502,7 @@ function mimicBot(g,t,id,e,b,h){
 let V=null,RP={},screen='menu',joinTimer=null;
 function show(name){
   if(name!=='menu')hideLoad();
+  document.body.classList.toggle('ears',name==='menu'||name==='lobby');
   screen=name;musicFor(name);if(name==='menu')voiceStop();
   $('menu').classList.toggle('hidden',name!=='menu');$('lobby').classList.toggle('hidden',name!=='lobby');
   $('cv').classList.toggle('hidden',name!=='game');if(name!=='game')$('hud').style.opacity='';$('hud').classList.toggle('hidden',name!=='game');
@@ -6808,7 +6822,7 @@ const HOW=[
 {const i=HOW.findIndex(h=>h[1]==='Phantom mode');if(i>=0)HOW.splice(i,1);} // Phantom mode is paused for now
 let howI=0;
 // the full guide: what each side is trying to do, step by step, and every control on both devices
-function guideHTML(){
+function guideRules(){
   const R=(k,c,ph)=>`<tr><td>${k}</td><td><kbd>${c}</kbd></td><td><span class="tb">${ph}</span></td></tr>`;
   return `<h2 class="gtitle">How to play</h2>
   <p class="glead">One player is the <b class="gh">Hider</b>. Everyone else is a <b class="gs">Seeker</b>. Roles swap every round.</p>
@@ -6825,7 +6839,11 @@ function guideHTML(){
     <li><b>Catch them twice.</b> The first catch only breaks their disguise. Tag them again before they hide.</li></ol>
     <p class="gwin">You win if you catch them, or if time runs out first.</p></div>
   </div>
-  <p class="glead" style="margin-top:12px">🎙 <b>Voice chat:</b> seekers always hear each other. The hider and the seekers only hear each other when they are close, so talking gives you away, and staying quiet can win you the round.</p>
+  <p class="glead" style="margin-top:12px">🎙 <b>Voice chat:</b> seekers always hear each other. The hider and the seekers only hear each other when they are close, so talking gives you away, and staying quiet can win you the round.</p>`;
+}
+function guideControls(){
+  const R=(k,c,ph)=>`<tr><td>${k}</td><td><kbd>${c}</kbd></td><td><span class="tb">${ph}</span></td></tr>`;
+  return `<h2 class="gtitle">Controls</h2>
   <table class="gkeys"><tr><th></th><th>Computer</th><th>Phone</th></tr>
    ${R('Move','W A S D','left thumb')}${R('Look around','mouse (click the game first)','drag right thumb')}
    ${R('Become an object / snuff a candle (hider)','E','Become / Snuff')}${R('Random object (hider)','Q','Random')}
@@ -6833,12 +6851,13 @@ function guideHTML(){
    ${R('Sprint','Space','Sprint')}</table>
   <p class="gtip">During a game, the line under the timer tells you what to aim for, and the bar along the bottom shows every control and whether it's ready. Press <kbd>H</kbd> (or tap <b>Help</b>) to see this guide again.</p>`;
 }
-function showHow(){$('howBody').innerHTML=guideHTML();$('howStep').classList.add('hidden');$('btnHowBack').classList.add('hidden');$('btnHowNext').textContent='Got it';$('howModal').classList.remove('hidden');}
-{const g=$('guideCard');if(g)g.innerHTML=guideHTML();}
+function guideHTML(){return guideRules()+guideControls().replace('<h2 class="gtitle">Controls</h2>','');}
+function showHow(part){$('howBody').innerHTML=part==='rules'?guideRules():part==='controls'?guideControls():guideHTML();$('howStep').classList.add('hidden');$('btnHowBack').classList.add('hidden');$('btnHowNext').textContent='Got it';$('howModal').classList.remove('hidden');}
+
 function showHowOld(i){howI=i;const [ic,h,p]=HOW[i];$('howBody').innerHTML=`<div class="big">${ic}</div><h3>${h}</h3><p>${p}</p>`;$('howStep').textContent=`${i+1} / ${HOW.length}`;
   $('btnHowBack').style.visibility=i?'visible':'hidden';$('btnHowNext').textContent=i<HOW.length-1?'Next':'Let\'s play';$('howModal').classList.remove('hidden');}
 $('btnHowNext').onclick=()=>{$('howModal').classList.add('hidden');try{localStorage.setItem('hm-howto','1');}catch(e){}};
-$('btnHow').onclick=()=>showHow();
+$('earHow').onclick=()=>showHow('rules');$('earCtl').onclick=()=>showHow('controls');
 
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnJoin').click();});
 $('btnInvite').onclick=()=>{const t=$('inviteLink').dataset.full||$('inviteLink').textContent;
@@ -7455,6 +7474,7 @@ function hideLoad(){$('loadScreen').classList.add('hidden');}
 $('ldCancel').onclick=()=>{hideLoad();try{location.href=location.pathname+location.search.replace(/([?&])join=[^&]*&?/,'$1');}catch(e){location.reload();}};
 // any error shown on the menu means the attempt is over: take the loading screen down
 try{new MutationObserver(()=>{if($('menuErr').textContent.trim())hideLoad();}).observe($('menuErr'),{childList:true,characterData:true,subtree:true});}catch(e){}
+document.body.classList.toggle('ears',typeof screen==='string'?(screen==='menu'||screen==='lobby'):true);
 
 /* ---------- touch controls ---------- */
 const JOY={x:0,y:0};let joyId=null,joyO=null,lookId=null,lookX=0,lookY=0,btnKey='';

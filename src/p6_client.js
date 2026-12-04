@@ -2,6 +2,7 @@
 let V=null,RP={},screen='menu',joinTimer=null;
 function show(name){
   if(name!=='menu')hideLoad();
+  document.body.classList.toggle('ears',name==='menu'||name==='lobby');
   screen=name;musicFor(name);if(name==='menu')voiceStop();
   $('menu').classList.toggle('hidden',name!=='menu');$('lobby').classList.toggle('hidden',name!=='lobby');
   $('cv').classList.toggle('hidden',name!=='game');if(name!=='game')$('hud').style.opacity='';$('hud').classList.toggle('hidden',name!=='game');
@@ -321,7 +322,7 @@ const HOW=[
 {const i=HOW.findIndex(h=>h[1]==='Phantom mode');if(i>=0)HOW.splice(i,1);} // Phantom mode is paused for now
 let howI=0;
 // the full guide: what each side is trying to do, step by step, and every control on both devices
-function guideHTML(){
+function guideRules(){
   const R=(k,c,ph)=>`<tr><td>${k}</td><td><kbd>${c}</kbd></td><td><span class="tb">${ph}</span></td></tr>`;
   return `<h2 class="gtitle">How to play</h2>
   <p class="glead">One player is the <b class="gh">Hider</b>. Everyone else is a <b class="gs">Seeker</b>. Roles swap every round.</p>
@@ -338,7 +339,11 @@ function guideHTML(){
     <li><b>Catch them twice.</b> The first catch only breaks their disguise. Tag them again before they hide.</li></ol>
     <p class="gwin">You win if you catch them, or if time runs out first.</p></div>
   </div>
-  <p class="glead" style="margin-top:12px">🎙 <b>Voice chat:</b> seekers always hear each other. The hider and the seekers only hear each other when they are close, so talking gives you away, and staying quiet can win you the round.</p>
+  <p class="glead" style="margin-top:12px">🎙 <b>Voice chat:</b> seekers always hear each other. The hider and the seekers only hear each other when they are close, so talking gives you away, and staying quiet can win you the round.</p>`;
+}
+function guideControls(){
+  const R=(k,c,ph)=>`<tr><td>${k}</td><td><kbd>${c}</kbd></td><td><span class="tb">${ph}</span></td></tr>`;
+  return `<h2 class="gtitle">Controls</h2>
   <table class="gkeys"><tr><th></th><th>Computer</th><th>Phone</th></tr>
    ${R('Move','W A S D','left thumb')}${R('Look around','mouse (click the game first)','drag right thumb')}
    ${R('Become an object / snuff a candle (hider)','E','Become / Snuff')}${R('Random object (hider)','Q','Random')}
@@ -346,12 +351,13 @@ function guideHTML(){
    ${R('Sprint','Space','Sprint')}</table>
   <p class="gtip">During a game, the line under the timer tells you what to aim for, and the bar along the bottom shows every control and whether it's ready. Press <kbd>H</kbd> (or tap <b>Help</b>) to see this guide again.</p>`;
 }
-function showHow(){$('howBody').innerHTML=guideHTML();$('howStep').classList.add('hidden');$('btnHowBack').classList.add('hidden');$('btnHowNext').textContent='Got it';$('howModal').classList.remove('hidden');}
-{const g=$('guideCard');if(g)g.innerHTML=guideHTML();}
+function guideHTML(){return guideRules()+guideControls().replace('<h2 class="gtitle">Controls</h2>','');}
+function showHow(part){$('howBody').innerHTML=part==='rules'?guideRules():part==='controls'?guideControls():guideHTML();$('howStep').classList.add('hidden');$('btnHowBack').classList.add('hidden');$('btnHowNext').textContent='Got it';$('howModal').classList.remove('hidden');}
+
 function showHowOld(i){howI=i;const [ic,h,p]=HOW[i];$('howBody').innerHTML=`<div class="big">${ic}</div><h3>${h}</h3><p>${p}</p>`;$('howStep').textContent=`${i+1} / ${HOW.length}`;
   $('btnHowBack').style.visibility=i?'visible':'hidden';$('btnHowNext').textContent=i<HOW.length-1?'Next':'Let\'s play';$('howModal').classList.remove('hidden');}
 $('btnHowNext').onclick=()=>{$('howModal').classList.add('hidden');try{localStorage.setItem('hm-howto','1');}catch(e){}};
-$('btnHow').onclick=()=>showHow();
+$('earHow').onclick=()=>showHow('rules');$('earCtl').onclick=()=>showHow('controls');
 
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnJoin').click();});
 $('btnInvite').onclick=()=>{const t=$('inviteLink').dataset.full||$('inviteLink').textContent;
@@ -968,3 +974,4 @@ function hideLoad(){$('loadScreen').classList.add('hidden');}
 $('ldCancel').onclick=()=>{hideLoad();try{location.href=location.pathname+location.search.replace(/([?&])join=[^&]*&?/,'$1');}catch(e){location.reload();}};
 // any error shown on the menu means the attempt is over: take the loading screen down
 try{new MutationObserver(()=>{if($('menuErr').textContent.trim())hideLoad();}).observe($('menuErr'),{childList:true,characterData:true,subtree:true});}catch(e){}
+document.body.classList.toggle('ears',typeof screen==='string'?(screen==='menu'||screen==='lobby'):true);
