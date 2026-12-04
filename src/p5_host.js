@@ -73,6 +73,8 @@ function startRound(){
   g.roles={};g.order.forEach((id,i)=>g.roles[id]=(i+g.round)%n===0?'hider':'seeker');
   g.hiderId=g.order.find(id=>g.roles[id]==='hider');g.seekers=g.order.filter(id=>g.roles[id]==='seeker');
   g.props=placeProps(buildMansion());{const m0=buildMansion();m0.props=g.props;g.candles=placeCandles(m0);
+    // nothing may stand on or right against a candle: clear any object too close to one
+    g.props=g.props.filter(p=>!g.candles.some(c=>isUp(c[0])===isUp(p.x)&&Math.hypot(c[0]-p.x,c[1]-p.y)<0.85));m0.props=g.props;
     // the puzzle: a random symbol on each bust, a random order, and a note showing it somewhere else in the house
     const taken=new Set([...g.props.map(p=>Math.floor(p.y)*m0.W+Math.floor(p.x)),...g.candles.map(c=>Math.floor(c[1])*m0.W+Math.floor(c[0]))]),spots=[];
     for(let i=0;i<m0.W*m0.H;i++){const r=m0.room[i];if(r<0||m0.g[i]||m0.hole[i]||m0.stair[i]||taken.has(i))continue;const t=m0.rooms[r].t;if(THEMES[t].secret||m0.busts.some(b=>m0.room[Math.floor(b[1])*m0.W+Math.floor(b[0])]===r))continue; // never in the hidden room or beside the busts
