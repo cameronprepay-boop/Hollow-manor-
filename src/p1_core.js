@@ -100,8 +100,20 @@ const SFX={
   win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,0.5,{type:'triangle',vol:.14,at:i*.11})),
   lose:()=>[392,330,262,196].forEach((f,i)=>tone(f,0.55,{type:'triangle',vol:.14,at:i*.14})),
   click:()=>tone(880,0.05,{type:'square',vol:.04}),
-  howl:(v,pan)=>{tone(220,0.9,{slide:240,type:'sawtooth',vol:.11*v,att:.2,pan});tone(226,0.9,{slide:236,type:'sawtooth',vol:.08*v,att:.2,pan});tone(470,1.8,{slide:-250,type:'sawtooth',vol:.12*v,att:.1,at:.8,pan});tone(476,1.8,{slide:-260,type:'triangle',vol:.08*v,att:.1,at:.8,pan});
-    tone(90,2.4,{type:'square',vol:.05*v,att:.5,pan});noise(2.2,{type:'bandpass',freq:700,q:4,vol:.08*v,at:.3,pan});},
+  // a real howl: the voice climbs, holds with a wavering throat, then sinks away; a second voice joins a beat later; it echoes round the house
+  howl:(v,pan)=>{if(!AU.ctx||AU.muted)return;const c=AU.ctx,t0=c.currentTime,out=c.createGain();out.gain.value=0.9*v;
+    let dst=AU.sfx;if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));p.connect(AU.sfx);dst=p;}
+    const dl=c.createDelay(1),fb=c.createGain(),wet=c.createGain();dl.delayTime.value=0.27;fb.gain.value=0.38;wet.gain.value=0.45;out.connect(dst);out.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(dst);
+    const voice=(at,base,peak,len,vol)=>{const t=t0+at,o=c.createOscillator(),o2=c.createOscillator(),vib=c.createOscillator(),vg=c.createGain(),f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),g=c.createGain(),g2=c.createGain();
+      o.type='triangle';o2.type='sawtooth';vib.frequency.setValueAtTime(4.2,t);vib.frequency.linearRampToValueAtTime(6,t+len);vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(peak*0.022,t+len*0.45);
+      vib.connect(vg);vg.connect(o.frequency);vg.connect(o2.frequency);
+      for(const x of [o,o2]){x.frequency.setValueAtTime(base,t);x.frequency.exponentialRampToValueAtTime(peak,t+len*0.28);x.frequency.setValueAtTime(peak,t+len*0.62);x.frequency.exponentialRampToValueAtTime(base*0.82,t+len);}
+      o2.detune.value=7;f1.type='bandpass';f1.frequency.value=peak*1.6;f1.Q.value=1.4;f2.type='lowpass';f2.frequency.setValueAtTime(1400,t);f2.frequency.linearRampToValueAtTime(2600,t+len*0.4);f2.frequency.linearRampToValueAtTime(900,t+len);
+      g2.gain.value=0.35;o.connect(f2);o2.connect(g2);g2.connect(f1);f1.connect(f2);f2.connect(g);g.connect(out);
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.35);g.gain.setValueAtTime(vol,t+len*0.7);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+      for(const x of [o,o2,vib]){x.start(t);x.stop(t+len+0.05);}};
+    voice(0,300,560,3.0,0.32);voice(0.55,360,690,2.5,0.16);
+    noise(0.5,{type:'bandpass',freq:900,vol:.06*v,pan});noise(2.4,{type:'bandpass',freq:1800,vol:.025*v,at:.3,pan});}, // breath
   snarl:(v,pan)=>{tone(70,0.5,{type:'sawtooth',vol:.18*v,slide:-15,pan});tone(74,0.5,{type:'square',vol:.08*v,slide:-18,pan});noise(0.45,{type:'bandpass',freq:500,q:2,vol:.25*v,pan});},
   pant:(v,pan)=>{noise(0.09,{type:'bandpass',freq:1400,q:1.5,vol:.18*v,pan});noise(0.09,{type:'bandpass',freq:1100,q:1.5,vol:.14*v,at:.14,pan});},
   stomp:(v,pan)=>{tone(48,0.22,{vol:.55*v,slide:-14,pan});noise(0.18,{type:'lowpass',freq:260,vol:.6*v,pan});noise(0.08,{type:'bandpass',freq:900,q:2,vol:.2*v,at:.02,pan});},

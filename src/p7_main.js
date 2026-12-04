@@ -370,12 +370,12 @@ function legendHTML(role,me){
     h+=chip('E','Become object','');
     h+=chip('Hold E','Snuff candle',hunt?'':'after hiding',hunt?'':'off');
     h+=chip('Q','Random','');
-    h+=chip('Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
+    h+=chip(SET.ctl==='tormey'?'Right click':'Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
   }else{
     h+=chip('Click / E','Check object',hunt?cd(V.chk):'after hiding',V.chk>0||!hunt?'off':'');
     h+=chip('F','Hound',hunt?cd(V.hc):'after hiding',V.hc>0||!hunt?'off':'');
     h+=chip('Q',me.p?'Stop mimic':'Mimic',me.p?`${Math.ceil(me.mi||0)}s`:hunt?cd(me.ckc):'after hiding',me.p?'on':me.ckc>0||!hunt?'off':'');
-    h+=chip('Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
+    h+=chip(SET.ctl==='tormey'?'Right click':'Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
   }
   if(VOICE.on&&VOICE.stream)h+=chip('V',VOICE.muted?'Mic muted':'Mic on','',VOICE.muted?'off':'on');
   return h;

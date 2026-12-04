@@ -380,9 +380,10 @@ function armQuit(){
 $('btnQuit').onclick=armQuit;
 function setMute(m){AU.muted=m;try{localStorage.setItem('shutters-muted',m?'1':'0');}catch(e){}if(AU.master)AU.master.gain.value=m?0:0.9;toast(m?'Sound off (M to turn on)':'Sound on');}
 function openSettings(){if(document.pointerLockElement)document.exitPointerLock();
-  $('setGfx').value=SET.gfx||'3d';if(!r3Supported())$('setGfx').disabled=true;$('setSens').value=SET.sens;$('setInv').checked=!!SET.invert;$('setMusic').value=SET.music;$('setSfx').value=SET.sfx;$('setModal').classList.remove('hidden');}
+  $('setGfx').value=SET.gfx||'3d';if(!r3Supported())$('setGfx').disabled=true;$('setSens').value=SET.sens;$('setInv').checked=!!SET.invert;$('setMusic').value=SET.music;$('setSfx').value=SET.sfx;$('setCtl').value=SET.ctl||'std';$('setModal').classList.remove('hidden');}
 $('btnSet').onclick=openSettings;$('btnMic').onclick=()=>voiceMute(!VOICE.muted);$('btnVoice').onclick=()=>{if(VOICE.on)voiceMute(!VOICE.muted);else{try{localStorage.setItem('hm-voice','1');}catch(e){}voiceStart();}};$('btnHelp').onclick=()=>{if(document.pointerLockElement)document.exitPointerLock();showHow();};$('btnMenuSet').onclick=openSettings;
 $('btnSetClose').onclick=()=>$('setModal').classList.add('hidden');
+$('setCtl').onchange=()=>{SET.ctl=$('setCtl').value;saveSet();toast(SET.ctl==='tormey'?'Tormey Special: right click sprints, left click checks.':'Standard controls.');};
 // relay settings
 $('turnUrls').value=TURN.urls||'';$('turnUser').value=TURN.user||'';$('turnPass').value=TURN.pass||'';
 for(const [id,k] of [['turnUrls','urls'],['turnUser','user'],['turnPass','pass']])$(id).oninput=()=>{TURN[k]=$(id).value.trim();try{localStorage.setItem('shutters-turn',JSON.stringify(TURN));}catch(e){}};
@@ -586,6 +587,7 @@ function doorUnder(sx,sy){
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   const rl=myRole();if(!V)return;
+  if(e.button===2&&SET.ctl==='tormey'&&!TOUCH&&(rl==='hider'||rl==='seeker')&&V.ph==='seek'){e.preventDefault();doSprint();return;}
   if((rl==='hider'||rl==='seeker')&&e.button===0&&(V.ph==='hide'||V.ph==='seek')){
     if(TOUCH)return;
     if(document.pointerLockElement!==cv){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(err){}return;}
