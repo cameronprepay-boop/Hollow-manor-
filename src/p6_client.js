@@ -18,7 +18,7 @@ function handleMsg(m){
   NET.lastHost=now();
   if(m.t==='lobby'){
     clearTimeout(joinTimer);NET.me=m.you;V=null;voiceAuto();
-    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`Mode: <b>${MN[m.mode]||'Classic'}</b>`;}
+    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Mode: <b>${MN[m.mode]||'Classic'}</b>`;}
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
     $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li data-pid="${esc(p.id)}"><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
@@ -84,7 +84,7 @@ function handleMsg(m){
       :m.why==='time'?`Time's up. ${hn} only snuffed ${m.lit} of the ${CFG.candlesNeed} candles needed${dis}, hiding in ${where}.${m.walk!=null?` ${sn} was a ${m.walk} m walk away.`:''}`
       :`${sn} found ${hn}${dis} (${where}) after ${fmt(m.at)}, with ${m.lit} of ${CFG.candlesNeed} candles snuffed.`;
     const showRes=()=>{if(!V||V.res!==m)return;$('hud').style.opacity='';
-      overlay(`<h2 style="color:${m.w==='seeker'?ROLE.seeker.c:ROLE.hider.c}">${title}</h2><p class="sub">${sub}</p>${scoreList(m.scores,m.gain)}<p class="small">${m.last?'Final scores coming up…':'Next round starting soon. Roles rotate.'}</p>`);
+      overlay(`<h2 style="color:${m.w==='seeker'?ROLE.seeker.c:ROLE.hider.c}">${title}</h2><p class="sub">${sub}</p>${roundSummary(m)}${scoreList(m.scores,m.gain)}<p class="small">${m.last?'Final scores coming up…':'Next round starting soon. Roles rotate.'}</p>`);
       $('overlay').classList.add('result');};
     const r=myRole();
     if(m.w==='seeker'&&r==='hider'){ // caught: the seeker's face fills your screen, screaming
@@ -364,6 +364,9 @@ $('btnInvite').onclick=()=>{const t=$('inviteLink').dataset.full||$('inviteLink'
   const done=()=>{$('btnInvite').textContent='Copied!';setTimeout(()=>$('btnInvite').textContent='Copy invite link',1600);};
   try{navigator.clipboard.writeText(t).then(done,()=>{const r=document.createRange();r.selectNodeContents($('inviteLink'));getSelection().removeAllRanges();getSelection().addRange(r);});}catch(e){}};
 for(const [id,key] of [['optSeek','seek'],['optHide','hide'],['optBat','battery']]){$(id).value=String(HOSTSET[key]);$(id).onchange=()=>{HOSTSET[key]=+$(id).value;};}
+// which house: picked on the main menu (for games you host) and changeable in the lobby
+function setMap(k){if(!MAPS[k])return;HOSTSET.map=k;try{localStorage.setItem('hm-map',k);}catch(e){}document.querySelectorAll('.hp').forEach(b=>{b.classList.toggle('on',b.dataset.map===k);b.setAttribute('aria-pressed',b.dataset.map===k);});$('optMap').value=k;if(NET.host&&screen==='lobby')sendLobby();}
+document.querySelectorAll('.hp').forEach(b=>b.onclick=()=>setMap(b.dataset.map));$('optMap').onchange=()=>setMap($('optMap').value);setMap(HOSTSET.map);
 $('optMode').value=HOSTSET.mode;$('optMode').onchange=()=>{HOSTSET.mode=$('optMode').value;try{localStorage.setItem('hm-mode',HOSTSET.mode);}catch(e){}sendLobby();};
 $('optBots').value=HOSTSET.bots;$('optBots').onchange=()=>{HOSTSET.bots=$('optBots').value;try{localStorage.setItem('hm-bots',HOSTSET.bots);}catch(e){}};
 if(FAST)Object.assign(HOSTSET,{seek:CFG.seek,hide:CFG.hide});
@@ -707,6 +710,7 @@ function draw3D(role,myE){
   }
   if(rev>=0&&role==='seeker'){ctx.font="700 12px 'Chakra Petch',sans-serif";ctx.textAlign='left';const lbl='HIDER: '+roomLabel(rev).toUpperCase(),lw=ctx.measureText(lbl).width;ctx.fillStyle='#000c';ctx.fillRect(ox-6,oy-40,Math.max(mw+12,lw+12),20);ctx.fillStyle='#ff8a8a';ctx.fillText(lbl,ox,oy-26);}
   {const hp=houndPos();if(hp&&isUp(hp.x)===fl&&(role==='seeker'||SEEN[tileOf(hp.x,hp.y)])){ctx.fillStyle='#aaeaff';ctx.beginPath();ctx.arc(ox+(hp.x-x0)*ts,oy+hp.y*ts,ts*.55,0,7);ctx.fill();}}
+  for(const i of (M.lifts||[])){const lx=i%M.W;if(isUp(lx)!==fl)continue;ctx.fillStyle='#8fd0e0';ctx.fillRect(ox+(lx+.5-x0)*ts-ts*.35,oy+(Math.floor(i/M.W)+.5)*ts-ts*.35,ts*.7,ts*.7);}
   for(const cd of M.candles){if(isUp(cd.x)!==fl||(isSecretTile(tileOf(cd.x,cd.y))&&!M.secretOpen))continue;ctx.fillStyle=cd.lit?'#5a5048':'#ffd27a';ctx.beginPath();ctx.arc(ox+(cd.x-x0)*ts,oy+cd.y*ts,ts*(cd.lit?.55:.4),0,7);ctx.fill();}
   if(role==='seeker'&&V.strikeAt&&T<V.strikeAt.until){const s=V.strikeAt,k=(V.strikeAt.until-T)/5,ph=(T*1.6)%1;
     if(isUp(s.x)===fl){const sx=ox+(s.x-x0)*ts,sy=oy+s.y*ts;ctx.strokeStyle=`rgba(255,200,90,${(1-ph)*Math.min(1,k*2)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,ts*(0.8+ph*3.2),0,7);ctx.stroke();
@@ -813,7 +817,7 @@ function candleMarks(fl,T){
       ctx.font="600 11px Inter,sans-serif";ctx.textAlign='center';ctx.fillStyle='rgba(255,225,170,.85)';ctx.fillText(Math.round(d)+'m',p.x,p.y+r*2.6);}
     else chevron(relAng(c.x,c.y,PRED,myAng),'255,210,120',0.55,13,Math.min(CW,CH)*0.2*0.9);}
   const other=unlit.filter(c=>isUp(c.x)!==fl).length;
-  V.candleOther=other?`${other} unlit ${fl?'downstairs':'upstairs'}`:'';
+  V.candleOther=other?`${other} burning ${fl?'downstairs':'upstairs'}`:'';
 }
 
 /* ---------- smooth movement for everyone else ----------
@@ -930,7 +934,10 @@ function voiceAttach(peerId,pid,stream){
 }
 function voiceDetach(peerId){const p=VOICE.peers.get(peerId);if(!p)return;try{p.src.disconnect();p.g.disconnect();p.pan&&p.pan.disconnect();}catch(e){}try{p.el.srcObject=null;}catch(e){}VOICE.peers.delete(peerId);voiceUI();}
 // is there a clear line between two points (walls block, low furniture doesn't)?
-function voiceLOS(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.ceil(d/0.25);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(solidSight(Math.floor(x),Math.floor(y)))return false;}return true;}
+// 0 = clear line, 1 = through a thin wall (muffled), 2 = through stone (silent; the manor has no stone inside)
+function voiceWall(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.ceil(d/0.25);let r=0;for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n,tx=Math.floor(x),ty=Math.floor(y);
+  if(solidSight(tx,ty)){const j=ty*M.W+tx;if(M.walls==='thick'&&M.sp[j]!==4&&!M.ob[j])return 2;r=1;}}return r;}
+const voiceLOS=(a,b)=>voiceWall(a,b)===0;
 // how loud a player's voice is to me right now: {g: 0..1, f: low-pass Hz, p: pan -1..1}
 function voiceMix(pid){
   const full={g:1,f:12000,p:0};
@@ -942,7 +949,7 @@ function voiceMix(pid){
   if(isUp(A.x)!==isUp(B.x))return {g:0,f:12000,p:0};
   const d=Math.hypot(B.x-A.x,B.y-A.y);if(d>=CFG.voiceR)return {g:0,f:12000,p:0};
   let g=Math.pow(1-d/CFG.voiceR,1.2),f=11000;
-  if(!voiceLOS(A,B)){g*=0.5;f=650;}
+  const wl=voiceWall(A,B);if(wl===2)return {g:0,f:12000,p:0};if(wl===1){g*=0.5;f=650;}
   const rel=Math.atan2(B.y-A.y,B.x-A.x)-myAng;
   return {g:Math.min(1,g*1.15),f,p:Math.max(-0.85,Math.min(0.85,Math.sin(rel)))};
 }
@@ -975,3 +982,11 @@ $('ldCancel').onclick=()=>{hideLoad();try{location.href=location.pathname+locati
 // any error shown on the menu means the attempt is over: take the loading screen down
 try{new MutationObserver(()=>{if($('menuErr').textContent.trim())hideLoad();}).observe($('menuErr'),{childList:true,characterData:true,subtree:true});}catch(e){}
 document.body.classList.toggle('ears',typeof screen==='string'?(screen==='menu'||screen==='lobby'):true);
+
+// the round in numbers: when each candle went out, and how the seekers' checks went
+function roundSummary(m){
+  const st=m.st;if(!st)return '';
+  const sn=st.snuff.length?st.snuff.map(([t,ri,w])=>`${esc(M&&M.rooms[ri]?THEMES[M.rooms[ri].t].n:'?')}${w>1?' (×2)':''} <b>${fmt(t)}</b>`).join(' · '):'none';
+  const ck=Object.keys(st.ck).map(id=>{const [n,miss]=st.ck[id];return `${esc((V&&V.names[id])||'Seeker')}: <b>${n}</b> check${n===1?'':'s'}, ${miss} wrong`;}).join(' · ')||'no checks';
+  return `<div class="rsum"><div><span>Candles out</span>${sn}</div><div><span>Seekers</span>${ck}</div></div>`;
+}

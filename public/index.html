@@ -271,6 +271,13 @@ body.ears .ear{display:block}
 body.ears .screen{padding-bottom:120px}
 @media(max-height:500px){.ear{width:92px;height:92px}.ear span{font-size:13px}.ear:hover{width:104px;height:104px}}
 @media(prefers-reduced-motion:reduce){.ear{transition:none}}
+/* house picker: two plaques; the chosen one is lit */
+.housepick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.screen .hp{min-height:0;padding:9px 10px;text-align:left;font:400 18px 'IM Fell English',Georgia,serif;color:#cdbf9f;border:1px solid var(--line);background:#140f0c;border-radius:10px;line-height:1.1}
+.screen .hp small{display:block;font:500 11.5px Inter,sans-serif;color:var(--dim);margin-top:3px}
+.screen .hp.on{color:#f3e6c9;border-color:var(--flame);box-shadow:inset 0 0 0 1px #f0a93b66,0 0 18px #f0a93b26;background:#24190f}
+@media (max-height:500px) and (orientation:landscape){.housepick{margin-bottom:8px}.screen .hp{padding:6px 8px;font-size:15px}.screen .hp small{display:none}}
+#overlay .rsum{margin:6px 0 10px;padding:8px 10px;border:1px solid #ffffff1f;border-radius:10px;background:#0006;font-size:13px;line-height:1.5;text-align:left}#overlay .rsum span{display:inline-block;min-width:96px;color:var(--dim);font-weight:600}
 @media(prefers-reduced-motion:reduce){.candle .flame,.candle .glow,#menu .logo{animation:none}}
 @media (max-height:500px) and (orientation:landscape){.card.door{border-radius:22px;padding-top:16px}#menu .door .candle{display:none}#menu .logo{text-align:left;font-size:clamp(34px,5.6vw,48px)}#menu .tag{text-align:left;margin:10px 0 0;font-size:15px}.candle.big{transform:scale(1.2);margin:10px auto 26px}}
 </style>
@@ -282,6 +289,7 @@ body.ears .screen{padding-bottom:120px}
   <h1 class="logo">Hollow Manor</h1>
   <p class="tag">Hide-and-seek horror in a two-storey haunted mansion, for 2–3 players on their own phones or computers. The hider sneaks around as the furniture, snuffing out candles. The seekers hunt them through the dark.</p>
   <label>Your name<input id="name" maxlength="12" placeholder="e.g. Cameron" autocomplete="off"></label>
+  <div class="housepick" role="group" aria-label="House"><button type="button" class="hp on" data-map="manor" aria-pressed="true">Hollow Manor<small>The original mansion</small></button><button type="button" class="hp" data-map="asylum" aria-pressed="false">The Asylum<small>Shortcuts, stone walls, a dumbwaiter</small></button></div>
   <button id="btnCreate" class="primary">Create game</button>
   <div class="row two"><button id="btnFind">Find a public game</button><button id="btnSolo">Play solo vs bots</button></div>
   <div class="or">or join a friend's game</div>
@@ -304,9 +312,10 @@ body.ears .screen{padding-bottom:120px}
   <ul id="lobPlayers"></ul>
   <div class="voicerow"><button id="btnVoice">🎙 Join voice chat</button><span id="voiceSt" class="small"></span></div>
   <div class="hostset hidden" id="hostSet">
-    <label>Hunt length<select id="optSeek"><option value="90">1:30</option><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option></select></label>
+    <label>Hunt length<select id="optSeek"><option value="90">1:30</option><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option></select></label>
     <label>Hiding time<select id="optHide"><option value="15">15 s</option><option value="25">25 s</option><option value="35">35 s</option></select></label>
     <label class="check2">List publicly<input type="checkbox" id="optPublic"></label>
+    <label>House<select id="optMap"><option value="manor">Hollow Manor</option><option value="asylum">The Asylum</option></select></label>
     <label>Mode<select id="optMode"><option value="classic">Classic</option><option value="phantom" disabled>Phantom (paused)</option></select></label>
     <label>Bot skill<select id="optBots"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
     <button id="btnAddBot" class="ghost">+ Add a bot</button>
@@ -4638,7 +4647,7 @@ const TOUCH=/[?&]touch\b/.test(location.search)||matchMedia('(pointer:coarse)').
 if(TOUCH)document.body.classList.add('touch');
 const FAST=/[?&]fast\b/.test(location.search);
 // game rules (the host can change hide/seek/torch battery in the lobby; they are sent to everyone each round)
-const CFG={hide:25,seek:150,result:10,battery:100,drain:0.3,missCost:15,candles:5,candlesNeed:4,lightTime:5,voiceR:9,strikeR:9,screamCd:15,screamR:6,saltCd:20,saltMax:3,reach:3,taunt1:15,tauntEvery:25,wobCd:6,
+const CFG={hide:25,seek:180,result:10,battery:100,drain:0.3,missCost:15,candles:5,candlesNeed:4,lightTime:5,voiceR:9,strikeR:9,screamCd:15,screamR:6,saltCd:20,saltMax:3,reach:3,taunt1:15,tauntEvery:25,wobCd:6,
   houndFirst:30,houndCd:45,houndSpeed:5,howl:4,revealFirst:30,revealCd:45,revealDur:4,
   cloakFirst:15,cloakCd:35,cloakDur:5,seekPower:'mimic',mimicCd:30,mimicMax:40,rotR:3,flash:1.1,chaseLock:6,chaseStun:2,chaseRun:4,curiosities:4,
   hSpeed:3.8,sneak:1.8,sSpeed:3.6,R:0.28,tag:0.62,doorT:4,doorCd:3,maxClosed:2,pingCd:1.2,pingDur:3,
@@ -4808,6 +4817,44 @@ const FLOOR1=[
 '#ZZZQLLLL#NNNNNNNxN#BBBBBBBB#',
 '#ZZZ#LLLL#NNNNNNNNN#BBBBBBBB#',
 '#############################'];
+// The Asylum: a second house with the same staircase in the middle, built for loops, shortcuts and close calls.
+// Extra legend: = thin wooden partition (voices carry through it, muffled; other walls are stone and block them),
+// m dumbwaiter (walk in to ride to the other floor), Q bookcase door (both open when the busts' puzzle is solved),
+// e iron cot (low), P/F servants' passage. Letters are rooms (see MAPS below).
+const ASY0=['#############################',
+'#m=RRRRRR#HHHHHHHHH#IIIIIIII#',
+'#P=RRRRRR#HHHHHHHHH#IIIIIIIc#',
+'#P=RRttRR#HHHHHHHHHdIIIIIIIc#',
+'#PdRRttRR#HHuuuuuHH#IIIIIIII#',
+'#P=RRttRR#HrSSSSSrH#IeIIeIII#',
+'#P=RRttRRdHrSSSSSrH#IeIIeIII#',
+'#P=RRRRRR#HrSSSSSrH#IIIIIIII#',
+'#P=RRRRRR#HrSSSSSrH#===d====#',
+'#P====d==#HrSSSSSrH#GGGGGGGG#',
+'#P=YYYYYY#HHHHHHHHH#GGGGGGGc#',
+'#P=YYYYYY#HpHHHHHpH#GGGGGGGc#',
+'#P=YYYYYYdHHHHHHHHHdGGGGGGGG#',
+'#PdYYYYYY#HHHHHHHHH#GGGGGGGG#',
+'#P=YYYYYY#HpHHHHHpH#GGGGGGGG#',
+'#P=YYYYYY#HHHHHHHHH#GGGGGGGG#',
+'#############################'];
+const ASY1=['#############################',
+'#m=WWWWWW#AAAAAAAAA#VVVVVVVV#',
+'#F=WeWWeW#AAAAAAAAAdVeVVeVVe#',
+'#F=WeWWeWdAAAAAAAAA#VeVVeVVe#',
+'#FdWWWWWW#AAAAAAAAA#VVVVVVVV#',
+'#F=WWWWWW#AATTTTTAA#VVVVVVVV#',
+'#F=WeWWeW#AwOOOOOwA#VeVVeVVV#',
+'#F=WWWWWW#AwOOOOOwA#VeVVeVVV#',
+'#F===d===#AwOOOOOwA#VVVVVVVV#',
+'#F=JJJJJJ#AwOOOOOwA#====d===#',
+'#F=JkJkJk#d#######d#EEEEEEEE#',
+'#FdJJJJJJ#XXXXXXXXX#EEEE#EEE#',
+'#F=###JJJ#XXXXXXXXX#EEEE#EEE#',
+'#F=ZZZ#JJdXXXXXXXXXdEEEEdEEE#',
+'#FQZZZQJJ#XXXXXXXXX#EEEE#EEE#',
+'#F=ZZZ#JJ#XXXXXXXXX#EEEE#EEE#',
+'#############################'];
 const FW=29,OX=31; // the upstairs floor is stored to the right of the ground floor in one shared grid, but drawn directly above it
 const FH=1.5; // floor-to-floor height: the stairs climb exactly this much
 const THEMES={
@@ -4818,14 +4865,43 @@ const THEMES={
   landing:{n:'Landing',w:['#4a1e22','#62282e'],p:'damask',f:'#3a2a1c',ft:0,props:['vase','plant','clock','armour','chair','lamp','vase','mannequin']},
   nursery:{n:'Nursery',w:['#6e5c38','#8a754c'],p:'stripe',f:'#2e3a52',ft:3,props:['teddy','teddy','teddy','horse','horse','books','lamp','bucket','chair','doll','doll','birdcage']},
   study:{n:'Hidden Study',w:['#2a1712','#3c2219'],p:'stripe',f:'#2e2018',ft:1,props:['books','books','candelabra','globe'],secret:1},
-  bedroom:{n:'Master Bedroom',w:['#253050','#36446c'],p:'damask',f:'#3a2b1e',ft:0,props:['armchair','lamp','lamp','vase','teddy','chair','books','plant','clock','candelabra','mannequin','doll']}
+  bedroom:{n:'Master Bedroom',w:['#253050','#36446c'],p:'damask',f:'#3a2b1e',ft:0,props:['armchair','lamp','lamp','vase','teddy','chair','books','plant','clock','candelabra','mannequin','doll']},
+  // the Asylum
+  refectory:{n:'Refectory',w:['#6a6650','#8a8468'],p:'asy',f:'#514840',ft:8,props:['chair','chair','chair','chair','chair','chair','bucket','pot','crate','trolley','stool','stool','mop']},
+  dayroom:{n:'Day Room',w:['#4f5a4a','#6e7a62'],p:'asy',f:'#4a4436',ft:8,props:['chair','chair','armchair','armchair','piano','plant','clock','wheelchair','wheelchair','table','gramophone','books','lamp','stool']},
+  infirmary:{n:'Infirmary',w:['#5c6a62','#7c8c80'],p:'asy',f:'#4a4a44',ft:8,props:['gurney','gurney','ivstand','ivstand','wheelchair','stool','lamp','skeleton','chair','trolley','bucket']},
+  hydro:{n:'Hydrotherapy',w:['#3f5c5a','#5a807c'],p:'asy',f:'#3e4a48',ft:2,props:['bathtub','bathtub','bucket','bucket','stool','ivstand','wheelchair','mop','crate']},
+  morgue:{n:'Morgue',w:['#3d4446','#56605f'],p:'asy',f:'#3a3c3a',ft:2,props:['gurney','gurney','gurney','coffin','bucket','crate','crate','lamp','stool','trolley']},
+  passage:{n:'Service Passage',w:['#3a2f26','#4a3b2e'],p:'stripe',f:'#2e241a',ft:1,props:['crate','bucket','barrel','mop']},
+  upperhall:{n:'Upper Hall',w:['#4f5a4a','#6e7a62'],p:'asy',f:'#4a4436',ft:8,props:['wheelchair','chair','chair','plant','clock','lamp','vase','mannequin','stool']},
+  wardA:{n:'North Ward',w:['#5a5f4c','#787e66'],p:'asy',f:'#4a4436',ft:8,props:['teddy','doll','chair','chair','ivstand','wheelchair','lamp','stool','bucket']},
+  wardB:{n:'South Ward',w:['#57504a','#766c62'],p:'asy',f:'#4a4436',ft:8,props:['chair','stool','mannequin','doll','teddy','books','ivstand','wheelchair','bucket','lamp']},
+  records:{n:'Records Room',w:['#4a3d2a','#5c4c34'],p:'stripe',f:'#3a2c1e',ft:1,props:['filing','filing','filing','books','books','books','typewriter','chair','lamp','clock']},
+  chapel:{n:'Chapel',w:['#3a3050','#4a3e64'],p:'damask',f:'#3a2a1c',ft:5,props:['pew','pew','pew','pew','candelabra','candelabra','vase','plant','piano']},
+  cells:{n:'Padded Cells',w:['#cfc7b0','#b8af96'],p:'pad',f:'#5a5448',ft:9,props:['stool','bucket','doll','teddy','chair','mop']},
+  office:{n:'Warden\'s Office',w:['#2a1712','#3c2219'],p:'stripe',f:'#2e2018',ft:1,props:['books','books','candelabra','globe','typewriter','filing'],secret:1}
 };
 const ROOMS=['dining','hall','kitchen','library','landing','nursery','bedroom','study'];
 const LETTER={D:'dining',H:'hall',S:'hall',K:'kitchen',L:'library',A:'landing',T:'landing',N:'nursery',B:'bedroom',Z:'study'};
-const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal'];
-const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal'};
-const LOWH={pedestal:.55,table:.42,island:.5,bed:.55,toybox:.55,banister:.55,railing:.55};
-const LOWTOP={pedestal:'#cfc8b8',table:'#e8e0d0',island:'#7a6a5a',bed:'#7a2a36',toybox:'#8a5a2e',banister:'#4a2c17',railing:'#4a2c17',stair:'#7a1f24'};
+// the houses. rooms: [letters, theme]; the second room must be the ground-floor hub and the fifth the upstairs hub
+const OX_=31;
+const MAPS={
+  manor:{name:'Hollow Manor',F:[FLOOR0,FLOOR1],rooms:ROOMS.map(t=>[Object.keys(LETTER).filter(k=>LETTER[k]===t).join(''),t]),
+    chand:[[14.5,12.5],[4.5,8.5],[OX_+14.5,2.5],[OX_+24,12.5]],lamp:'chand',walls:'thin',
+    rugs:[[0,13,10,15,15,4],[0,3,5,6,12,5],[1,21,7,25,11,4],[1,11,1,17,3,4],[1,3,4,6,6,5]]},
+  asylum:{name:'The Asylum',F:[ASY0,ASY1],
+    rooms:[['R','refectory'],['HS','dayroom'],['I','infirmary'],['W','wardA'],['AT','upperhall'],['J','records'],['V','wardB'],['Z','office'],['Y','hydro'],['G','morgue'],['X','chapel'],['E','cells'],['P','passage'],['F','passage']],
+    chand:[[14.5,12.5],[5.5,4.5],[5.5,12.5],[23.5,4],[23.5,12],[OX_+14.5,2.5],[OX_+5.5,4],[OX_+23.5,4.5],[OX_+14.5,13],[OX_+22,12.5]],lamp:'bulb',walls:'thick',
+    rugs:[[1,12,11,16,15,4]],
+    // candle spots, chosen to force choices: a pair deep in the cells, the busy Day Room, one only the servants' passage reaches...
+    candles:{pair:[[OX_+26.5,11.5],[OX_+26.5,14.5]],always:[[14.5,2.5],[1.5,8.5]],
+      other:[[7.5,6.5],[22.5,3.5],[25.5,13.5],[OX_+14.5,14.5],[OX_+5.5,5.5],[4.5,13.5],[OX_+22.5,4.5]]}}
+};
+const curMap=()=>MAPS[(typeof CFG!=='undefined'&&CFG.map)]||MAPS.manor;
+const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot'];
+const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal',e:'cot'};
+const LOWH={pedestal:.55,table:.42,island:.5,bed:.55,toybox:.55,banister:.55,railing:.55,cot:.5};
+const LOWTOP={cot:'#d7d9cf',pedestal:'#cfc8b8',table:'#e8e0d0',island:'#7a6a5a',bed:'#7a2a36',toybox:'#8a5a2e',banister:'#4a2c17',railing:'#4a2c17',stair:'#7a1f24'};
 // n: name, h: height (1 = door height), s: sprite size, wall: usually stands against a wall
 const PT={
   chair:{n:'chair',h:.6,s:[32,48]},armchair:{n:'armchair',h:.62,s:[48,44]},table:{n:'side table',h:.48,s:[56,36]},
@@ -4839,15 +4915,21 @@ const PT={
   // curiosities: odd things that turn up in the wrong rooms. A few are scattered through the house each round,
   // and the hider can become one anywhere (Q). Seekers who remember what was where can spot a fake.
   bathtub:{n:'clawfoot bathtub',h:.45,s:[64,32],cur:1},coffin:{n:'coffin',h:1.12,s:[30,76],cur:1,wall:1},harp:{n:'harp',h:1,s:[36,68],cur:1},
-  skeleton:{n:'skeleton',h:1.05,s:[30,74],cur:1},pram:{n:'old pram',h:.6,s:[44,40],cur:1}
+  skeleton:{n:'skeleton',h:1.05,s:[30,74],cur:1},pram:{n:'old pram',h:.6,s:[44,40],cur:1},
+  // the Asylum's own furniture
+  wheelchair:{n:'wheelchair',h:.62,s:[44,44]},gurney:{n:'gurney',h:.5,s:[62,34]},ivstand:{n:'drip stand',h:1,s:[24,70]},
+  filing:{n:'filing cabinet',h:.82,s:[30,56],wall:1},stool:{n:'stool',h:.32,s:[24,28]},typewriter:{n:'typewriter',h:.22,s:[30,22]},
+  pew:{n:'pew',h:.5,s:[64,36]},trolley:{n:'trolley',h:.55,s:[44,40]},mop:{n:'mop and bucket',h:.72,s:[28,54]}
 };
 const CURIO=Object.keys(PT).filter(k=>PT[k].cur);
 const isUp=x=>x>=OX;
 // candles lit so far (the study's black candle counts as two)
 const litCount=()=>M&&M.candles?M.candles.reduce((n,c)=>n+(c.lit?c.w||1:0),0):0;
-const isSecretTile=i=>M&&!M.secretOpen&&(i===M.secret||(M.room[i]>=0&&THEMES[M.rooms[M.room[i]].t].secret));
+const isSecretTile=i=>M&&!M.secretOpen&&(i===M.secret||(M.secrets&&M.secrets.includes(i))||(M.room[i]>=0&&THEMES[M.rooms[M.room[i]].t].secret));
 // solving the puzzle: the bookcase swings away and the study joins the house
-function openSecret(m){if(!m||m.secretOpen||m.secret<0)return;const i=m.secret;m.g[i]=0;m.ob[i]=0;m.ft[i]=THEMES.study.ft;m.secretOpen=true;m.ver=(m.ver||0)+1;doorAt[i]=m.doors.findIndex(d=>d.secret);buildLight(m);}
+function openSecret(m){if(!m||m.secretOpen||m.secret<0)return;const st=m.rooms.find(r=>THEMES[r.t].secret);
+  for(const i of (m.secrets||[m.secret])){m.g[i]=0;m.ob[i]=0;m.ft[i]=st?THEMES[st.t].ft:1;doorAt[i]=m.doors.findIndex(d=>d.secret&&d.y*m.W+d.x===i);}
+  m.secretOpen=true;m.ver=(m.ver||0)+1;buildLight(m);}
 // height of the stair tread at row y (12 steps of a third of a tile each, rising from y=10 up to the landing at y=6)
 const stairH=y=>y>=10?0:y<6?FH:Math.ceil((10-y)*3-1e-6)*FH/12;
 const roomLabel=ri=>{const r=M&&M.rooms[ri];return r?`${r.fl?'Upstairs':'Downstairs'} · ${THEMES[r.t].n}`:'';};
@@ -4856,35 +4938,44 @@ function buildMansion(){
   const W=OX+FW,H=FLOOR0.length,N=W*H;
   let secret=-1;const busts=[];
   const g=new Uint8Array(N).fill(1),ob=new Uint8Array(N),room=new Int8Array(N).fill(-1),ft=new Uint8Array(N),sp=new Uint8Array(N),lowH=new Float32Array(N),stair=new Uint8Array(N),hole=new Uint8Array(N),doors=[];
-  [FLOOR0,FLOOR1].forEach((rows,fl)=>rows.forEach((row,y)=>[...row].forEach((ch,lx)=>{
+  const MP=curMap(),RI={};MP.rooms.forEach(([ls,t],ri)=>{for(const l of ls)RI[l]=ri;});
+  const secrets=[],lifts=[];
+  MP.F.forEach((rows,fl)=>rows.forEach((row,y)=>[...row].forEach((ch,lx)=>{
     const x=lx+(fl?OX:0),i=y*W+x;
-    if(LETTER[ch]){g[i]=0;room[i]=ROOMS.indexOf(LETTER[ch]);ft[i]=THEMES[LETTER[ch]].ft;
+    if(RI[ch]!=null){const t=MP.rooms[RI[ch]][1];g[i]=0;room[i]=RI[ch];ft[i]=THEMES[t].ft;
       if(ch==='S'){lowH[i]=stairH(y+0.01);ft[i]=6;stair[i]=1;}}
     else if(ch==='O'){g[i]=0;hole[i]=1;ft[i]=7;}
     else if(ch==='d'){g[i]=0;doors.push({x,y});}
-    else if(ch==='Q'){ob[i]=OBK.indexOf('bookcase')+1;secret=i;doors.push({x,y,secret:1});} // the secret bookcase door: a wall until the puzzle is solved
+    else if(ch==='m'){g[i]=0;ft[i]=10;lifts.push(i);}
+    else if(ch==='='){sp[i]=4;} // a thin wooden partition
+    else if(ch==='Q'){ob[i]=OBK.indexOf('bookcase')+1;if(secret<0)secret=i;secrets.push(i);doors.push({x,y,secret:1});} // a secret bookcase door: a wall until the puzzle is solved
     else if(OBCH[ch]){ob[i]=OBK.indexOf(OBCH[ch])+1;const k=OBCH[ch];if(LOWH[k])lowH[i]=LOWH[k];
       if(k==='banister')lowH[i]=Math.min(FH,stairH(y)+0.5);} // the banister climbs with the stairs
     else if(ch==='f')sp[i]=1;
   })));
   // low furniture and railings belong to the room around them (for the map and wallpaper)
+  for(const i of lifts)for(const n of [i+W,i-W,i+1,i-1])if(room[n]>=0){room[i]=room[n];break;}
   for(let i=0;i<N;i++)if(ob[i]&&room[i]<0){for(const n of [i+1,i-1,i+W,i-W])if(room[n]>=0&&!ob[n]){room[i]=room[n];break;}if(room[i]<0)for(const n of [i+1,i-1,i+W,i-W])if(room[n]>=0){room[i]=room[n];break;}}
-  if(ft)for(let i=0;i<N;i++)if(ob[i]&&ft[i]===0&&room[i]>=0)ft[i]=THEMES[ROOMS[room[i]]].ft;
+  if(ft)for(let i=0;i<N;i++)if(ob[i]&&ft[i]===0&&room[i]>=0)ft[i]=THEMES[MP.rooms[room[i]][1]].ft;
   // rugs
   const rug=(fl,x0,y0,x1,y1,k)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*W+x+(fl?OX:0);if(!g[i]||ob[i])ft[i]=k;}};
-  rug(0,13,10,15,15,4);rug(0,3,5,6,12,5);rug(1,21,7,25,11,4);rug(1,11,1,17,3,4);rug(1,3,4,6,6,5);
+  for(const r of MP.rugs)rug(...r);
   // windows on outside walls, paintings on inside ones
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!g[i]||ob[i]||sp[i])continue;
     const lx=isUp(x)?x-OX:x;if(lx<0||lx>=FW)continue;
     const nextTo=[i+1,i-1,i+W,i-W].some(n=>n>=0&&n<N&&room[n]>=0&&!g[n]);if(!nextTo)continue;
     const outer=lx===0||lx===FW-1||y===0||y===H-1;
     if(outer&&(x*3+y*7)%5===1)sp[i]=2;else if(!outer&&(x*7+y*13)%9===0)sp[i]=3;else if(outer&&(x*5+y*11)%13===4)sp[i]=3;}
-  const rooms=ROOMS.map((t,ri)=>{let sx=0,sy=0,n=0;for(let i=0;i<N;i++)if(room[i]===ri&&!g[i]){sx+=i%W+.5;sy+=Math.floor(i/W)+.5;n++;}
-    return {t,fl:(ri>=3)?1:0,x:Math.round(sx/n*10)/10,y:Math.round(sy/n*10)/10,n};});
-  // chandeliers: [x,y] in grid coordinates
-  const chand=[[14.5,12.5],[4.5,8.5],[OX+14.5,2.5],[OX+24,12.5]];
+  const rooms=MP.rooms.map(([ls,t],ri)=>{let sx=0,sy=0,n=0;for(let i=0;i<N;i++)if(room[i]===ri&&!g[i]){sx+=i%W+.5;sy+=Math.floor(i/W)+.5;n++;}
+    return {t,fl:n&&isUp(sx/n)?1:0,x:Math.round(sx/n*10)/10,y:Math.round(sy/n*10)/10,n};});
+  // chandeliers (or bare bulbs): [x,y] in grid coordinates
+  const chand=MP.chand;
+  // dumbwaiters: walking into one takes you to the same spot on the other floor, stepping out beside it
+  const links=new Map();
+  for(const i of lifts){const x=i%W,y=Math.floor(i/W),j=y*W+(isUp(x)?x-OX:x+OX);if(!lifts.includes(j))continue;
+    const out=[j+W,j-W,j+1,j-1].find(n=>!g[n]&&!lifts.includes(n)&&!hole[n]&&!stair[n]);if(out!=null)links.set(i,out);}
   for(let i=0;i<N;i++)if(ob[i]===OBK.indexOf('pedestal')+1)busts.push([i%W+.5,Math.floor(i/W)+.5]);
-  return {W,H,OX,g,ob,room,ft,sp,lowH,stair,hole,doors,rooms,chand,secret,busts,spawn:{x:14.5,y:13.5}};
+  return {W,H,OX,g,ob,room,ft,sp,lowH,stair,hole,doors,rooms,chand,secret,secrets,busts,links,lifts,map:CFG.map||'manor',lamp:MP.lamp,walls:MP.walls,spawn:{x:14.5,y:13.5}};
 }
 // furniture is shuffled every round by the host
 function placeProps(m){
@@ -4921,6 +5012,15 @@ function placeProps(m){
 let M=null,doorAt=null,doorClosed=[];
 // five candles, one each in five different rooms, on open floor away from the spawn, stairs and doorways
 function placeCandles(m){
+  // a house with designed candle spots: always the busy hub and the hidden passage, often the pair in the dead end
+  const MP=curMap();
+  if(MP.candles){const C=MP.candles,out=C.always.map(c=>c.slice());
+    if(Math.random()<0.6)out.push(...C.pair.map(c=>c.slice()));
+    for(const c of shuffle(C.other.slice().concat(out.length<4?[C.pair[0]]:[]))){if(out.length>=CFG.candles)break;out.push(c.slice());}
+    const si=m.rooms.findIndex(r=>THEMES[r.t].secret),st=[],taken=new Set(m.props.map(p=>Math.floor(p.y)*m.W+Math.floor(p.x)));
+    for(let i=0;i<m.W*m.H;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%m.W+.5,Math.floor(i/m.W)+.5,2]);
+    if(st.length)out.push(st[Math.random()*st.length|0]);
+    return out;}
   const W=m.W,N=W*m.H,isDoor=new Uint8Array(N);m.doors.forEach(d=>isDoor[d.y*W+d.x]=1);
   const taken=new Set(m.props.map(p=>Math.floor(p.y)*W+Math.floor(p.x)));
   const rooms=shuffle(m.rooms.map((r,i)=>i).filter(i=>!THEMES[m.rooms[i].t].secret)).slice(0,CFG.candles),out=[];
@@ -4981,21 +5081,28 @@ const ezAt=(x,y)=>{if(isUp(x))return FH;if(!inWell(x,y))return 0;const r=Math.ma
 const toGround=x=>isUp(x)?x-OX:x;
 // the staircase is one continuous climb. Near the top, where the stairs meet the landing,
 // your position simply switches from the ground-floor grid to the upstairs grid (same spot, same height)
+let LIFTT=0,LIFTIN=false;
 function stairJump(P){
+  // a dumbwaiter: step into it and you ride to the other floor, stepping out beside it
+  // (after a ride you have to step away before it will take you again, or holding forward would bounce you straight back)
+  if(M&&M.links&&M.links.size){const i=tileOf(P.x,P.y),to=M.links.get(i),me=P===PRED,last=me?LIFTT:P.lt||0,was=me?LIFTIN:P.li;
+    if(me)LIFTIN=to!=null;else P.li=to!=null; // only stepping into it starts a ride, never standing in it
+    if(to!=null&&!was&&now()-last>1.8){P.x=to%M.W+.5;P.y=Math.floor(to/M.W)+.5;if(me)LIFTT=now();else P.lt=now();return 'lift';}}
   if(!isUp(P.x)&&P.x>=12&&P.x<17&&P.y>=5&&P.y<6){P.x+=OX;return 'up';} // only from the top of the stairs, never from the hall behind them
   if(isUp(P.x)&&P.x>=OX+12&&P.x<OX+17&&P.y>=6&&P.y<10){P.x-=OX;return 'down';}
   return null;
 }
 // distance between two positions that knows the stair top is one place stored twice (ground grid / upstairs grid)
 const nearWell=p=>{const x=toGround(p.x);return x>=11.4&&x<17.6&&p.y>=4.8&&p.y<7.4;};
-const flatDist=(a,b)=>isUp(a.x)===isUp(b.x)?Math.hypot(a.x-b.x,a.y-b.y):(nearWell(a)&&nearWell(b)?Math.hypot(toGround(a.x)-toGround(b.x),a.y-b.y):1e9);
+const nearLift=p=>!!(M&&M.lifts&&M.lifts.some(i=>Math.hypot(toGround(i%M.W+.5)-toGround(p.x),Math.floor(i/M.W)+.5-p.y)<2.2));
+const flatDist=(a,b)=>isUp(a.x)===isUp(b.x)?Math.hypot(a.x-b.x,a.y-b.y):((nearWell(a)&&nearWell(b))||(nearLift(a)&&nearLift(b))?Math.hypot(toGround(a.x)-toGround(b.x),a.y-b.y):1e9);
 const inArrival=(x,y)=>(x>=OX+11.6&&x<OX+17.4&&y>=5.2&&y<6.05)||(x>=11.6&&x<17.4&&y>=5.95&&y<6.8);
 // 3D distance (people on the stairs and on the landing can be right next to each other)
 const dist3=(a,b)=>Math.hypot(toGround(a.x)-toGround(b.x),a.y-b.y,(ezAt(a.x,a.y)-ezAt(b.x,b.y))*1.6);
 // path-finding that knows about the staircase
 function bfsPath(a,b){
   const W=M.W,N=W*M.H,prev=new Int32Array(N).fill(-1),q=[a];prev[a]=a;
-  const link=i=>{const x=i%W,y=Math.floor(i/W);if(y===5&&x>=12&&x<17)return i+OX;if(y===5&&x>=OX+12&&x<OX+17)return i-OX;return -1;};
+  const link=i=>{const x=i%W,y=Math.floor(i/W);if(y===5&&x>=12&&x<17)return i+OX;if(y===5&&x>=OX+12&&x<OX+17)return i-OX;const l=M.links&&M.links.get(i);return l!=null?l:-1;};
   for(let k=0;k<q.length;k++){const c=q[k];if(c===b)break;
     for(const n of [c+1,c-1,c+W,c-W,link(c)])if(n>=0&&n<N&&!M.g[n]&&!M.hole[n]&&prev[n]<0){prev[n]=c;q.push(n);}}
   if(prev[b]<0)return null;const out=[];for(let c=b;;c=prev[c]){out.push([c%W+.5,Math.floor(c/W)+.5]);if(c===a)break;}return out.reverse();
@@ -5159,6 +5266,21 @@ function mkHound(f,flip){
 }
 function rr(x,a,b,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);x.fill();}
 const PD={
+  wheelchair:x=>{x.strokeStyle='#2a2c2e';x.lineWidth=3;x.beginPath();x.arc(26,30,12,0,7);x.stroke();x.lineWidth=1.5;for(let a=0;a<6.28;a+=1.05){x.beginPath();x.moveTo(26,30);x.lineTo(26+Math.cos(a)*11,30+Math.sin(a)*11);x.stroke();}
+    x.fillStyle='#4a3a2a';x.fillRect(10,18,22,4);x.fillRect(10,4,4,18);x.fillStyle='#6a5a44';x.fillRect(11,5,3,13);x.fillStyle='#2a2c2e';x.fillRect(32,20,8,2);x.fillRect(38,20,2,14);x.beginPath();x.arc(39,38,3,0,7);x.fill();x.fillRect(8,2,8,2);},
+  gurney:x=>{x.fillStyle='#8a8e88';x.fillRect(4,12,54,4);x.fillStyle='#d8d8cc';x.fillRect(4,6,54,7);x.fillStyle='#c8c8bc';x.fillRect(4,4,16,4);x.fillStyle='rgba(140,90,60,.35)';x.fillRect(28,7,10,4);
+    x.fillStyle='#5a5e58';x.fillRect(8,16,2,12);x.fillRect(52,16,2,12);x.fillRect(8,20,46,2);x.fillStyle='#222';for(const a of [9,53]){x.beginPath();x.arc(a,30,2.5,0,7);x.fill();}},
+  ivstand:x=>{x.fillStyle='#9aa09a';x.fillRect(11,6,2,58);x.fillRect(4,6,16,2);x.fillStyle='rgba(200,220,210,.75)';x.fillRect(4,8,8,14);x.fillStyle='rgba(160,40,40,.6)';x.fillRect(5,16,6,6);
+    x.strokeStyle='rgba(200,210,200,.6)';x.lineWidth=1;x.beginPath();x.moveTo(8,22);x.quadraticCurveTo(10,40,16,44);x.stroke();x.fillStyle='#5a5e58';x.fillRect(4,64,16,2);x.fillStyle='#222';x.fillRect(4,66,2,2);x.fillRect(18,66,2,2);},
+  filing:x=>{x.fillStyle='#5a6058';x.fillRect(2,2,26,52);x.fillStyle='#6e756c';for(let i=0;i<4;i++){x.fillRect(4,4+i*12.5,22,11);x.fillStyle='#c8c0a0';x.fillRect(12,8+i*12.5,6,2);x.fillStyle='#6e756c';}
+    x.fillStyle='rgba(0,0,0,.25)';x.fillRect(2,52,26,2);x.fillStyle='#e8e0c8';x.fillRect(20,16,5,3);},
+  stool:x=>{x.fillStyle='#6b4a2a';x.fillRect(3,4,18,5);x.fillStyle='#4a3018';x.fillRect(5,9,3,17);x.fillRect(16,9,3,17);x.fillRect(5,18,14,2);},
+  typewriter:x=>{x.fillStyle='#1e1e20';x.fillRect(3,8,24,12);x.fillStyle='#2e2e32';x.fillRect(5,4,20,6);x.fillStyle='#e8e0c8';x.fillRect(9,0,12,6);x.fillStyle='#9a9a90';for(let i=6;i<25;i+=3)x.fillRect(i,13,2,2);for(let i=7;i<24;i+=3)x.fillRect(i,16,2,2);},
+  pew:x=>{x.fillStyle='#3e2614';x.fillRect(2,4,60,14);x.fillStyle='#5a3a20';x.fillRect(2,4,60,3);x.fillRect(2,18,60,5);x.fillStyle='#2a180c';x.fillRect(4,23,4,11);x.fillRect(56,23,4,11);x.fillRect(30,23,4,11);x.fillStyle='rgba(255,230,180,.08)';x.fillRect(2,8,60,1);},
+  trolley:x=>{x.fillStyle='#8a8e88';x.fillRect(4,6,36,3);x.fillRect(4,22,36,3);x.fillRect(5,6,2,28);x.fillRect(37,6,2,28);x.fillStyle='#d8d0b8';x.fillRect(8,1,8,5);x.fillStyle='#4a6a8a';x.fillRect(20,2,6,4);x.fillStyle='#e8e0c8';x.fillRect(10,17,12,5);
+    x.fillStyle='#222';for(const a of [6,38]){x.beginPath();x.arc(a,36,2.5,0,7);x.fill();}},
+  mop:x=>{x.fillStyle='#6a7a8a';x.beginPath();x.moveTo(4,34);x.lineTo(24,34);x.lineTo(22,52);x.lineTo(6,52);x.fill();x.fillStyle='#3a4a5a';x.fillRect(4,34,20,3);x.fillStyle='#8a6a3a';x.fillRect(15,2,2,40);
+    x.fillStyle='#c8c0a8';for(let i=0;i<6;i++)x.fillRect(10+i*2,30+(i%2),2,8);},
   chair:x=>{const D='#4a2c17';x.fillStyle=D;x.fillRect(6,2,4,44);x.fillRect(22,2,4,44);x.fillStyle='#6b4426';x.fillRect(6,4,20,4);x.fillRect(6,12,20,3);x.fillStyle='#7d5130';x.fillRect(3,24,26,5);x.fillStyle=D;x.fillRect(4,29,3,19);x.fillRect(25,29,3,19);},
   armchair:x=>{x.fillStyle='#5e1a22';rr(x,8,2,32,30,8);x.fillStyle='#7a2430';rr(x,11,6,26,22,6);x.fillStyle='#6b1e28';rr(x,2,16,12,22,5);rr(x,34,16,12,22,5);x.fillStyle='#8a2c38';x.fillRect(12,26,24,10);x.fillStyle='#2a160c';x.fillRect(6,38,4,6);x.fillRect(38,38,4,6);},
   table:x=>{x.fillStyle='#3a2212';x.fillRect(8,14,4,22);x.fillRect(44,14,4,22);x.fillStyle='#5a3820';x.fillRect(2,5,52,6);x.fillStyle='#4a2c18';x.fillRect(6,11,44,5);x.fillStyle='#e8e0d0';x.fillRect(4,3,48,3);x.fillStyle='#d8d0bc';x.fillRect(4,6,6,8);x.fillRect(46,6,6,8);},
@@ -5237,9 +5359,16 @@ function mkWall(t,variant){
   x.fillStyle=a;x.fillRect(0,0,64,96);
   if(T.p==='stripe'){x.fillStyle=b;for(let i=0;i<64;i+=8)x.fillRect(i,0,3,62);}
   else if(T.p==='damask'){x.fillStyle=b;for(let yy=8;yy<60;yy+=12)for(let xx=((yy/12|0)%2)?8:0;xx<64;xx+=16){x.beginPath();x.moveTo(xx+4,yy);x.lineTo(xx+8,yy+4);x.lineTo(xx+4,yy+8);x.lineTo(xx,yy+4);x.fill();}}
+  else if(T.p==='asy'){x.fillStyle=b;x.fillRect(0,50,64,46);x.fillStyle='rgba(0,0,0,.2)';for(let yy=50;yy<96;yy+=8){x.fillRect(0,yy,64,1);for(let xx=(yy/8%2)*4;xx<64;xx+=8)x.fillRect(xx,yy,1,8);}
+    x.fillStyle='#2a2a22';x.fillRect(0,48,64,3);for(let i=0;i<5;i++){x.fillStyle=`rgba(60,50,20,${.1+Math.random()*.12})`;x.fillRect(Math.random()*60|0,8+Math.random()*30|0,2+Math.random()*3|0,10+Math.random()*30|0);}}
+  else if(T.p==='pad'){x.fillStyle=b;for(let yy=0;yy<96;yy+=16)for(let xx=(yy/16%2)*8;xx<64;xx+=16){x.beginPath();x.arc(xx,yy,1.6,0,7);x.fill();}
+    x.strokeStyle='rgba(0,0,0,.1)';x.lineWidth=1;for(let yy=0;yy<96;yy+=16)for(let xx=(yy/16%2)*8;xx<64;xx+=16){x.beginPath();x.moveTo(xx-8,yy+8);x.lineTo(xx,yy);x.lineTo(xx+8,yy+8);x.stroke();}}
   else{x.fillStyle=b;for(let yy=0;yy<96;yy+=8)for(let xx=0;xx<64;xx+=8)if(((xx+yy)/8)%2)x.fillRect(xx,yy,8,8);
     x.fillStyle='rgba(0,0,0,.22)';for(let i=0;i<96;i+=8){x.fillRect(0,i,64,1);if(i<64)x.fillRect(i,0,1,96);}}
-  if(T.p!=='tile'){x.fillStyle='#2a1a10';x.fillRect(0,64,64,32);x.fillStyle='#4a2f1b';x.fillRect(0,62,64,3);
+  if(variant===4){ // thin wooden partition: boards you can hear through
+    x.fillStyle='#5e4a32';x.fillRect(0,0,64,96);for(let i=0;i<64;i+=8){x.fillStyle=i%16?'#6b553a':'#57442d';x.fillRect(i,0,7,96);x.fillStyle='rgba(0,0,0,.45)';x.fillRect(i+7,0,1,96);}
+    x.fillStyle='rgba(255,240,200,.06)';for(let i=0;i<64;i+=8)x.fillRect(i,0,1,96);x.fillStyle='#3e2e1c';x.fillRect(0,46,64,4);x.fillStyle='rgba(0,0,0,.2)';x.fillRect(0,88,64,8);
+  }else if(T.p!=='tile'&&T.p!=='asy'&&T.p!=='pad'){x.fillStyle='#2a1a10';x.fillRect(0,64,64,32);x.fillStyle='#4a2f1b';x.fillRect(0,62,64,3);
     x.strokeStyle='#45301c';x.lineWidth=1;for(let i=2;i<64;i+=16)x.strokeRect(i+.5,69.5,12,21);}
   x.fillStyle='#2e1d12';x.fillRect(0,0,64,5);x.fillStyle='#5a3d24';x.fillRect(0,4,64,2);
   if(variant===2){ // moonlit window
@@ -5283,6 +5412,8 @@ const OBDRAW={
   stringer:x=>{x.fillStyle='#3a2212';x.fillRect(0,0,64,32);x.fillStyle='#2a180c';x.fillRect(0,0,64,3);x.fillRect(0,29,64,3);x.fillStyle='rgba(255,255,255,.04)';for(let i=0;i<64;i+=16)x.fillRect(i,3,1,26);},
   banister:x=>{x.fillStyle='#4a2c17';x.fillRect(0,0,64,5);x.fillRect(0,28,64,4);for(let i=3;i<64;i+=8){x.fillStyle='#6b4426';x.fillRect(i,5,3,23);}},
   railing:x=>{x.fillStyle='#4a2c17';x.fillRect(0,0,64,5);x.fillRect(0,28,64,4);for(let i=3;i<64;i+=8){x.fillStyle='#5a3a20';x.fillRect(i,5,3,23);}},
+  cot:x=>{x.fillStyle='#5a5c58';x.fillRect(0,0,64,32);x.fillStyle='#d7d9cf';x.fillRect(2,0,60,16);x.fillStyle='#c4c6bc';x.fillRect(2,12,60,4);x.fillStyle='#e8e9e0';x.fillRect(4,1,14,8);
+    x.fillStyle='#3a3c38';x.fillRect(0,16,64,3);for(let i=4;i<64;i+=10)x.fillRect(i,19,2,13);x.fillStyle='rgba(120,90,40,.25)';x.fillRect(30,6,12,5);},
   stair:x=>{x.fillStyle='#5a1418';x.fillRect(0,0,64,32);x.fillStyle='#7f2228';x.fillRect(0,0,64,26);x.fillStyle='#c9a24a';x.fillRect(0,0,64,5);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,26,64,6);}
 };
 // floor textures (32x32): 0 boards, 1 dark boards, 2 kitchen tiles, 3 nursery carpet, 4 red rug, 5 green rug, 6 stair carpet, 7 dark stairwell
@@ -5292,6 +5423,9 @@ function floorTex(k){
   else if(k===2){for(let yy=0;yy<32;yy+=8)for(let xx=0;xx<32;xx+=8){x.fillStyle=((xx+yy)/8)%2?'#2a2826':'#b8b0a0';x.fillRect(xx,yy,8,8);}grime(x,32,32,40,.2);}
   else if(k===3){x.fillStyle='#2e3a5a';x.fillRect(0,0,32,32);x.fillStyle='#3e4a6e';for(let i=0;i<32;i+=8)for(let j=0;j<32;j+=8)x.fillRect(i+2,j+2,2,2);}
   else if(k===4||k===5){x.fillStyle=k===4?'#5e1a20':'#1f4229';x.fillRect(0,0,32,32);x.fillStyle=k===4?'#6e2228':'#284f32';for(let i=0;i<32;i+=8)for(let j=(i/8)%2*4;j<32;j+=8)x.fillRect(j,i,4,4);grime(x,32,32,50,.15);}
+  else if(k===8){for(let yy=0;yy<32;yy+=8)for(let xx=0;xx<32;xx+=8){x.fillStyle=((xx+yy)/8)%2?'#3e4a3a':'#8a8a70';x.fillRect(xx,yy,8,8);}grime(x,32,32,70,.22);}
+  else if(k===9){x.fillStyle='#8a8470';x.fillRect(0,0,32,32);x.fillStyle='#7a7462';for(let i=0;i<32;i+=8)for(let j=(i/8%2)*4;j<32;j+=8)x.fillRect(j,i,2,2);grime(x,32,32,30,.12);}
+  else if(k===10){x.fillStyle='#14110e';x.fillRect(0,0,32,32);x.fillStyle='#4a4540';x.fillRect(0,0,32,3);x.fillRect(0,29,32,3);x.fillRect(0,0,3,32);x.fillRect(29,0,3,32);for(let i=6;i<28;i+=5)x.fillRect(i,3,1.5,26);x.fillStyle='#8a7a40';x.fillRect(14,14,4,4);}
   else if(k===6){x.fillStyle='#7a1f24';x.fillRect(0,0,32,32);x.fillStyle='#5a1418';for(let i=0;i<32;i+=8)x.fillRect(0,i,32,2);}
   else{x.fillStyle='#050403';x.fillRect(0,0,32,32);}
   return new Uint32Array(x.getImageData(0,0,32,32).data.buffer);
@@ -5303,7 +5437,7 @@ function ceilTex(){
 }
 function initTextures(){
   if(TX.walls)return;
-  TX.walls={};for(const t in THEMES)TX.walls[t]=[0,1,2,3].map(v=>mkWall(t,v));
+  TX.walls={};for(const t in THEMES)TX.walls[t]=[0,1,2,3,4].map(v=>mkWall(t,v));
   TX.ob={};for(const k in OBDRAW){const low=LOWH[k]||k==='stair'||k==='stringer',[c,x]=mkCanvas(64,low?32:96);OBDRAW[k](x);TX.ob[k]=c;}
   let [c,x]=mkCanvas(64,64);x.fillStyle='#24160c';x.fillRect(0,0,64,64);x.fillStyle='#5a3920';x.fillRect(6,3,52,61);
   x.strokeStyle='#3e2614';x.lineWidth=2;x.strokeRect(12,8,40,22);x.strokeRect(12,36,40,24);x.fillStyle='#d4ad5a';x.fillRect(48,33,4,4);TX.door=c;
@@ -5336,6 +5470,10 @@ function initTextures(){
   TX.seek=[mkSeeker(0),mkSeeker(1)];{const ey=mkSeekerEyes();TX.seekEyes=[ey,ey];}
   TX.crawl=[mkCrawler(0,0),mkCrawler(1,0)];TX.crawlUp=[mkCrawler(0,1),mkCrawler(1,1)];TX.crawlEyes=mkCrawlerEyes(0);TX.crawlUpEyes=mkCrawlerEyes(1);
   TX.rot={};
+// the Asylum's bare bulb and the dumbwaiter hatch
+{const [c,x]=mkCanvas(24,40);x.fillStyle='#1a1a1a';x.fillRect(11,0,2,22);x.fillStyle='#3a3a36';x.fillRect(8,20,8,5);const g=x.createRadialGradient(12,31,1,12,31,10);g.addColorStop(0,'#fff8d8');g.addColorStop(.45,'#f0d890');g.addColorStop(1,'rgba(240,200,120,0)');x.fillStyle=g;x.fillRect(0,20,24,20);x.fillStyle='#fff6d8';x.beginPath();x.ellipse(12,31,5,6.5,0,0,7);x.fill();TX.bulb=c;}
+{const [c,x]=mkCanvas(48,64);x.fillStyle='#3a3530';x.fillRect(2,0,44,64);x.fillStyle='#0c0a08';x.fillRect(8,8,32,40);x.fillStyle='#5a544c';for(let i=10;i<40;i+=5)x.fillRect(i,8,1.5,40);
+  x.fillStyle='#6a5a3a';x.fillRect(8,48,32,4);x.fillStyle='#c8b070';x.font='bold 7px sans-serif';x.fillText('LIFT',14,60);x.fillStyle='rgba(0,0,0,.4)';x.fillRect(2,0,44,3);TX.lift=c;}
 TX.shade=mkShade();TX.shadeEyes=mkShadeEyes();
   {const [fc,fx]=mkCanvas(64,64),fg=fx.createRadialGradient(32,32,0,32,32,32);fg.addColorStop(0,'rgba(255,255,240,1)');fg.addColorStop(.2,'rgba(255,240,190,.75)');fg.addColorStop(1,'rgba(255,220,150,0)');fx.fillStyle=fg;fx.fillRect(0,0,64,64);TX.flare=fc;}
   [c,x]=mkCanvas(32,32);const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(111,214,255,.9)');g.addColorStop(1,'rgba(111,214,255,0)');
@@ -5347,7 +5485,7 @@ TX.shade=mkShade();TX.shadeEyes=mkShadeEyes();
   x.fillStyle='#1a3a4a';x.fillRect(38,8,2,2);TX.hound=c;
   [c,x]=mkCanvas(48,40);x.strokeStyle='#b8902e';x.lineWidth=2;x.beginPath();x.moveTo(24,0);x.lineTo(24,14);x.stroke();x.beginPath();x.ellipse(24,22,20,6,0,0,Math.PI);x.stroke();
   x.fillStyle='#b8902e';x.fillRect(20,14,8,10);for(const a of [6,15,24,33,42]){x.fillStyle='#efe6cf';x.fillRect(a-1.5,14,3,8);x.fillStyle='#ffd27a';x.beginPath();x.ellipse(a,11,2,3.5,0,0,7);x.fill();}TX.chand=c;
-  TX.floor=[0,1,2,3,4,5,6,7].map(floorTex);TX.ceil=ceilTex();
+  TX.floor=[0,1,2,3,4,5,6,7,8,9,10].map(floorTex);TX.ceil=ceilTex();
 }
 
 // the seeker's mimicry: the same object, but rotten, and anything with a face is not quite right
@@ -5565,7 +5703,8 @@ function render3D(P,ang,feetZ,horOffC,role){
   (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))spr.push({x:cd.x,y:cd.y,z:(isUp(cd.x)?FH:0)+0.02,tex:TX.flare,hgt:.95,noFog:true,add:true,noZ:false,alpha:0.32+0.18*Math.sin(T*3+i)});});
   (M.candles||[]).forEach((cd,i)=>spr.push({x:cd.x,y:cd.y,z:isUp(cd.x)?FH:0,tex:(cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candle)),hgt:.62,glow:true,
     aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to snuff)'}:null}));
-  for(const [x,y] of M.chand)spr.push({x,y,z:(isUp(x)?F2:FH)-0.42,tex:TX.chand,hgt:.36,noFog:true});
+  for(const [x,y] of M.chand)spr.push({x,y,z:(isUp(x)?F2:FH)-0.42,tex:TX[M.lamp]||TX.chand,hgt:.36,noFog:true});
+  for(const i of (M.lifts||[]))spr.push({x:i%M.W+.5,y:Math.floor(i/M.W)+.5,z:isUp(i%M.W)?FH:0,tex:TX.lift,hgt:1.05});
   for(const di of (V.sl||[])){const d=M.doors[di];if(d)spr.push({x:d.x+.5,y:d.y+.5,z:isUp(d.x)?FH:0,tex:TX.salt,hgt:.07,noFog:true,flatOnFloor:true});}
   const hp=houndPos();if(hp){const rt=(hp.vx*Math.cos(ang+1.5708)+hp.vy*Math.sin(ang+1.5708))>=0,fr=hp.howl?0:Math.floor(T*9)%2;
     spr.push({x:hp.x,y:hp.y,z:ezAt(hp.x,hp.y)+(hp.howl?0:Math.abs(Math.sin(T*14))*.05),tex:(rt?TX.houndR:TX.houndL)[fr],hgt:.62,noFog:true,alpha:.95});
@@ -5796,7 +5935,8 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
     if(pz.note)put('n0',TX.note,pz.note[0],pz.note[1],isUp(pz.note[0])?FH:0,.55,{aim:{kind:'n',name:noteText()}});}}
   (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))put('ch'+i,TX.flare,cd.x,cd.y,(isUp(cd.x)?FH:0)+0.02,.95,{add:true,alpha:0.32+0.18*Math.sin(T*3+i)});});
   (M.candles||[]).forEach((cd,i)=>put('c'+i,cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candleLit),cd.x,cd.y,isUp(cd.x)?FH:0,.62,{glow:true,aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to light)'}:null}));
-  M.chand.forEach(([x,y],i)=>put('h'+i,TX.chand,x,y,(isUp(x)?2*FH:FH)-0.42,.36,{noFog:true}));
+  M.chand.forEach(([x,y],i)=>put('h'+i,TX[M.lamp]||TX.chand,x,y,(isUp(x)?2*FH:FH)-0.42,.36,{noFog:true}));
+  (M.lifts||[]).forEach((i,k)=>put('lift'+k,TX.lift,i%M.W+.5,Math.floor(i/M.W)+.5,isUp(i%M.W)?FH:0,1.05,{}));
   {const hp=houndPos();if(hp){const rt=(hp.vx*Math.cos(ang+1.5708)+hp.vy*Math.sin(ang+1.5708))>=0,fr=hp.howl?0:Math.floor(T*9)%2;
     put('hd',(rt?TX.houndR:TX.houndL)[fr],hp.x,hp.y,ezAt(hp.x,hp.y)+(hp.howl?0:Math.abs(Math.sin(T*14))*.05),.62,{noFog:true});
     put('hm',TX.mist,hp.x,hp.y,ezAt(hp.x,hp.y)-0.02,.3,{trans:true,raw:true,alpha:.65});}}
@@ -6030,8 +6170,8 @@ function sendSnap(msg){msg.q=H.game.tc;if(H.game.tc%3!==2)for(const c of NET.con
 function hostBroadcast(msg){for(const c of NET.conns.values())c.send(msg);handleMsg(msg);}
 function sendLobby(){
   const players=H.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,rt:p.rt||0,via:p.via||''}));
-  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode});
-  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode});pubUpdate();
+  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map});
+  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map});pubUpdate();
 }
 function onClientConn(c){
   c.pid=null;
@@ -6082,7 +6222,8 @@ function removePlayer(pid){
 }
 let BOTSKILL='normal';try{BOTSKILL=localStorage.getItem('hm-bots')||'normal';}catch(e){}
 let MODE0='classic';try{MODE0=localStorage.getItem('hm-mode')||'classic';}catch(e){}if(MODE0==='mimic'||MODE0==='phantom')MODE0='classic'; // Phantom is paused for now
-const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0};
+let MAP0='manor';try{MAP0=localStorage.getItem('hm-map')||'manor';}catch(e){}if(!MAPS[MAP0])MAP0='manor';
+const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0};
 function startGame(){
   Object.assign(CFG,HOSTSET);
   const order=H.players.map(p=>p.id);
@@ -6124,7 +6265,7 @@ function endRound(winner,why,by){
   g.phase='result';g.phaseEnd=t+CFG.result;
   const sk=g.ents[sid],r1=v=>Math.round(v*10)/10,wd=walkDist(h,sk),tr={h:g.trail.h.slice(-180).concat([[r1(h.x),r1(h.y)]])};
   g.seekers.forEach((id,k)=>{const e=g.ents[id];tr['s'+k]=g.trail.s[id].slice(-180).concat([[r1(e.x),r1(e.y)]]);});
-  hostBroadcast({t:'res',w:winner,why:why||'',chase:g.broke?1:0,lit:litCount(),p:h.p||'',at:Math.max(0,Math.round(CFG.seek-left)),gain,scores:g.scores,last:g.round+1>=g.rounds,sid,
+  hostBroadcast({t:'res',st:g.st?{snuff:g.st.snuff,ck:g.st.ck}:null,w:winner,why:why||'',chase:g.broke?1:0,lit:litCount(),p:h.p||'',at:Math.max(0,Math.round(CFG.seek-left)),gain,scores:g.scores,last:g.round+1>=g.rounds,sid,
     hp:[r1(h.x),r1(h.y)],sps:g.seekers.map(id=>[r1(g.ents[id].x),r1(g.ents[id].y)]),hr:roomAt(h.x,h.y),sr:roomAt(sk.x,sk.y),walk:wd<0?null:wd*CFG.M,tr});
 }
 function hostAction(id,a){
@@ -6152,7 +6293,7 @@ function hostAction(id,a){
     // it lets go: falls to the floor with a shriek, and needs a moment to gather itself before it can strike
     e.pz=phFloor(e.x,e.y);e.ps='floor';e.checkCd=Math.max(e.checkCd,t+0.45);hostBroadcast({t:'drop',by:id,x:Math.round(e.x*10)/10,y:Math.round(e.y*10)/10});
   }else if(a.a==='check'&&role==='seeker'&&g.phase==='seek'&&t>=e.checkCd&&t>=(e.stun||0)&&!(isPhantomMode()&&e.ps!=='floor')){
-    e.checkCd=t+0.6;const h=g.ents[g.hiderId];if(e.p)endMimic(id,t); // striking breaks the mimicry
+    e.checkCd=t+0.6;const h=g.ents[g.hiderId];if(e.p)endMimic(id,t);if(g.st)(g.st.ck[id]=g.st.ck[id]||[0,0])[0]++; // striking breaks the mimicry
     if(a.k==='h'){const d=dist3(h,e),same=isUp(h.x)===isUp(e.x),onStairs=inWell(toGround(h.x),h.y)||inWell(toGround(e.x),e.y);
       e.ck=0; // checking drops the cloak
       const hit=p=>{const d=dist3(p,e),same=isUp(p.x)===isUp(e.x),onStairs=inWell(toGround(p.x),p.y)||inWell(toGround(e.x),e.y);
@@ -6163,7 +6304,7 @@ function hostAction(id,a){
       if(hit(h)||(seen&&hit({x:seen.x,y:seen.y,z:h.z})))catchHider(id);return;}
     const pr=M.props[a.i|0];if(!pr||isUp(pr.x)!==isUp(e.x)||Math.hypot(pr.x-e.x,pr.y-e.y)>CFG.reach+0.8)return;
     // a wrong guess: no checking for a moment, longer each time you keep missing; a calm spell resets it
-    e.ck=0;if(t-e.lastMiss>20)e.misses=0;e.misses++;e.lastMiss=t;const wait=[2,4,6][Math.min(2,e.misses-1)];e.checkCd=t+wait;
+    e.ck=0;if(g.st&&g.st.ck[id])g.st.ck[id][1]++;if(t-e.lastMiss>20)e.misses=0;e.misses++;e.lastMiss=t;const wait=[2,4,6][Math.min(2,e.misses-1)];e.checkCd=t+wait;
     hostBroadcast({t:'miss',i:a.i|0,cd:wait,by:id});
   }else if(false&&a.a==='torch'&&role==='seeker'){
     e.to=e.to?0:1;
@@ -6214,7 +6355,7 @@ function hostTick(){
   const t=now(),r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;g.last=t;
   // solo tutorial: the hiding clock waits until the player has tried a disguise (or skipped)
   if(g.phase==='hide'&&g.hold)g.phaseEnd=t+CFG.hide;
-  if(g.phase==='hide'&&t>=g.phaseEnd){g.phase='seek';g.phaseEnd=t+CFG.seek;g.nextTaunt=Infinity;g.houndCdUntil=t+CFG.houndFirst;g.revealCdUntil=t+CFG.revealFirst;g.saltCdUntil=t;for(const id of g.seekers)g.ents[id].ckCd=t+CFG.cloakFirst;}
+  if(g.phase==='hide'&&t>=g.phaseEnd){g.phase='seek';g.phaseEnd=t+CFG.seek;g.st={snuff:[],ck:{},t0:t};g.nextTaunt=Infinity;g.houndCdUntil=t+CFG.houndFirst;g.revealCdUntil=t+CFG.revealFirst;g.saltCdUntil=t;for(const id of g.seekers)g.ents[id].ckCd=t+CFG.cloakFirst;}
   else if(g.phase==='seek'&&t>=g.phaseEnd){endRound('seeker','time');}
   else if(g.phase==='result'&&t>=g.phaseEnd){
     g.round++;
@@ -6241,7 +6382,7 @@ function hostTick(){
       if(typeof inp.x==='number'&&typeof inp.y==='number'){
         const d=flatDist(inp,e),maxD=(role==='seeker'?CFG.sSpeed:CFG.hSpeed)*CFG.sprintMul*1.4*Math.min(1.5,t-(e.lu||t))+0.9;
         if(d<0.001)e.lu=t;
-        else if(d<=maxD&&canOccupy(inp.x,inp.y,CFG.R*0.9)){e.x=inp.x;e.y=inp.y;e.lu=t;}
+        else if((d<=maxD||(M.links&&M.links.size&&[...M.links.values()].includes(tileOf(inp.x,inp.y))&&nearLift(e)))&&canOccupy(inp.x,inp.y,CFG.R*0.9)){e.x=inp.x;e.y=inp.y;e.lu=t;}
       }
       if(!inp.mv)continue;
       const run=t<e.su,quiet=inp.sn&&!run;e.m=role==='hider'&&quiet?1:2;
@@ -6261,7 +6402,7 @@ function hostTick(){
     // candle being lit: cancelled if the hider walks away; done after lightTime
     if(g.phase==='seek'&&g.lightI>=0){const c=M.candles[g.lightI];
       if(!c||c.lit||isUp(c.x)!==isUp(h.x)||Math.hypot(c.x-h.x,c.y-h.y)>1.6)g.lightI=-1;
-      else if(t-g.lightT>=CFG.lightTime){c.lit=1;const i=g.lightI;g.lightI=-1;buildLight(M);const n=litCount();
+      else if(t-g.lightT>=CFG.lightTime){c.lit=1;if(g.st)g.st.snuff.push([Math.round(t-g.st.t0),roomAt(c.x,c.y),c.w||1]);const i=g.lightI;g.lightI=-1;buildLight(M);const n=litCount();
         g.clue={x:c.x,y:c.y,t,kind:'candle'};hostBroadcast({t:'candle',i,n});if(n>=CFG.candlesNeed){endRound('hider','candles');return;}}}
     if(g.phase==='seek'&&g.salt.length){const di=doorAt[tileOf(h.x,h.y)];if(di>=0&&g.salt.includes(di)){g.salt=g.salt.filter(x=>x!==di);g.clue={x:h.x,y:h.y,t,kind:'salt'};hostBroadcast({t:'salted',i:di});}}
   }
@@ -6518,7 +6659,7 @@ function handleMsg(m){
   NET.lastHost=now();
   if(m.t==='lobby'){
     clearTimeout(joinTimer);NET.me=m.you;V=null;voiceAuto();
-    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`Mode: <b>${MN[m.mode]||'Classic'}</b>`;}
+    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Mode: <b>${MN[m.mode]||'Classic'}</b>`;}
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
     $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li data-pid="${esc(p.id)}"><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
@@ -6584,7 +6725,7 @@ function handleMsg(m){
       :m.why==='time'?`Time's up. ${hn} only snuffed ${m.lit} of the ${CFG.candlesNeed} candles needed${dis}, hiding in ${where}.${m.walk!=null?` ${sn} was a ${m.walk} m walk away.`:''}`
       :`${sn} found ${hn}${dis} (${where}) after ${fmt(m.at)}, with ${m.lit} of ${CFG.candlesNeed} candles snuffed.`;
     const showRes=()=>{if(!V||V.res!==m)return;$('hud').style.opacity='';
-      overlay(`<h2 style="color:${m.w==='seeker'?ROLE.seeker.c:ROLE.hider.c}">${title}</h2><p class="sub">${sub}</p>${scoreList(m.scores,m.gain)}<p class="small">${m.last?'Final scores coming up…':'Next round starting soon. Roles rotate.'}</p>`);
+      overlay(`<h2 style="color:${m.w==='seeker'?ROLE.seeker.c:ROLE.hider.c}">${title}</h2><p class="sub">${sub}</p>${roundSummary(m)}${scoreList(m.scores,m.gain)}<p class="small">${m.last?'Final scores coming up…':'Next round starting soon. Roles rotate.'}</p>`);
       $('overlay').classList.add('result');};
     const r=myRole();
     if(m.w==='seeker'&&r==='hider'){ // caught: the seeker's face fills your screen, screaming
@@ -6864,6 +7005,9 @@ $('btnInvite').onclick=()=>{const t=$('inviteLink').dataset.full||$('inviteLink'
   const done=()=>{$('btnInvite').textContent='Copied!';setTimeout(()=>$('btnInvite').textContent='Copy invite link',1600);};
   try{navigator.clipboard.writeText(t).then(done,()=>{const r=document.createRange();r.selectNodeContents($('inviteLink'));getSelection().removeAllRanges();getSelection().addRange(r);});}catch(e){}};
 for(const [id,key] of [['optSeek','seek'],['optHide','hide'],['optBat','battery']]){$(id).value=String(HOSTSET[key]);$(id).onchange=()=>{HOSTSET[key]=+$(id).value;};}
+// which house: picked on the main menu (for games you host) and changeable in the lobby
+function setMap(k){if(!MAPS[k])return;HOSTSET.map=k;try{localStorage.setItem('hm-map',k);}catch(e){}document.querySelectorAll('.hp').forEach(b=>{b.classList.toggle('on',b.dataset.map===k);b.setAttribute('aria-pressed',b.dataset.map===k);});$('optMap').value=k;if(NET.host&&screen==='lobby')sendLobby();}
+document.querySelectorAll('.hp').forEach(b=>b.onclick=()=>setMap(b.dataset.map));$('optMap').onchange=()=>setMap($('optMap').value);setMap(HOSTSET.map);
 $('optMode').value=HOSTSET.mode;$('optMode').onchange=()=>{HOSTSET.mode=$('optMode').value;try{localStorage.setItem('hm-mode',HOSTSET.mode);}catch(e){}sendLobby();};
 $('optBots').value=HOSTSET.bots;$('optBots').onchange=()=>{HOSTSET.bots=$('optBots').value;try{localStorage.setItem('hm-bots',HOSTSET.bots);}catch(e){}};
 if(FAST)Object.assign(HOSTSET,{seek:CFG.seek,hide:CFG.hide});
@@ -7207,6 +7351,7 @@ function draw3D(role,myE){
   }
   if(rev>=0&&role==='seeker'){ctx.font="700 12px 'Chakra Petch',sans-serif";ctx.textAlign='left';const lbl='HIDER: '+roomLabel(rev).toUpperCase(),lw=ctx.measureText(lbl).width;ctx.fillStyle='#000c';ctx.fillRect(ox-6,oy-40,Math.max(mw+12,lw+12),20);ctx.fillStyle='#ff8a8a';ctx.fillText(lbl,ox,oy-26);}
   {const hp=houndPos();if(hp&&isUp(hp.x)===fl&&(role==='seeker'||SEEN[tileOf(hp.x,hp.y)])){ctx.fillStyle='#aaeaff';ctx.beginPath();ctx.arc(ox+(hp.x-x0)*ts,oy+hp.y*ts,ts*.55,0,7);ctx.fill();}}
+  for(const i of (M.lifts||[])){const lx=i%M.W;if(isUp(lx)!==fl)continue;ctx.fillStyle='#8fd0e0';ctx.fillRect(ox+(lx+.5-x0)*ts-ts*.35,oy+(Math.floor(i/M.W)+.5)*ts-ts*.35,ts*.7,ts*.7);}
   for(const cd of M.candles){if(isUp(cd.x)!==fl||(isSecretTile(tileOf(cd.x,cd.y))&&!M.secretOpen))continue;ctx.fillStyle=cd.lit?'#5a5048':'#ffd27a';ctx.beginPath();ctx.arc(ox+(cd.x-x0)*ts,oy+cd.y*ts,ts*(cd.lit?.55:.4),0,7);ctx.fill();}
   if(role==='seeker'&&V.strikeAt&&T<V.strikeAt.until){const s=V.strikeAt,k=(V.strikeAt.until-T)/5,ph=(T*1.6)%1;
     if(isUp(s.x)===fl){const sx=ox+(s.x-x0)*ts,sy=oy+s.y*ts;ctx.strokeStyle=`rgba(255,200,90,${(1-ph)*Math.min(1,k*2)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,ts*(0.8+ph*3.2),0,7);ctx.stroke();
@@ -7313,7 +7458,7 @@ function candleMarks(fl,T){
       ctx.font="600 11px Inter,sans-serif";ctx.textAlign='center';ctx.fillStyle='rgba(255,225,170,.85)';ctx.fillText(Math.round(d)+'m',p.x,p.y+r*2.6);}
     else chevron(relAng(c.x,c.y,PRED,myAng),'255,210,120',0.55,13,Math.min(CW,CH)*0.2*0.9);}
   const other=unlit.filter(c=>isUp(c.x)!==fl).length;
-  V.candleOther=other?`${other} unlit ${fl?'downstairs':'upstairs'}`:'';
+  V.candleOther=other?`${other} burning ${fl?'downstairs':'upstairs'}`:'';
 }
 
 /* ---------- smooth movement for everyone else ----------
@@ -7430,7 +7575,10 @@ function voiceAttach(peerId,pid,stream){
 }
 function voiceDetach(peerId){const p=VOICE.peers.get(peerId);if(!p)return;try{p.src.disconnect();p.g.disconnect();p.pan&&p.pan.disconnect();}catch(e){}try{p.el.srcObject=null;}catch(e){}VOICE.peers.delete(peerId);voiceUI();}
 // is there a clear line between two points (walls block, low furniture doesn't)?
-function voiceLOS(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.ceil(d/0.25);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(solidSight(Math.floor(x),Math.floor(y)))return false;}return true;}
+// 0 = clear line, 1 = through a thin wall (muffled), 2 = through stone (silent; the manor has no stone inside)
+function voiceWall(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.ceil(d/0.25);let r=0;for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n,tx=Math.floor(x),ty=Math.floor(y);
+  if(solidSight(tx,ty)){const j=ty*M.W+tx;if(M.walls==='thick'&&M.sp[j]!==4&&!M.ob[j])return 2;r=1;}}return r;}
+const voiceLOS=(a,b)=>voiceWall(a,b)===0;
 // how loud a player's voice is to me right now: {g: 0..1, f: low-pass Hz, p: pan -1..1}
 function voiceMix(pid){
   const full={g:1,f:12000,p:0};
@@ -7442,7 +7590,7 @@ function voiceMix(pid){
   if(isUp(A.x)!==isUp(B.x))return {g:0,f:12000,p:0};
   const d=Math.hypot(B.x-A.x,B.y-A.y);if(d>=CFG.voiceR)return {g:0,f:12000,p:0};
   let g=Math.pow(1-d/CFG.voiceR,1.2),f=11000;
-  if(!voiceLOS(A,B)){g*=0.5;f=650;}
+  const wl=voiceWall(A,B);if(wl===2)return {g:0,f:12000,p:0};if(wl===1){g*=0.5;f=650;}
   const rel=Math.atan2(B.y-A.y,B.x-A.x)-myAng;
   return {g:Math.min(1,g*1.15),f,p:Math.max(-0.85,Math.min(0.85,Math.sin(rel)))};
 }
@@ -7475,6 +7623,14 @@ $('ldCancel').onclick=()=>{hideLoad();try{location.href=location.pathname+locati
 // any error shown on the menu means the attempt is over: take the loading screen down
 try{new MutationObserver(()=>{if($('menuErr').textContent.trim())hideLoad();}).observe($('menuErr'),{childList:true,characterData:true,subtree:true});}catch(e){}
 document.body.classList.toggle('ears',typeof screen==='string'?(screen==='menu'||screen==='lobby'):true);
+
+// the round in numbers: when each candle went out, and how the seekers' checks went
+function roundSummary(m){
+  const st=m.st;if(!st)return '';
+  const sn=st.snuff.length?st.snuff.map(([t,ri,w])=>`${esc(M&&M.rooms[ri]?THEMES[M.rooms[ri].t].n:'?')}${w>1?' (×2)':''} <b>${fmt(t)}</b>`).join(' · '):'none';
+  const ck=Object.keys(st.ck).map(id=>{const [n,miss]=st.ck[id];return `${esc((V&&V.names[id])||'Seeker')}: <b>${n}</b> check${n===1?'':'s'}, ${miss} wrong`;}).join(' · ')||'no checks';
+  return `<div class="rsum"><div><span>Candles out</span>${sn}</div><div><span>Seekers</span>${ck}</div></div>`;
+}
 
 /* ---------- touch controls ---------- */
 const JOY={x:0,y:0};let joyId=null,joyO=null,lookId=null,lookX=0,lookY=0,btnKey='';
@@ -7559,8 +7715,9 @@ function drawMap(role,result,eyes){
   ctx.font=`700 ${Math.max(11,s*.6)}px 'Chakra Petch',sans-serif`;ctx.textAlign='center';ctx.fillStyle='#e8d9b8bb';
   {const [a]=toScreen(FW/2,0),[b]=toScreen(OX+FW/2,0),yy=toScreen(0,0)[1]-s*.35;ctx.fillText('DOWNSTAIRS',a,yy);ctx.fillText('UPSTAIRS',b,yy);}
   ctx.font=`600 ${Math.max(9,s*.4)}px 'Chakra Petch',sans-serif`;ctx.fillStyle='#ffffff55';
-  M.rooms.forEach(r=>{if(THEMES[r.t].secret&&!(M.puzzle&&M.puzzle.open))return;const [rx,ry]=toScreen(r.x,r.t==='hall'?14:r.t==='landing'?7.5:r.y);ctx.fillText(THEMES[r.t].n.toUpperCase(),rx,ry);});
+  M.rooms.forEach(r=>{if((THEMES[r.t].secret&&!(M.puzzle&&M.puzzle.open))||r.t==='passage')return;const [rx,ry]=toScreen(r.x,r.t==='hall'||r.t==='dayroom'?14:r.t==='landing'||r.t==='upperhall'?7.5:r.y);ctx.fillText(THEMES[r.t].n.toUpperCase(),rx,ry);});
   for(const [x,y] of M.chand){const [cx,cy]=toScreen(x,y);ctx.fillStyle='rgba(255,210,120,.5)';ctx.beginPath();ctx.arc(cx,cy,s*.25,0,7);ctx.fill();}
+  for(const i of (M.lifts||[])){const [lx,ly]=toScreen(i%M.W+.5,Math.floor(i/M.W)+.5);ctx.fillStyle='#8fd0e0';ctx.fillRect(lx-s*.3,ly-s*.3,s*.6,s*.6);ctx.fillStyle='#0c1418';ctx.font=`700 ${Math.max(8,s*.45)|0}px Inter,sans-serif`;ctx.textAlign='center';ctx.fillText('⇅',lx,ly+s*.16);}
   M.props.forEach((p,i)=>{if(isSecretTile(tileOf(p.x,p.y)))return;const t=TX.prop[p.k],h=s*Math.min(1.1,PT[p.k].h+0.35),w=h*t.width/t.height;let [px,py]=toScreen(p.x,p.y);if(V.wob[i]>T)px+=Math.sin(T*48)*s*.06;ctx.drawImage(t,px-w/2,py-h*0.8,w,h);});
   for(const cd of (M.candles||[])){if(isSecretTile(tileOf(cd.x,cd.y)))continue;const [cx2,cy2]=toScreen(cd.x,cd.y);ctx.fillStyle=cd.lit?'#4a4038':'#ffd27a';ctx.beginPath();ctx.arc(cx2,cy2,s*(cd.lit?.32:.22),0,7);ctx.fill();if(cd.lit){ctx.strokeStyle='rgba(255,210,120,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx2,cy2,s*.5,0,7);ctx.stroke();}}
   {const hp=houndPos();if(hp){const [hx,hy]=toScreen(hp.x,hp.y),w=s*.9;ctx.globalAlpha=.85;ctx.drawImage(TX.houndR[0],hx-w/2,hy-w*.5,w,w*40/64);ctx.globalAlpha=1;
@@ -7756,7 +7913,7 @@ function frame(){
       if(isPhantomMode()&&role==='seeker'){moving=phMove(dt,vx,vy,L,amt);if(moving)bobT+=dt*3;}
       else if(L>0.12){const run=myE.su>0||now()<NET.runUntil;let sp=role==='seeker'?CFG.sSpeed:CFG.hSpeed;if(run)sp*=CFG.sprintMul;
         const ox=PRED.x,oy=PRED.y;moveEnt(PRED,vx/L*sp*dt*amt,vy/L*sp*dt*amt);moving=Math.hypot(PRED.x-ox,PRED.y-oy)>0.0005;if(moving)bobT+=dt*sp*2.6;
-        if(stairJump(PRED))TPU=now()+0.5;}
+        {const sj=stairJump(PRED);if(sj){TPU=now()+0.5;if(sj==='lift'){toast(`You ride the dumbwaiter ${isUp(PRED.x)?'up':'down'}.`);noise(0.7,{type:'lowpass',freq:400,vol:.25});tone(110,0.6,{type:'square',vol:.04});}}}}
       const err=isPhantomMode()&&role==='seeker'?(isUp(myE.x)===isUp(PRED.x)||PRED.phase?Math.hypot(toGround(myE.x)-toGround(PRED.x),myE.y-PRED.y):0):flatDist(myE,PRED);if(NET.host?(err>2.5||(err>1&&!moving)):err>4.5)PRED={x:myE.x,y:myE.y};
     }
     const fx=Math.floor(PRED.x),fy=Math.floor(PRED.y);

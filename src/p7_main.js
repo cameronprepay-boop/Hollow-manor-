@@ -81,8 +81,9 @@ function drawMap(role,result,eyes){
   ctx.font=`700 ${Math.max(11,s*.6)}px 'Chakra Petch',sans-serif`;ctx.textAlign='center';ctx.fillStyle='#e8d9b8bb';
   {const [a]=toScreen(FW/2,0),[b]=toScreen(OX+FW/2,0),yy=toScreen(0,0)[1]-s*.35;ctx.fillText('DOWNSTAIRS',a,yy);ctx.fillText('UPSTAIRS',b,yy);}
   ctx.font=`600 ${Math.max(9,s*.4)}px 'Chakra Petch',sans-serif`;ctx.fillStyle='#ffffff55';
-  M.rooms.forEach(r=>{if(THEMES[r.t].secret&&!(M.puzzle&&M.puzzle.open))return;const [rx,ry]=toScreen(r.x,r.t==='hall'?14:r.t==='landing'?7.5:r.y);ctx.fillText(THEMES[r.t].n.toUpperCase(),rx,ry);});
+  M.rooms.forEach(r=>{if((THEMES[r.t].secret&&!(M.puzzle&&M.puzzle.open))||r.t==='passage')return;const [rx,ry]=toScreen(r.x,r.t==='hall'||r.t==='dayroom'?14:r.t==='landing'||r.t==='upperhall'?7.5:r.y);ctx.fillText(THEMES[r.t].n.toUpperCase(),rx,ry);});
   for(const [x,y] of M.chand){const [cx,cy]=toScreen(x,y);ctx.fillStyle='rgba(255,210,120,.5)';ctx.beginPath();ctx.arc(cx,cy,s*.25,0,7);ctx.fill();}
+  for(const i of (M.lifts||[])){const [lx,ly]=toScreen(i%M.W+.5,Math.floor(i/M.W)+.5);ctx.fillStyle='#8fd0e0';ctx.fillRect(lx-s*.3,ly-s*.3,s*.6,s*.6);ctx.fillStyle='#0c1418';ctx.font=`700 ${Math.max(8,s*.45)|0}px Inter,sans-serif`;ctx.textAlign='center';ctx.fillText('⇅',lx,ly+s*.16);}
   M.props.forEach((p,i)=>{if(isSecretTile(tileOf(p.x,p.y)))return;const t=TX.prop[p.k],h=s*Math.min(1.1,PT[p.k].h+0.35),w=h*t.width/t.height;let [px,py]=toScreen(p.x,p.y);if(V.wob[i]>T)px+=Math.sin(T*48)*s*.06;ctx.drawImage(t,px-w/2,py-h*0.8,w,h);});
   for(const cd of (M.candles||[])){if(isSecretTile(tileOf(cd.x,cd.y)))continue;const [cx2,cy2]=toScreen(cd.x,cd.y);ctx.fillStyle=cd.lit?'#4a4038':'#ffd27a';ctx.beginPath();ctx.arc(cx2,cy2,s*(cd.lit?.32:.22),0,7);ctx.fill();if(cd.lit){ctx.strokeStyle='rgba(255,210,120,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx2,cy2,s*.5,0,7);ctx.stroke();}}
   {const hp=houndPos();if(hp){const [hx,hy]=toScreen(hp.x,hp.y),w=s*.9;ctx.globalAlpha=.85;ctx.drawImage(TX.houndR[0],hx-w/2,hy-w*.5,w,w*40/64);ctx.globalAlpha=1;
@@ -278,7 +279,7 @@ function frame(){
       if(isPhantomMode()&&role==='seeker'){moving=phMove(dt,vx,vy,L,amt);if(moving)bobT+=dt*3;}
       else if(L>0.12){const run=myE.su>0||now()<NET.runUntil;let sp=role==='seeker'?CFG.sSpeed:CFG.hSpeed;if(run)sp*=CFG.sprintMul;
         const ox=PRED.x,oy=PRED.y;moveEnt(PRED,vx/L*sp*dt*amt,vy/L*sp*dt*amt);moving=Math.hypot(PRED.x-ox,PRED.y-oy)>0.0005;if(moving)bobT+=dt*sp*2.6;
-        if(stairJump(PRED))TPU=now()+0.5;}
+        {const sj=stairJump(PRED);if(sj){TPU=now()+0.5;if(sj==='lift'){toast(`You ride the dumbwaiter ${isUp(PRED.x)?'up':'down'}.`);noise(0.7,{type:'lowpass',freq:400,vol:.25});tone(110,0.6,{type:'square',vol:.04});}}}}
       const err=isPhantomMode()&&role==='seeker'?(isUp(myE.x)===isUp(PRED.x)||PRED.phase?Math.hypot(toGround(myE.x)-toGround(PRED.x),myE.y-PRED.y):0):flatDist(myE,PRED);if(NET.host?(err>2.5||(err>1&&!moving)):err>4.5)PRED={x:myE.x,y:myE.y};
     }
     const fx=Math.floor(PRED.x),fy=Math.floor(PRED.y);

@@ -4,8 +4,8 @@ function sendSnap(msg){msg.q=H.game.tc;if(H.game.tc%3!==2)for(const c of NET.con
 function hostBroadcast(msg){for(const c of NET.conns.values())c.send(msg);handleMsg(msg);}
 function sendLobby(){
   const players=H.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,rt:p.rt||0,via:p.via||''}));
-  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode});
-  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode});pubUpdate();
+  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map});
+  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map});pubUpdate();
 }
 function onClientConn(c){
   c.pid=null;
@@ -56,7 +56,8 @@ function removePlayer(pid){
 }
 let BOTSKILL='normal';try{BOTSKILL=localStorage.getItem('hm-bots')||'normal';}catch(e){}
 let MODE0='classic';try{MODE0=localStorage.getItem('hm-mode')||'classic';}catch(e){}if(MODE0==='mimic'||MODE0==='phantom')MODE0='classic'; // Phantom is paused for now
-const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0};
+let MAP0='manor';try{MAP0=localStorage.getItem('hm-map')||'manor';}catch(e){}if(!MAPS[MAP0])MAP0='manor';
+const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0};
 function startGame(){
   Object.assign(CFG,HOSTSET);
   const order=H.players.map(p=>p.id);
@@ -98,7 +99,7 @@ function endRound(winner,why,by){
   g.phase='result';g.phaseEnd=t+CFG.result;
   const sk=g.ents[sid],r1=v=>Math.round(v*10)/10,wd=walkDist(h,sk),tr={h:g.trail.h.slice(-180).concat([[r1(h.x),r1(h.y)]])};
   g.seekers.forEach((id,k)=>{const e=g.ents[id];tr['s'+k]=g.trail.s[id].slice(-180).concat([[r1(e.x),r1(e.y)]]);});
-  hostBroadcast({t:'res',w:winner,why:why||'',chase:g.broke?1:0,lit:litCount(),p:h.p||'',at:Math.max(0,Math.round(CFG.seek-left)),gain,scores:g.scores,last:g.round+1>=g.rounds,sid,
+  hostBroadcast({t:'res',st:g.st?{snuff:g.st.snuff,ck:g.st.ck}:null,w:winner,why:why||'',chase:g.broke?1:0,lit:litCount(),p:h.p||'',at:Math.max(0,Math.round(CFG.seek-left)),gain,scores:g.scores,last:g.round+1>=g.rounds,sid,
     hp:[r1(h.x),r1(h.y)],sps:g.seekers.map(id=>[r1(g.ents[id].x),r1(g.ents[id].y)]),hr:roomAt(h.x,h.y),sr:roomAt(sk.x,sk.y),walk:wd<0?null:wd*CFG.M,tr});
 }
 function hostAction(id,a){
@@ -126,7 +127,7 @@ function hostAction(id,a){
     // it lets go: falls to the floor with a shriek, and needs a moment to gather itself before it can strike
     e.pz=phFloor(e.x,e.y);e.ps='floor';e.checkCd=Math.max(e.checkCd,t+0.45);hostBroadcast({t:'drop',by:id,x:Math.round(e.x*10)/10,y:Math.round(e.y*10)/10});
   }else if(a.a==='check'&&role==='seeker'&&g.phase==='seek'&&t>=e.checkCd&&t>=(e.stun||0)&&!(isPhantomMode()&&e.ps!=='floor')){
-    e.checkCd=t+0.6;const h=g.ents[g.hiderId];if(e.p)endMimic(id,t); // striking breaks the mimicry
+    e.checkCd=t+0.6;const h=g.ents[g.hiderId];if(e.p)endMimic(id,t);if(g.st)(g.st.ck[id]=g.st.ck[id]||[0,0])[0]++; // striking breaks the mimicry
     if(a.k==='h'){const d=dist3(h,e),same=isUp(h.x)===isUp(e.x),onStairs=inWell(toGround(h.x),h.y)||inWell(toGround(e.x),e.y);
       e.ck=0; // checking drops the cloak
       const hit=p=>{const d=dist3(p,e),same=isUp(p.x)===isUp(e.x),onStairs=inWell(toGround(p.x),p.y)||inWell(toGround(e.x),e.y);
@@ -137,7 +138,7 @@ function hostAction(id,a){
       if(hit(h)||(seen&&hit({x:seen.x,y:seen.y,z:h.z})))catchHider(id);return;}
     const pr=M.props[a.i|0];if(!pr||isUp(pr.x)!==isUp(e.x)||Math.hypot(pr.x-e.x,pr.y-e.y)>CFG.reach+0.8)return;
     // a wrong guess: no checking for a moment, longer each time you keep missing; a calm spell resets it
-    e.ck=0;if(t-e.lastMiss>20)e.misses=0;e.misses++;e.lastMiss=t;const wait=[2,4,6][Math.min(2,e.misses-1)];e.checkCd=t+wait;
+    e.ck=0;if(g.st&&g.st.ck[id])g.st.ck[id][1]++;if(t-e.lastMiss>20)e.misses=0;e.misses++;e.lastMiss=t;const wait=[2,4,6][Math.min(2,e.misses-1)];e.checkCd=t+wait;
     hostBroadcast({t:'miss',i:a.i|0,cd:wait,by:id});
   }else if(false&&a.a==='torch'&&role==='seeker'){
     e.to=e.to?0:1;
@@ -188,7 +189,7 @@ function hostTick(){
   const t=now(),r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;g.last=t;
   // solo tutorial: the hiding clock waits until the player has tried a disguise (or skipped)
   if(g.phase==='hide'&&g.hold)g.phaseEnd=t+CFG.hide;
-  if(g.phase==='hide'&&t>=g.phaseEnd){g.phase='seek';g.phaseEnd=t+CFG.seek;g.nextTaunt=Infinity;g.houndCdUntil=t+CFG.houndFirst;g.revealCdUntil=t+CFG.revealFirst;g.saltCdUntil=t;for(const id of g.seekers)g.ents[id].ckCd=t+CFG.cloakFirst;}
+  if(g.phase==='hide'&&t>=g.phaseEnd){g.phase='seek';g.phaseEnd=t+CFG.seek;g.st={snuff:[],ck:{},t0:t};g.nextTaunt=Infinity;g.houndCdUntil=t+CFG.houndFirst;g.revealCdUntil=t+CFG.revealFirst;g.saltCdUntil=t;for(const id of g.seekers)g.ents[id].ckCd=t+CFG.cloakFirst;}
   else if(g.phase==='seek'&&t>=g.phaseEnd){endRound('seeker','time');}
   else if(g.phase==='result'&&t>=g.phaseEnd){
     g.round++;
@@ -215,7 +216,7 @@ function hostTick(){
       if(typeof inp.x==='number'&&typeof inp.y==='number'){
         const d=flatDist(inp,e),maxD=(role==='seeker'?CFG.sSpeed:CFG.hSpeed)*CFG.sprintMul*1.4*Math.min(1.5,t-(e.lu||t))+0.9;
         if(d<0.001)e.lu=t;
-        else if(d<=maxD&&canOccupy(inp.x,inp.y,CFG.R*0.9)){e.x=inp.x;e.y=inp.y;e.lu=t;}
+        else if((d<=maxD||(M.links&&M.links.size&&[...M.links.values()].includes(tileOf(inp.x,inp.y))&&nearLift(e)))&&canOccupy(inp.x,inp.y,CFG.R*0.9)){e.x=inp.x;e.y=inp.y;e.lu=t;}
       }
       if(!inp.mv)continue;
       const run=t<e.su,quiet=inp.sn&&!run;e.m=role==='hider'&&quiet?1:2;
@@ -235,7 +236,7 @@ function hostTick(){
     // candle being lit: cancelled if the hider walks away; done after lightTime
     if(g.phase==='seek'&&g.lightI>=0){const c=M.candles[g.lightI];
       if(!c||c.lit||isUp(c.x)!==isUp(h.x)||Math.hypot(c.x-h.x,c.y-h.y)>1.6)g.lightI=-1;
-      else if(t-g.lightT>=CFG.lightTime){c.lit=1;const i=g.lightI;g.lightI=-1;buildLight(M);const n=litCount();
+      else if(t-g.lightT>=CFG.lightTime){c.lit=1;if(g.st)g.st.snuff.push([Math.round(t-g.st.t0),roomAt(c.x,c.y),c.w||1]);const i=g.lightI;g.lightI=-1;buildLight(M);const n=litCount();
         g.clue={x:c.x,y:c.y,t,kind:'candle'};hostBroadcast({t:'candle',i,n});if(n>=CFG.candlesNeed){endRound('hider','candles');return;}}}
     if(g.phase==='seek'&&g.salt.length){const di=doorAt[tileOf(h.x,h.y)];if(di>=0&&g.salt.includes(di)){g.salt=g.salt.filter(x=>x!==di);g.clue={x:h.x,y:h.y,t,kind:'salt'};hostBroadcast({t:'salted',i:di});}}
   }

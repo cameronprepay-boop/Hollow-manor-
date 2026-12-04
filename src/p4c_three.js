@@ -171,7 +171,8 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
     if(pz.note)put('n0',TX.note,pz.note[0],pz.note[1],isUp(pz.note[0])?FH:0,.55,{aim:{kind:'n',name:noteText()}});}}
   (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))put('ch'+i,TX.flare,cd.x,cd.y,(isUp(cd.x)?FH:0)+0.02,.95,{add:true,alpha:0.32+0.18*Math.sin(T*3+i)});});
   (M.candles||[]).forEach((cd,i)=>put('c'+i,cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candleLit),cd.x,cd.y,isUp(cd.x)?FH:0,.62,{glow:true,aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to light)'}:null}));
-  M.chand.forEach(([x,y],i)=>put('h'+i,TX.chand,x,y,(isUp(x)?2*FH:FH)-0.42,.36,{noFog:true}));
+  M.chand.forEach(([x,y],i)=>put('h'+i,TX[M.lamp]||TX.chand,x,y,(isUp(x)?2*FH:FH)-0.42,.36,{noFog:true}));
+  (M.lifts||[]).forEach((i,k)=>put('lift'+k,TX.lift,i%M.W+.5,Math.floor(i/M.W)+.5,isUp(i%M.W)?FH:0,1.05,{}));
   {const hp=houndPos();if(hp){const rt=(hp.vx*Math.cos(ang+1.5708)+hp.vy*Math.sin(ang+1.5708))>=0,fr=hp.howl?0:Math.floor(T*9)%2;
     put('hd',(rt?TX.houndR:TX.houndL)[fr],hp.x,hp.y,ezAt(hp.x,hp.y)+(hp.howl?0:Math.abs(Math.sin(T*14))*.05),.62,{noFog:true});
     put('hm',TX.mist,hp.x,hp.y,ezAt(hp.x,hp.y)-0.02,.3,{trans:true,raw:true,alpha:.65});}}

@@ -7,7 +7,7 @@ const TOUCH=/[?&]touch\b/.test(location.search)||matchMedia('(pointer:coarse)').
 if(TOUCH)document.body.classList.add('touch');
 const FAST=/[?&]fast\b/.test(location.search);
 // game rules (the host can change hide/seek/torch battery in the lobby; they are sent to everyone each round)
-const CFG={hide:25,seek:150,result:10,battery:100,drain:0.3,missCost:15,candles:5,candlesNeed:4,lightTime:5,voiceR:9,strikeR:9,screamCd:15,screamR:6,saltCd:20,saltMax:3,reach:3,taunt1:15,tauntEvery:25,wobCd:6,
+const CFG={hide:25,seek:180,result:10,battery:100,drain:0.3,missCost:15,candles:5,candlesNeed:4,lightTime:5,voiceR:9,strikeR:9,screamCd:15,screamR:6,saltCd:20,saltMax:3,reach:3,taunt1:15,tauntEvery:25,wobCd:6,
   houndFirst:30,houndCd:45,houndSpeed:5,howl:4,revealFirst:30,revealCd:45,revealDur:4,
   cloakFirst:15,cloakCd:35,cloakDur:5,seekPower:'mimic',mimicCd:30,mimicMax:40,rotR:3,flash:1.1,chaseLock:6,chaseStun:2,chaseRun:4,curiosities:4,
   hSpeed:3.8,sneak:1.8,sSpeed:3.6,R:0.28,tag:0.62,doorT:4,doorCd:3,maxClosed:2,pingCd:1.2,pingDur:3,
