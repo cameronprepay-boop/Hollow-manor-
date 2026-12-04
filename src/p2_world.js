@@ -61,21 +61,21 @@ const ASY0=['#############################',
 '#P=YYYYYY#HHHHHHHHH#GGGGGGGG#',
 '#############################'];
 const ASY1=['#############################',
-'#m=WWWWWW#AAAAAAAAA#VVVVVVVV#',
-'#F=WeWWeW#AAAAAAAAAdVeVVeVVe#',
-'#F=WeWWeWdAAAAAAAAA#VeVVeVVe#',
-'#FdWWWWWW#AAAAAAAAA#VVVVVVVV#',
+'#m=WWWWWx#AAAAAAAAA#VVVV#NNN#',
+'#F=WWWWWW#AAAAAAAAAdVeVV#NNN#',
+'#F=WWWWWWdAAAAAAAAA#VeVV#NNN#',
+'#FdWWWWWW#AAAAAAAAA#VVVV##d##',
 '#F=WWWWWW#AATTTTTAA#VVVVVVVV#',
-'#F=WeWWeW#AwOOOOOwA#VeVVeVVV#',
-'#F=WWWWWW#AwOOOOOwA#VeVVeVVV#',
+'#F=WWWWWW#AwOOOOOwA#VeVVeVVe#',
+'#F=xWWWWW#AwOOOOOwA#VeVVeVVe#',
 '#F===d===#AwOOOOOwA#VVVVVVVV#',
 '#F=JJJJJJ#AwOOOOOwA#====d===#',
 '#F=JkJkJk#d#######d#EEEEEEEE#',
-'#FdJJJJJJ#XXXXXXXXX#EEEE#EEE#',
-'#F=###JJJ#XXXXXXXXX#EEEE#EEE#',
-'#F=ZZZ#JJdXXXXXXXXXdEEEEdEEE#',
-'#FQZZZQJJ#XXXXXXXXX#EEEE#EEE#',
-'#F=ZZZ#JJ#XXXXXXXXX#EEEE#EEE#',
+'#FdJJJJJJ#XXXXXXXXX#EEEE#KKK#',
+'#F=###JJJ#XXXXXXXXX#EEEE#KKK#',
+'#F=ZZZ#JJdXXXXXXXXXdEEEEdKKK#',
+'#FQZZZQJJ#XXXXXXXXX#EEEE#KKK#',
+'#F=ZZZ#JJ#XXXXXXXXX#EEEE#KKK#',
 '#############################'];
 const FW=29,OX=31; // the upstairs floor is stored to the right of the ground floor in one shared grid, but drawn directly above it
 const FH=1.5; // floor-to-floor height: the stairs climb exactly this much
@@ -95,9 +95,13 @@ const THEMES={
   hydro:{n:'Hydrotherapy',w:['#3f5c5a','#5a807c'],p:'asy',f:'#3e4a48',ft:2,props:['bathtub','bathtub','bucket','bucket','stool','ivstand','wheelchair','mop','crate']},
   morgue:{n:'Morgue',w:['#3d4446','#56605f'],p:'asy',f:'#3a3c3a',ft:2,props:['gurney','gurney','gurney','coffin','bucket','crate','crate','lamp','stool','trolley']},
   passage:{n:'Service Passage',w:['#3a2f26','#4a3b2e'],p:'stripe',f:'#2e241a',ft:1,props:['crate','bucket','barrel','mop']},
-  upperhall:{n:'Upper Hall',w:['#4f5a4a','#6e7a62'],p:'asy',f:'#4a4436',ft:8,props:['wheelchair','chair','chair','plant','clock','lamp','vase','mannequin','stool']},
+  upperhall:{n:'Upper Hall',w:['#4f5a4a','#6e7a62'],p:'asy',f:'#4a4436',ft:8,props:['wheelchair','wheelchair','gurney','ivstand','chair','clock','trolley','mannequin','stool','plant']},
+  // the children's ward is packed: so many dolls and bears that every one of them could be someone
+  childward:{n:'Children\'s Ward',w:['#5e4c5a','#7a6476'],p:'stripe',f:'#3a2e2a',ft:0,props:['doll','doll','doll','doll','doll','doll','doll','doll','doll','doll','doll','teddy','teddy','teddy','teddy','teddy','teddy','teddy','teddy','teddy','teddy','teddy','horse','horse','pram','birdcage','chair','books','doll','teddy']},
+  panic:{n:'Panic Room',sealed:1,w:['#3e4244','#52585a'],p:'asy',f:'#2e3032',ft:2,props:['stool','bucket','chair','crate','lamp']},
+  isolation:{n:'Isolation',sealed:1,w:['#7a7260','#66604e'],p:'pad',f:'#4a4436',ft:9,props:['bucket','doll','stool']},
   wardA:{n:'North Ward',w:['#5a5f4c','#787e66'],p:'asy',f:'#4a4436',ft:8,props:['teddy','doll','chair','chair','ivstand','wheelchair','lamp','stool','bucket']},
-  wardB:{n:'South Ward',w:['#57504a','#766c62'],p:'asy',f:'#4a4436',ft:8,props:['chair','stool','mannequin','doll','teddy','books','ivstand','wheelchair','bucket','lamp']},
+  wardB:{n:'South Ward',w:['#57504a','#766c62'],p:'asy',f:'#4a4436',ft:8,props:['gurney','gurney','ivstand','ivstand','ivstand','wheelchair','wheelchair','trolley','stool','bucket','mannequin','chair']},
   records:{n:'Records Room',w:['#4a3d2a','#5c4c34'],p:'stripe',f:'#3a2c1e',ft:1,props:['filing','filing','filing','books','books','books','typewriter','chair','lamp','clock']},
   chapel:{n:'Chapel',w:['#3a3050','#4a3e64'],p:'damask',f:'#3a2a1c',ft:5,props:['pew','pew','pew','pew','candelabra','candelabra','vase','plant','piano']},
   cells:{n:'Padded Cells',w:['#cfc7b0','#b8af96'],p:'pad',f:'#5a5448',ft:9,props:['stool','bucket','doll','teddy','chair','mop']},
@@ -112,12 +116,12 @@ const MAPS={
     chand:[[14.5,12.5],[4.5,8.5],[OX_+14.5,2.5],[OX_+24,12.5]],lamp:'chand',walls:'thin',
     rugs:[[0,13,10,15,15,4],[0,3,5,6,12,5],[1,21,7,25,11,4],[1,11,1,17,3,4],[1,3,4,6,6,5]]},
   asylum:{name:'The Asylum',F:[ASY0,ASY1],
-    rooms:[['R','refectory'],['HS','dayroom'],['I','infirmary'],['W','wardA'],['AT','upperhall'],['J','records'],['V','wardB'],['Z','office'],['Y','hydro'],['G','morgue'],['X','chapel'],['E','cells'],['P','passage'],['F','passage']],
+    rooms:[['R','refectory'],['HS','dayroom'],['I','infirmary'],['W','childward'],['AT','upperhall'],['J','records'],['V','wardB'],['Z','office'],['Y','hydro'],['G','morgue'],['X','chapel'],['E','cells'],['P','passage'],['F','passage'],['N','panic'],['K','isolation']],
     chand:[[14.5,12.5],[5.5,4.5],[5.5,12.5],[23.5,4],[23.5,12],[OX_+14.5,2.5],[OX_+5.5,4],[OX_+23.5,4.5],[OX_+14.5,13],[OX_+22,12.5]],lamp:'bulb',walls:'thick',
     rugs:[[1,12,11,16,15,4]],
     // candle spots, chosen to force choices: a pair deep in the cells, the busy Day Room, one only the servants' passage reaches...
     candles:{pair:[[OX_+26.5,11.5],[OX_+26.5,14.5]],always:[[14.5,2.5],[1.5,8.5]],
-      other:[[7.5,6.5],[22.5,3.5],[25.5,13.5],[OX_+14.5,14.5],[OX_+5.5,5.5],[4.5,13.5],[OX_+22.5,4.5]]}}
+      other:[[7.5,6.5],[22.5,3.5],[25.5,13.5],[OX_+14.5,14.5],[OX_+5.5,5.5],[4.5,13.5],[OX_+22.5,4.5],[OX_+26.5,2.5]]}}
 };
 const curMap=()=>MAPS[(typeof CFG!=='undefined'&&CFG.map)]||MAPS.manor;
 const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot'];
@@ -186,6 +190,7 @@ function buildMansion(){
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!g[i]||ob[i]||sp[i])continue;
     const lx=isUp(x)?x-OX:x;if(lx<0||lx>=FW)continue;
     const nextTo=[i+1,i-1,i+W,i-W].some(n=>n>=0&&n<N&&room[n]>=0&&!g[n]);if(!nextTo)continue;
+    if([i+1,i-1,i+W,i-W].some(n=>n>=0&&n<N&&room[n]>=0&&!g[n]&&THEMES[MP.rooms[room[n]][1]].sealed))continue; // sealed rooms: no windows, no pictures
     const outer=lx===0||lx===FW-1||y===0||y===H-1;
     if(outer&&(x*3+y*7)%5===1)sp[i]=2;else if(!outer&&(x*7+y*13)%9===0)sp[i]=3;else if(outer&&(x*5+y*11)%13===4)sp[i]=3;}
   const rooms=MP.rooms.map(([ls,t],ri)=>{let sx=0,sy=0,n=0;for(let i=0;i<N;i++)if(room[i]===ri&&!g[i]){sx+=i%W+.5;sy+=Math.floor(i/W)+.5;n++;}

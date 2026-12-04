@@ -307,7 +307,7 @@ function frame(){
   // players connected to someone else's game see their ping to the host
   const pg=!NET.host&&!NET.local&&NET.rtt>0?`<span class="ping ${pingCls(NET.rtt)}">${NET.rtt} ms${NET.path==='relay'?' · relay':''}</span>`:'';
   setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Snuffed ${litCount()}/${CFG.candlesNeed}${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${candleList()}</div>`:''}${pg}`);
-  setHud('hGoal',result?'':goalText(role,myE)+goalSub(role,myE));setHud('hLegend',result||TOUCH?'':legendHTML(role,myE));
+  {const g=goalShow(role,myE,result);setHud('hGoal',g.html);const el=$('hGoal');el.classList.toggle('gone',!g.on);el.classList.toggle('low',g.low);}setHud('hLegend',result||TOUCH?'':legendHTML(role,myE));
   $('hLegend').classList.toggle('hidden',!!result||TOUCH);
   if(0)setHud('hKeys',result?'':esc(role==='seeker'&&isPhantomMode()?'WASD move · Mouse look · Space rise (hold at the ceiling to pass up through it) · Shift sink · Click or E: check from the floor, or drop down · Esc frees mouse':role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
   let banner='',status='';
@@ -401,6 +401,26 @@ function voiceTalkUI(){
   let t='';if(screen==='game'&&V&&V.roles&&V.roles[NET.me]==='seeker'){const ps=(V.seekers||[]).filter(id=>id!==NET.me&&voiceTalking(id));if(ps.length)t='🔊 '+ps.map(id=>esc(V.names[id]||'Partner')).join(', ');}
   else if(screen==='game'&&V&&(V.ph==='result'||V.res)){const ps=Object.keys(V.roles||{}).filter(id=>id!==NET.me&&voiceTalking(id));if(ps.length)t='🔊 '+ps.map(id=>esc(V.names[id]||'')).join(', ');}
   setHud('hTalk',t);
+}
+// when the goal line is on screen: 8 s at the top as each phase starts, then gone; every 45 s it comes back
+// for 6 s low down, out of the way. Urgent moments (a chase, being dazzled, mimicking, snuffing) show low at once.
+const GOAL={key:'',until:0,next:0,top:false,html:''};
+function goalUrgent(role,me){
+  if(!V||!me)return '';
+  if(role==='hider'){if(V.lk>0&&!me.p)return 'You were caught once! Run, or turn into something right now.';if(V.lighting)return 'Snuffing… stay next to the candle until it goes out (5 s).';return '';}
+  if(role==='seeker'){if(V.flashW&&now()-V.flashW<CFG.flash)return 'Dazzled! They burst out: get after them.';if(V.lk>0)return `Chase! Tag the hider before they hide again (${Math.ceil(V.lk)}s).`;
+    if(me.p)return `You're mimicking a ${PT[me.p].n} (${Math.ceil(me.mi||0)}s). Keep still; strike when the hider comes close.`;
+    if(V.strikeAt&&now()<V.strikeAt.until)return 'Someone is snuffing a candle: check your map!';}
+  return '';
+}
+function goalShow(role,me,result){
+  if(result||!V||!me||(V.ph!=='hide'&&V.ph!=='seek'))return {html:GOAL.html,on:false,low:GOAL.top===false};
+  const T=now(),key=role+V.ph,u=goalUrgent(role,me);
+  if(key!==GOAL.key){GOAL.key=key;GOAL.until=T+8;GOAL.top=true;GOAL.next=T+45;}
+  if(u){GOAL.html=u;return {html:u,on:true,low:true};}
+  if(T>=GOAL.next){GOAL.until=T+6;GOAL.top=false;GOAL.next=T+45;}
+  const on=T<GOAL.until;if(on)GOAL.html=goalText(role,me)+goalSub(role,me);
+  return {html:GOAL.html,on,low:!GOAL.top};
 }
 }
 
