@@ -1,6 +1,7 @@
 /* ---------- shared client state ---------- */
 let V=null,RP={},screen='menu',joinTimer=null;
 function show(name){
+  if(name!=='menu')hideLoad();
   screen=name;musicFor(name);if(name==='menu')voiceStop();
   $('menu').classList.toggle('hidden',name!=='menu');$('lobby').classList.toggle('hidden',name!=='lobby');
   $('cv').classList.toggle('hidden',name!=='game');if(name!=='game')$('hud').style.opacity='';$('hud').classList.toggle('hidden',name!=='game');
@@ -266,7 +267,7 @@ function connLost(why){
   };
   attempt();
 }
-function alertMenu(why){show('menu');$('menuErr').textContent=why;NET.hostConn=null;$('recon').classList.add('hidden');$('btnJoin').disabled=false;if(NET.code)$('code').value=NET.code;}
+function alertMenu(why){show('menu');hideLoad();$('menuErr').textContent=why;NET.hostConn=null;$('recon').classList.add('hidden');$('btnJoin').disabled=false;if(NET.code)$('code').value=NET.code;}
 
 /* ---------- menu, lobby, settings ---------- */
 try{$('name').value=localStorage.getItem('shutters-name')||'';}catch(e){}
@@ -275,18 +276,18 @@ const myName=()=>{const n=$('name').value.trim().slice(0,12)||'Player';try{local
 {const j=(URLP.get('join')||'').toUpperCase();if(/^[A-Z]{4}$/.test(j)){$('code').value=j;$('menuErr').innerHTML=`<span style="color:var(--dim)">You've been invited to game <b>${j}</b>. Enter your name and tap Join.</span>`;}}
 $('btnCreate').onclick=()=>{
   $('menuErr').textContent='';const name=myName(),local=$('local').checked,code=randCode();NET.solo=false;
-  $('btnCreate').disabled=true;
+  $('btnCreate').disabled=true;showLoad('Opening the house…','Setting up your game. This takes a few seconds.');
   hostOpen(code,local,()=>{NET.host=true;NET.me='host';NET.code=code;NET.local=local;H.players=[{id:'host',name}];sendLobby();netUpd();},
-    e=>{$('btnCreate').disabled=false;$('menuErr').textContent=e;});
+    e=>{$('btnCreate').disabled=false;hideLoad();$('menuErr').textContent=e;});
 };
 $('btnJoin').onclick=()=>{
   $('menuErr').textContent='';const code=$('code').value.trim().toUpperCase();
   if(!/^[A-Z]{4}$/.test(code)){$('menuErr').textContent='Enter the 4-letter code from the host\'s screen.';return;}
-  const name=myName(),local=$('local').checked;$('menuErr').innerHTML=`<span style="color:var(--dim)">Looking for game ${code}… (can take up to 20 seconds)</span>`;
+  const name=myName(),local=$('local').checked;showLoad(`Knocking on game ${code}…`,'Looking for the host. This can take up to 20 seconds.');
   $('btnJoin').disabled=true;NET.myName=name;NET.solo=false;
   clientOpen(code,local,c=>{$('btnJoin').disabled=false;bindHost(c,code,local);
-    joinTimer=setTimeout(()=>{if(screen==='menu')$('menuErr').textContent=local?'No game with that code in another window. Is Practice mode ticked there too?':'Reached the host, but their game didn\'t answer. Ask them to check they\'re still in the lobby, then tap Join again.';},4000);
-  },e=>{$('btnJoin').disabled=false;$('menuErr').textContent=e;});
+    joinTimer=setTimeout(()=>{if(screen==='menu')hideLoad(),$('menuErr').textContent=local?'No game with that code in another window. Is Practice mode ticked there too?':'Reached the host, but their game didn\'t answer. Ask them to check they\'re still in the lobby, then tap Join again.';},4000);
+  },e=>{$('btnJoin').disabled=false;hideLoad();$('menuErr').textContent=e;});
 };
 $('btnAddBot').onclick=()=>addBot();
 $('optPublic').onchange=()=>pubSet($('optPublic').checked);
@@ -955,8 +956,15 @@ function voiceUI(){
   const b=$('btnVoice'),st=$('voiceSt'),mic=$('btnMic');if(!b)return;
   const n=[...VOICE.peers.values()].length;
   b.textContent=!VOICE.on?'🎙 Join voice chat':VOICE.err==='mic'?'🎧 Listening only':VOICE.muted?'🔇 Mic muted (tap to unmute)':'🎙 Mic on (tap to mute)';
-  b.classList.toggle('primary',!VOICE.on);
+  b.classList.toggle('on',VOICE.on&&!VOICE.muted);
   st.textContent=!VOICE.on?(NET.local||NET.solo?'Voice chat needs friends on their own devices.':'Talk to each other while you play. Seekers always hear each other; the hider only hears seekers up close.')
     :`Voice on · ${n} other${n===1?'':'s'} connected${VOICE.err==='mic'?' · no microphone':''}`;
   if(mic){mic.classList.toggle('hidden',!VOICE.on||!VOICE.stream);mic.textContent=VOICE.muted?'🔇 Muted':'🎙 Mic';}
 }
+
+// the loading screen: one candle, a plain line saying what's happening, and a way back
+function showLoad(t,sub){$('ldTitle').textContent=t;$('ldSub').textContent=sub||'';const el=$('loadScreen');el.classList.remove('hidden','snuff');}
+function hideLoad(){$('loadScreen').classList.add('hidden');}
+$('ldCancel').onclick=()=>{hideLoad();try{location.href=location.pathname+location.search.replace(/([?&])join=[^&]*&?/,'$1');}catch(e){location.reload();}};
+// any error shown on the menu means the attempt is over: take the loading screen down
+try{new MutationObserver(()=>{if($('menuErr').textContent.trim())hideLoad();}).observe($('menuErr'),{childList:true,characterData:true,subtree:true});}catch(e){}
