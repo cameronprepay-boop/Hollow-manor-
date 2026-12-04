@@ -7311,6 +7311,7 @@ function draw3D(role,myE){
   const R=Math.min(CW,CH)*0.2,fl=isUp(PRED.x);
   if(V.screamAt&&T<V.screamAt.until&&isUp(V.screamAt.x)===fl&&role==='hider')chevron(relAng(V.screamAt.x,V.screamAt.y,PRED,myAng),'255,60,60',Math.min(1,V.screamAt.until-T),26,R*1.3);
   if(role==='hider'&&!V.hold)candleMarks(fl,T);
+  else if(role==='seeker'&&V.ph==='seek'&&!isPhantomMode())candleMarks(fl,T,true);
   // the chase: seekers get an arrow to the hider until they can hide again
   if(role==='seeker'&&V.lk>0){const h=V.ents[V.hiderId],r=h&&(RP[V.hiderId]||h);if(r&&isUp(r.x)===fl)chevron(relAng(r.x,r.y,PRED,myAng),'255,70,70',0.6+0.4*Math.sin(T*10),26,R*1.2);}
   if(role==='seeker'&&V.candleAt&&T<V.candleAt.until&&isUp(V.candleAt.x)===fl)chevron(relAng(V.candleAt.x,V.candleAt.y,PRED,myAng),'255,210,120',Math.min(1,V.candleAt.until-T),22,R*1.25);
@@ -7460,7 +7461,8 @@ function tapTarget(px,py){
   return true;
 }
 /* ---------- the hider always knows where the candles are ---------- */
-function candleMarks(fl,T){
+// burning candles on your floor, shown through walls. Seekers get the flames only: no distance, no edge arrows
+function candleMarks(fl,T,seeker){
   const unlit=M.candles.filter(c=>!c.lit&&!isSecretTile(tileOf(c.x,c.y)));
   for(const c of unlit){if(isUp(c.x)!==fl)continue;
     const d=Math.hypot(c.x-PRED.x,c.y-PRED.y);if(d<1.6)continue;
@@ -7468,8 +7470,8 @@ function candleMarks(fl,T){
     if(on){const a=0.75+0.25*Math.sin(T*3+c.x),r=7;
       ctx.fillStyle=`rgba(255,200,110,${a*0.25})`;ctx.beginPath();ctx.arc(p.x,p.y,r*2.2,0,7);ctx.fill();
       ctx.fillStyle=`rgba(255,215,130,${a})`;ctx.beginPath();ctx.moveTo(p.x,p.y-r*1.4);ctx.quadraticCurveTo(p.x+r,p.y,p.x,p.y+r*0.8);ctx.quadraticCurveTo(p.x-r,p.y,p.x,p.y-r*1.4);ctx.fill();
-      ctx.font="600 11px Inter,sans-serif";ctx.textAlign='center';ctx.fillStyle='rgba(255,225,170,.85)';ctx.fillText(Math.round(d)+'m',p.x,p.y+r*2.6);}
-    else chevron(relAng(c.x,c.y,PRED,myAng),'255,210,120',0.55,13,Math.min(CW,CH)*0.2*0.9);}
+      if(!seeker){ctx.font="600 11px Inter,sans-serif";ctx.textAlign='center';ctx.fillStyle='rgba(255,225,170,.85)';ctx.fillText(Math.round(d)+'m',p.x,p.y+r*2.6);}}
+    else if(!seeker)chevron(relAng(c.x,c.y,PRED,myAng),'255,210,120',0.55,13,Math.min(CW,CH)*0.2*0.9);}
   const other=unlit.filter(c=>isUp(c.x)!==fl).length;
   V.candleOther=other?`${other} burning ${fl?'downstairs':'upstairs'}`:'';
 }
