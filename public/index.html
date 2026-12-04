@@ -4651,7 +4651,7 @@ const TOUCH=/[?&]touch\b/.test(location.search)||matchMedia('(pointer:coarse)').
 if(TOUCH)document.body.classList.add('touch');
 const FAST=/[?&]fast\b/.test(location.search);
 // game rules (the host can change hide/seek/torch battery in the lobby; they are sent to everyone each round)
-const CFG={hide:25,seek:180,result:10,battery:100,drain:0.3,missCost:15,candles:5,candlesNeed:4,lightTime:5,voiceR:9,strikeR:9,screamCd:15,screamR:6,saltCd:20,saltMax:3,reach:3,taunt1:15,tauntEvery:25,wobCd:6,
+const CFG={hide:25,seek:180,result:10,battery:100,drain:0.3,missCost:15,candles:4,candlesNeed:4,lightTime:5,voiceR:9,strikeR:9,screamCd:15,screamR:6,saltCd:20,saltMax:3,reach:3,taunt1:15,tauntEvery:25,wobCd:6,
   houndFirst:30,houndCd:45,houndSpeed:5,howl:4,revealFirst:30,revealCd:45,revealDur:4,
   cloakFirst:15,cloakCd:35,cloakDur:5,seekPower:'mimic',mimicCd:30,mimicMax:40,rotR:3,flash:1.1,chaseLock:6,chaseStun:2,chaseRun:4,curiosities:4,
   hSpeed:3.8,sneak:1.8,sSpeed:3.6,R:0.28,tag:0.62,doorT:4,doorCd:3,maxClosed:2,pingCd:1.2,pingDur:3,
@@ -5024,7 +5024,7 @@ function placeCandles(m){
   // a house with designed candle spots: always the busy hub and the hidden passage, often the pair in the dead end
   const MP=curMap();
   if(MP.candles){const C=MP.candles,out=C.always.map(c=>c.slice());
-    if(Math.random()<0.6)out.push(...C.pair.map(c=>c.slice()));
+    if(Math.random()<0.35)out.push(...C.pair.map(c=>c.slice()));
     for(const c of shuffle(C.other.slice().concat(out.length<4?[C.pair[0]]:[]))){if(out.length>=CFG.candles)break;out.push(c.slice());}
     const si=m.rooms.findIndex(r=>THEMES[r.t].secret),st=[],taken=new Set(m.props.map(p=>Math.floor(p.y)*m.W+Math.floor(p.x)));
     for(let i=0;i<m.W*m.H;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%m.W+.5,Math.floor(i/m.W)+.5,2]);

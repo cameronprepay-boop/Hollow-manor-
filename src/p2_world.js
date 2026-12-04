@@ -242,7 +242,7 @@ function placeCandles(m){
   // a house with designed candle spots: always the busy hub and the hidden passage, often the pair in the dead end
   const MP=curMap();
   if(MP.candles){const C=MP.candles,out=C.always.map(c=>c.slice());
-    if(Math.random()<0.6)out.push(...C.pair.map(c=>c.slice()));
+    if(Math.random()<0.35)out.push(...C.pair.map(c=>c.slice()));
     for(const c of shuffle(C.other.slice().concat(out.length<4?[C.pair[0]]:[]))){if(out.length>=CFG.candles)break;out.push(c.slice());}
     const si=m.rooms.findIndex(r=>THEMES[r.t].secret),st=[],taken=new Set(m.props.map(p=>Math.floor(p.y)*m.W+Math.floor(p.x)));
     for(let i=0;i<m.W*m.H;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%m.W+.5,Math.floor(i/m.W)+.5,2]);
