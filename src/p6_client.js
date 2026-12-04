@@ -17,7 +17,7 @@ function handleMsg(m){
   if(!m||typeof m!=='object')return;
   NET.lastHost=now();
   if(m.t==='lobby'){
-    clearTimeout(joinTimer);NET.me=m.you;V=null;voiceAuto();
+    clearTimeout(joinTimer);NET.me=m.you;V=null;VOICE.roster=(m.players||[]).map(p=>p.id).filter(id=>!/^bot/.test(id));voiceAuto();voiceDial();
     {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Mode: <b>${MN[m.mode]||'Classic'}</b>`;}
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
@@ -899,18 +899,19 @@ function phSounds(){
    - seekers always hear each other clearly (their own channel);
    - the hider and the seekers only hear each other up close: quieter with distance, muffled through walls,
      silent across floors, and panned left/right by where the voice is coming from. */
-const VOICE={on:false,muted:false,room:null,stream:null,peers:new Map(),pid:new Map(),err:'',lvl:0,an:null};
+const VOICE={on:false,muted:false,room:null,stream:null,peers:new Map(),pid:new Map(),err:'',lvl:0,an:null,pj:null,calls:new Map(),roster:[],silent:null};
 function voicePref(){try{return localStorage.getItem('hm-voice')==='1';}catch(e){return false;}}
 function voiceAuto(){if(!VOICE.on&&voicePref()&&!NET.local&&!NET.solo)voiceStart();voiceUI();}
 async function voiceStart(){
-  if(VOICE.on||NET.local||NET.solo||!NET.code||typeof Trystero==='undefined')return;
+  if(VOICE.on||NET.local||NET.solo||!NET.code)return;
   VOICE.on=true;auInit();voiceUI();
   try{VOICE.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});VOICE.err='';}
   catch(e){VOICE.stream=null;VOICE.err='mic';toast('Microphone blocked, so you can listen but not talk. Allow the mic in your browser settings to talk.');}
   if(!VOICE.on){voiceStop();return;}
   if(VOICE.stream){voiceMute(VOICE.muted,true);
     if(AU.ctx){try{const s=AU.ctx.createMediaStreamSource(VOICE.stream),an=AU.ctx.createAnalyser();an.fftSize=512;s.connect(an);VOICE.an=an;}catch(e){}}}
-  let room;try{room=Trystero.joinRoom(nostrCfg(),'voice-'+NET.code);}catch(e){VOICE.on=false;VOICE.err='net';voiceUI();return;}
+  voicePeerStart(); // route A: direct calls (works wherever the game's Route A works)
+  let room;try{if(typeof Trystero==='undefined')throw 0;room=Trystero.joinRoom(nostrCfg(),'voice-'+NET.code);}catch(e){voiceUI();return;}
   VOICE.room=room;
   const share=target=>{if(!VOICE.stream)return;try{const o={metadata:{pid:NET.me}};if(target)o.target=target;const r=room.addStream(VOICE.stream,o);if(r&&r.catch)r.catch(()=>{});}catch(e){}};
   room.onPeerJoin(({peerId})=>share(peerId));
@@ -922,6 +923,7 @@ function voiceStop(){
   if(!VOICE.on&&!VOICE.room)return;VOICE.on=false;
   for(const id of [...VOICE.peers.keys()])voiceDetach(id);
   try{VOICE.room&&VOICE.room.leave();}catch(e){}VOICE.room=null;
+  for(const c of VOICE.calls.values())try{c.close();}catch(e){}VOICE.calls.clear();try{VOICE.pj&&VOICE.pj.destroy();}catch(e){}VOICE.pj=null;clearInterval(VOICE.dialT);
   if(VOICE.stream)VOICE.stream.getTracks().forEach(t=>t.stop());VOICE.stream=null;VOICE.an=null;voiceUI();
 }
 function voiceMute(m,quiet){VOICE.muted=!!m;if(VOICE.stream)VOICE.stream.getAudioTracks().forEach(t=>t.enabled=!VOICE.muted);if(!quiet)toast(VOICE.muted?'Mic muted (V to unmute)':'Mic on');voiceUI();}
@@ -957,11 +959,17 @@ function voiceMix(pid){
 }
 function voiceTick(){
   if(!VOICE.on)return;const c=AU.ctx,T=now();
+  // one route per player: keep the chosen one unless it has gone quiet while the other carries sound
+  VOICE.pick=VOICE.pick||new Map();const best=new Map();
+  for(const [k,p] of VOICE.peers)if(p.pid){const cur=VOICE.pick.get(p.pid),cp=cur&&VOICE.peers.get(cur);
+    if(!cp){VOICE.pick.set(p.pid,k);best.set(p.pid,p);continue;}
+    if(cp!==p&&(cp.recent||0)<1&&(p.recent||0)>5)VOICE.pick.set(p.pid,k);
+    best.set(p.pid,VOICE.peers.get(VOICE.pick.get(p.pid)));}
   for(const p of VOICE.peers.values()){
-    const m=p.pid?voiceMix(p.pid):{g:0,f:12000,p:0};
+    const m=p.pid&&best.get(p.pid)===p?voiceMix(p.pid):{g:0,f:12000,p:0};
     if(c){const t=c.currentTime;p.g.gain.setTargetAtTime(m.g,t,0.08);p.lp.frequency.setTargetAtTime(m.f,t,0.08);if(p.pan)p.pan.pan.setTargetAtTime(m.p,t,0.1);}
     p.an.getByteTimeDomainData(p.buf);let s=0;for(let i=0;i<p.buf.length;i+=4){const v=p.buf[i]-128;s+=v*v;}
-    p.level=Math.sqrt(s/(p.buf.length/4));if(p.level>6)p.talk=T;p.heard=m.g;
+    p.level=Math.sqrt(s/(p.buf.length/4));p.recent=Math.max(p.level,(p.recent||0)*0.995);if(p.level>6)p.talk=T;p.heard=m.g;
   }
   if(VOICE.an&&!VOICE.muted){const b=new Uint8Array(512);VOICE.an.getByteTimeDomainData(b);let s=0;for(let i=0;i<b.length;i+=4){const v=b[i]-128;s+=v*v;}VOICE.lvl=Math.sqrt(s/128);}else VOICE.lvl=0;
 }
@@ -969,7 +977,7 @@ function voiceTick(){
 function voiceTalking(pid){for(const p of VOICE.peers.values())if(p.pid===pid&&now()-p.talk<0.35)return true;return pid===NET.me&&VOICE.lvl>6&&!VOICE.muted;}
 function voiceUI(){
   const b=$('btnVoice'),st=$('voiceSt'),mic=$('btnMic');if(!b)return;
-  const n=[...VOICE.peers.values()].length;
+  const n=new Set([...VOICE.peers.values()].map(p=>p.pid).filter(Boolean)).size;
   b.textContent=!VOICE.on?'🎙 Join voice chat':VOICE.err==='mic'?'🎧 Listening only':VOICE.muted?'🔇 Mic muted (tap to unmute)':'🎙 Mic on (tap to mute)';
   b.classList.toggle('on',VOICE.on&&!VOICE.muted);
   st.textContent=!VOICE.on?(NET.local||NET.solo?'Voice chat needs friends on their own devices.':'Talk to each other while you play. Seekers always hear each other; the hider only hears seekers up close.')
@@ -991,4 +999,36 @@ function roundSummary(m){
   const sn=st.snuff.length?st.snuff.map(([t,ri,w])=>`${esc(M&&M.rooms[ri]?THEMES[M.rooms[ri].t].n:'?')}${w>1?' (×2)':''} <b>${fmt(t)}</b>`).join(' · '):'none';
   const ck=Object.keys(st.ck).map(id=>{const [n,miss]=st.ck[id];return `${esc((V&&V.names[id])||'Seeker')}: <b>${n}</b> check${n===1?'':'s'}, ${miss} wrong`;}).join(' · ')||'no checks';
   return `<div class="rsum"><div><span>Candles out</span>${sn}</div><div><span>Seekers</span>${ck}</div></div>`;
+}
+
+/* The second voice route: direct calls through the same server the game's Route A uses. Some networks block
+   Route B (the one voice used to rely on), so a player could play but not talk. Now everyone also calls everyone
+   this way; whichever route actually carries sound is the one you hear. */
+const vpid=id=>PREFIX+NET.code+'-v-'+String(id).replace(/[^a-z0-9_-]/gi,'');
+function voiceOut(){if(VOICE.stream)return VOICE.stream;if(!VOICE.silent&&AU.ctx){try{VOICE.silent=AU.ctx.createMediaStreamDestination().stream;}catch(e){}}return VOICE.silent;}
+function voicePeerStart(tries=0){
+  if(!VOICE.on||VOICE.pj||!window.Peer||NET.local||NET.solo)return;
+  let p;try{p=new Peer(vpid(NET.me),peerOpts());}catch(e){return;}
+  VOICE.pj=p;
+  p.on('open',()=>voiceDial());
+  p.on('call',call=>{const out=voiceOut();try{out?call.answer(out):call.answer();}catch(e){}voiceHook(call,(call.metadata||{}).pid);});
+  p.on('disconnected',()=>{try{p.reconnect();}catch(e){}});
+  p.on('error',e=>{if(e.type==='unavailable-id'&&tries<4){try{p.destroy();}catch(_){}VOICE.pj=null;setTimeout(()=>voicePeerStart(tries+1),2500);}});
+  clearInterval(VOICE.dialT);VOICE.dialT=setInterval(voiceDial,4000);
+}
+// the player whose id sorts first places the call; unanswered calls are dropped and tried again
+function voiceDial(){
+  const p=VOICE.pj;if(!VOICE.on||!p||!p.open)return;const T=now();
+  for(const pid of VOICE.roster){if(pid===NET.me||!(NET.me<pid))continue;
+    const c=VOICE.calls.get(pid);if(c&&(c._got||T-c._t<9))continue;
+    if(c){try{c.close();}catch(e){}VOICE.calls.delete(pid);}
+    const out=voiceOut();if(!out)continue;
+    let call;try{call=p.call(vpid(pid),out,{metadata:{pid:NET.me}});}catch(e){continue;}
+    if(call)voiceHook(call,pid);}
+}
+function voiceHook(call,pid){
+  if(!pid)return;call._t=now();VOICE.calls.set(pid,call);
+  call.on('stream',s=>{call._got=1;voiceAttach('pj:'+pid,pid,s);});
+  const gone=()=>{if(VOICE.calls.get(pid)===call)VOICE.calls.delete(pid);voiceDetach('pj:'+pid);};
+  call.on('close',gone);call.on('error',gone);
 }

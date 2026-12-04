@@ -396,7 +396,8 @@ function toggleLegend(){LEG=!legendShown();if(!TOUCH)try{localStorage.setItem('h
 let VTK=0;
 function voiceTalkUI(){
   if(!VOICE.on){return;}const T=now();if(T-VTK<0.12)return;VTK=T;
-  if(screen==='lobby')document.querySelectorAll('#lobPlayers li[data-pid]').forEach(li=>li.classList.toggle('talk',voiceTalking(li.dataset.pid)));
+  if(screen==='lobby')document.querySelectorAll('#lobPlayers li[data-pid]').forEach(li=>{const id=li.dataset.pid;li.classList.toggle('talk',voiceTalking(id));
+    li.classList.toggle('vno',id!==NET.me&&!/^bot/.test(id)&&![...VOICE.peers.values()].some(p=>p.pid===id));});
   const mic=$('btnMic');if(mic)mic.classList.toggle('live',VOICE.lvl>6&&!VOICE.muted);
   let t='';if(screen==='game'&&V&&V.roles&&V.roles[NET.me]==='seeker'){const ps=(V.seekers||[]).filter(id=>id!==NET.me&&voiceTalking(id));if(ps.length)t='🔊 '+ps.map(id=>esc(V.names[id]||'Partner')).join(', ');}
   else if(screen==='game'&&V&&(V.ph==='result'||V.res)){const ps=Object.keys(V.roles||{}).filter(id=>id!==NET.me&&voiceTalking(id));if(ps.length)t='🔊 '+ps.map(id=>esc(V.names[id]||'')).join(', ');}
