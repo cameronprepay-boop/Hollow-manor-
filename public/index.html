@@ -375,7 +375,7 @@ body.ears .screen{padding-bottom:120px}
   <label id="rowBuzz">Vibration<input type="checkbox" id="setBuzz"></label>
   <label>Music volume<input type="range" id="setMusic" min="0" max="1" step="0.05"></label>
   <label>Effects volume<input type="range" id="setSfx" min="0" max="1" step="0.05"></label>
-  <label>Controls<select id="setCtl"><option value="std">Standard (Space sprints)</option><option value="tormey">The Tormey Special (right click sprints)</option></select></label>
+  <label>Controls<select id="setCtl"><option value="std">Standard (Space sprints)</option><option value="tormey">The Tormey Special (hold right click to run)</option></select></label>
   <p class="small" style="margin:0 0 14px">Saved on this device. M mutes all sound during a game.</p>
   <details class="relay"><summary>Online relay (optional, for strict networks)</summary>
     <p class="small">The game already has a relay built in, so you can leave these empty. Only fill them in to use a different relay of your own.</p>
@@ -7047,8 +7047,9 @@ function setMute(m){AU.muted=m;try{localStorage.setItem('shutters-muted',m?'1':'
 function openSettings(){if(document.pointerLockElement)document.exitPointerLock();
   $('setGfx').value=SET.gfx||'3d';if(!r3Supported())$('setGfx').disabled=true;$('setSens').value=SET.sens;$('setInv').checked=!!SET.invert;$('setMusic').value=SET.music;$('setSfx').value=SET.sfx;$('setCtl').value=SET.ctl||'std';$('setModal').classList.remove('hidden');}
 $('btnSet').onclick=openSettings;$('btnMic').onclick=()=>voiceMute(!VOICE.muted);$('btnVoice').onclick=()=>{if(VOICE.on)voiceMute(!VOICE.muted);else{try{localStorage.setItem('hm-voice','1');}catch(e){}voiceStart();}};$('btnHelp').onclick=()=>{if(document.pointerLockElement)document.exitPointerLock();showHow();};$('btnMenuSet').onclick=openSettings;
-$('btnSetClose').onclick=()=>$('setModal').classList.add('hidden');
-$('setCtl').onchange=()=>{SET.ctl=$('setCtl').value;saveSet();toast(SET.ctl==='tormey'?'Tormey Special: right click sprints, left click checks.':'Standard controls.');};
+$('btnSetClose').onclick=()=>{$('setModal').classList.add('hidden');if(document.activeElement)document.activeElement.blur();};
+$('setCtl').onchange=()=>{SET.ctl=$('setCtl').value;saveSet();$('setCtl').blur(); // keep the movement keys away from this dropdown
+toast(SET.ctl==='tormey'?'Tormey Special: hold right click to run, left click checks.':'Standard controls.');};
 // relay settings
 $('turnUrls').value=TURN.urls||'';$('turnUser').value=TURN.user||'';$('turnPass').value=TURN.pass||'';
 for(const [id,k] of [['turnUrls','urls'],['turnUser','user'],['turnPass','pass']])$(id).oninput=()=>{TURN[k]=$(id).value.trim();try{localStorage.setItem('shutters-turn',JSON.stringify(TURN));}catch(e){}};
@@ -7125,7 +7126,7 @@ ticker(()=>{
 },30);
 
 /* ---------- input ---------- */
-const K={u:0,d:0,l:0,r:0,sn:0,tl:0,tr:0,ri:0,si:0};let PRED=null,SEEN=null,bobT=0,moving=false,pitch=0,TPU=0;
+const K={u:0,d:0,l:0,r:0,sn:0,tl:0,tr:0,ri:0,si:0,rf:0};let PRED=null,SEEN=null,bobT=0,moving=false,pitch=0,TPU=0;
 const clampPitch=()=>{pitch=Math.max(-0.42,Math.min(0.42,pitch));};let mx=0,my=0,myAng=0,lastSent='',lastSentT=0,hoverDoor=-1;
 const KEYMAP={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'tl',KeyD:'r',ArrowRight:'tr'};
 function act(a){if(NET.host)hostAction(NET.me,a);else if(NET.hostConn)NET.hostConn.send(Object.assign({t:'act'},a));}
@@ -7240,6 +7241,7 @@ function onKey(e){
 addEventListener('keydown',onKey);
 addEventListener('keyup',e=>{if(KEYMAP[e.code])K[KEYMAP[e.code]]=0;if(e.code==='Space')K.ri=0;if(e.code==='ShiftLeft'||e.code==='ShiftRight')K.si=0;});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;});
+addEventListener('pointerup',e=>{if(e.button===2)K.rf=0;});addEventListener('mouseup',e=>{if(e.button===2)K.rf=0;});
 const cv=$('cv'),ctx=cv.getContext('2d');
 let cam={x:0,y:0,s:40},CW=0,CH=0,dpr=1;
 addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;if(document.pointerLockElement===cv){myAng+=e.movementX*0.0026*SET.sens;pitch+=(SET.invert?1:-1)*e.movementY*0.0018*SET.sens;clampPitch();}});
@@ -7252,7 +7254,8 @@ function doorUnder(sx,sy){
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   const rl=myRole();if(!V)return;
-  if(e.button===2&&SET.ctl==='tormey'&&!TOUCH&&(rl==='hider'||rl==='seeker')&&V.ph==='seek'){e.preventDefault();doSprint();return;}
+  // the Tormey Special: hold right click to run forward (with the sprint burst when it's ready)
+  if(e.button===2&&SET.ctl==='tormey'&&!TOUCH&&(rl==='hider'||rl==='seeker')&&(V.ph==='seek'||V.ph==='hide')){e.preventDefault();K.rf=1;if(V.ph==='seek')doSprint();return;}
   if((rl==='hider'||rl==='seeker')&&e.button===0&&(V.ph==='hide'||V.ph==='seek')){
     if(TOUCH)return;
     if(document.pointerLockElement!==cv){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(err){}return;}
@@ -7979,7 +7982,7 @@ function frame(){
     const frozen=(role==='seeker'&&V.ph==='hide')||(V.ph!=='hide'&&V.ph!=='seek')||(role==='seeker'&&myE.stun>0);
     if(!PRED||frozen)PRED={x:myE.x,y:myE.y,pz:myE.pz};
     else{
-      const fwd=K.u-K.d-JOY.y,str=K.r-K.l+JOY.x,vx=fwd*Math.cos(myAng)-str*Math.sin(myAng),vy=fwd*Math.sin(myAng)+str*Math.cos(myAng),L=Math.hypot(vx,vy),amt=Math.min(1,L);
+      const fwd=Math.min(1,K.u+K.rf)-K.d-JOY.y,str=K.r-K.l+JOY.x,vx=fwd*Math.cos(myAng)-str*Math.sin(myAng),vy=fwd*Math.sin(myAng)+str*Math.cos(myAng),L=Math.hypot(vx,vy),amt=Math.min(1,L);
       if(isPhantomMode()&&role==='seeker'){moving=phMove(dt,vx,vy,L,amt);if(moving)bobT+=dt*3;}
       else if(L>0.12){const run=myE.su>0||now()<NET.runUntil;let sp=role==='seeker'?CFG.sSpeed:CFG.hSpeed;if(run)sp*=CFG.sprintMul;
         const ox=PRED.x,oy=PRED.y;moveEnt(PRED,vx/L*sp*dt*amt,vy/L*sp*dt*amt);moving=Math.hypot(PRED.x-ox,PRED.y-oy)>0.0005;if(moving)bobT+=dt*sp*2.6;

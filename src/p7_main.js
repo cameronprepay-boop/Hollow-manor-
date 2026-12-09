@@ -275,7 +275,7 @@ function frame(){
     const frozen=(role==='seeker'&&V.ph==='hide')||(V.ph!=='hide'&&V.ph!=='seek')||(role==='seeker'&&myE.stun>0);
     if(!PRED||frozen)PRED={x:myE.x,y:myE.y,pz:myE.pz};
     else{
-      const fwd=K.u-K.d-JOY.y,str=K.r-K.l+JOY.x,vx=fwd*Math.cos(myAng)-str*Math.sin(myAng),vy=fwd*Math.sin(myAng)+str*Math.cos(myAng),L=Math.hypot(vx,vy),amt=Math.min(1,L);
+      const fwd=Math.min(1,K.u+K.rf)-K.d-JOY.y,str=K.r-K.l+JOY.x,vx=fwd*Math.cos(myAng)-str*Math.sin(myAng),vy=fwd*Math.sin(myAng)+str*Math.cos(myAng),L=Math.hypot(vx,vy),amt=Math.min(1,L);
       if(isPhantomMode()&&role==='seeker'){moving=phMove(dt,vx,vy,L,amt);if(moving)bobT+=dt*3;}
       else if(L>0.12){const run=myE.su>0||now()<NET.runUntil;let sp=role==='seeker'?CFG.sSpeed:CFG.hSpeed;if(run)sp*=CFG.sprintMul;
         const ox=PRED.x,oy=PRED.y;moveEnt(PRED,vx/L*sp*dt*amt,vy/L*sp*dt*amt);moving=Math.hypot(PRED.x-ox,PRED.y-oy)>0.0005;if(moving)bobT+=dt*sp*2.6;
