@@ -271,11 +271,12 @@ function frame(){
   const role=myRole(),result=V.ph==='result',inside=(role==='hider'||role==='seeker')&&!result;
   const myE=V.ents[NET.me];moving=false;
   if(inside&&myE){
-    myAng+=(K.tr-K.tl)*2.4*dt*SET.sens;
+    const TM=SET.ctl==='tormey'&&!TOUCH; // Tormey Special: mouse only, the keyboard doesn't move or turn you
+    if(!TM)myAng+=(K.tr-K.tl)*2.4*dt*SET.sens;
     const frozen=(role==='seeker'&&V.ph==='hide')||(V.ph!=='hide'&&V.ph!=='seek')||(role==='seeker'&&myE.stun>0);
     if(!PRED||frozen)PRED={x:myE.x,y:myE.y,pz:myE.pz};
     else{
-      const fwd=Math.min(1,K.u+K.rf)-K.d-JOY.y,str=K.r-K.l+JOY.x,vx=fwd*Math.cos(myAng)-str*Math.sin(myAng),vy=fwd*Math.sin(myAng)+str*Math.cos(myAng),L=Math.hypot(vx,vy),amt=Math.min(1,L);
+      const fwd=TM?K.rf:Math.min(1,K.u+K.rf)-K.d-JOY.y,str=TM?0:K.r-K.l+JOY.x,vx=fwd*Math.cos(myAng)-str*Math.sin(myAng),vy=fwd*Math.sin(myAng)+str*Math.cos(myAng),L=Math.hypot(vx,vy),amt=Math.min(1,L);
       if(isPhantomMode()&&role==='seeker'){moving=phMove(dt,vx,vy,L,amt);if(moving)bobT+=dt*3;}
       else if(L>0.12){const run=myE.su>0||now()<NET.runUntil;let sp=role==='seeker'?CFG.sSpeed:CFG.hSpeed;if(run)sp*=CFG.sprintMul;
         const ox=PRED.x,oy=PRED.y;moveEnt(PRED,vx/L*sp*dt*amt,vy/L*sp*dt*amt);moving=Math.hypot(PRED.x-ox,PRED.y-oy)>0.0005;if(moving)bobT+=dt*sp*2.6;
@@ -365,7 +366,7 @@ function legendHTML(role,me){
   if(!V||!me||(role!=='hider'&&role!=='seeker')||isPhantomMode())return '';
   const hunt=V.ph==='seek',chip=(key,act,st,cls)=>`<div class="ck${cls?' '+cls:''}"><kbd>${key}</kbd><span><b>${act}</b>${st?`<em>${st}</em>`:''}</span></div>`;
   const cd=v=>v>0?`${Math.ceil(v)}s`:'ready',spr=me.su>0?'on':me.sc>0?`${Math.ceil(me.sc)}s`:'ready';
-  let h=`<div class="ck"><kbd>W A S D</kbd><span><b>Move</b></span><kbd>Mouse</kbd><span><b>Look</b></span></div>`;
+  let h=SET.ctl==='tormey'?`<div class="ck"><kbd>Hold right click</kbd><span><b>Run</b></span><kbd>Mouse</kbd><span><b>Steer</b></span></div>`:`<div class="ck"><kbd>W A S D</kbd><span><b>Move</b></span><kbd>Mouse</kbd><span><b>Look</b></span></div>`;
   if(role==='hider'){
     h+=chip('E','Become object','');
     h+=chip('Hold E','Snuff candle',hunt?'':'after hiding',hunt?'':'off');

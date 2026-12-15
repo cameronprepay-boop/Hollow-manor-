@@ -384,7 +384,7 @@ function openSettings(){if(document.pointerLockElement)document.exitPointerLock(
 $('btnSet').onclick=openSettings;$('btnMic').onclick=()=>voiceMute(!VOICE.muted);$('btnVoice').onclick=()=>{if(VOICE.on)voiceMute(!VOICE.muted);else{try{localStorage.setItem('hm-voice','1');}catch(e){}voiceStart();}};$('btnHelp').onclick=()=>{if(document.pointerLockElement)document.exitPointerLock();showHow();};$('btnMenuSet').onclick=openSettings;
 $('btnSetClose').onclick=()=>{$('setModal').classList.add('hidden');if(document.activeElement)document.activeElement.blur();};
 $('setCtl').onchange=()=>{SET.ctl=$('setCtl').value;saveSet();$('setCtl').blur(); // keep the movement keys away from this dropdown
-toast(SET.ctl==='tormey'?'Tormey Special: hold right click to run, left click checks.':'Standard controls.');};
+toast(SET.ctl==='tormey'?'Tormey Special: mouse only. Hold right click to run, move the mouse to steer, left click checks.':'Standard controls.');};
 // relay settings
 $('turnUrls').value=TURN.urls||'';$('turnUser').value=TURN.user||'';$('turnPass').value=TURN.pass||'';
 for(const [id,k] of [['turnUrls','urls'],['turnUser','user'],['turnPass','pass']])$(id).oninput=()=>{TURN[k]=$(id).value.trim();try{localStorage.setItem('shutters-turn',JSON.stringify(TURN));}catch(e){}};
