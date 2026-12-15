@@ -384,7 +384,7 @@ function openSettings(){if(document.pointerLockElement)document.exitPointerLock(
 $('btnSet').onclick=openSettings;$('btnMic').onclick=()=>voiceMute(!VOICE.muted);$('btnVoice').onclick=()=>{if(VOICE.on)voiceMute(!VOICE.muted);else{try{localStorage.setItem('hm-voice','1');}catch(e){}voiceStart();}};$('btnHelp').onclick=()=>{if(document.pointerLockElement)document.exitPointerLock();showHow();};$('btnMenuSet').onclick=openSettings;
 $('btnSetClose').onclick=()=>{$('setModal').classList.add('hidden');if(document.activeElement)document.activeElement.blur();};
 $('setCtl').onchange=()=>{SET.ctl=$('setCtl').value;saveSet();$('setCtl').blur(); // keep the movement keys away from this dropdown
-toast(SET.ctl==='tormey'?'Tormey Special: mouse only. Hold right click to run, move the mouse to steer, left click checks.':'Standard controls.');};
+toast(SET.ctl==='tormey'?'Tormey Special: mouse only. Hold right click to walk, double right click to run, mouse steers, left click does everything E did.':'Standard controls.');};
 // relay settings
 $('turnUrls').value=TURN.urls||'';$('turnUser').value=TURN.user||'';$('turnPass').value=TURN.pass||'';
 for(const [id,k] of [['turnUrls','urls'],['turnUser','user'],['turnPass','pass']])$(id).oninput=()=>{TURN[k]=$(id).value.trim();try{localStorage.setItem('shutters-turn',JSON.stringify(TURN));}catch(e){}};
@@ -576,7 +576,7 @@ function onKey(e){
 addEventListener('keydown',onKey);
 addEventListener('keyup',e=>{if(KEYMAP[e.code])K[KEYMAP[e.code]]=0;if(e.code==='Space')K.ri=0;if(e.code==='ShiftLeft'||e.code==='ShiftRight')K.si=0;});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;});
-addEventListener('pointerup',e=>{if(e.button===2)K.rf=0;});addEventListener('mouseup',e=>{if(e.button===2)K.rf=0;});
+addEventListener('pointerup',e=>{if(e.button===2)K.rf=0;if(e.button===0&&V)stopLight();});addEventListener('mouseup',e=>{if(e.button===2)K.rf=0;if(e.button===0&&V)stopLight();});
 const cv=$('cv'),ctx=cv.getContext('2d');
 let cam={x:0,y:0,s:40},CW=0,CH=0,dpr=1;
 addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;if(document.pointerLockElement===cv){myAng+=e.movementX*0.0026*SET.sens;pitch+=(SET.invert?1:-1)*e.movementY*0.0018*SET.sens;clampPitch();}});
@@ -589,8 +589,8 @@ function doorUnder(sx,sy){
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   const rl=myRole();if(!V)return;
-  // the Tormey Special: hold right click to run forward (with the sprint burst when it's ready)
-  if(e.button===2&&SET.ctl==='tormey'&&!TOUCH&&(rl==='hider'||rl==='seeker')&&(V.ph==='seek'||V.ph==='hide')){e.preventDefault();K.rf=1;if(V.ph==='seek')doSprint();return;}
+  // the Tormey Special: hold right click to walk forward; a double right click (hold the second) runs (sprint)
+  if(e.button===2&&SET.ctl==='tormey'&&!TOUCH&&(rl==='hider'||rl==='seeker')&&(V.ph==='seek'||V.ph==='hide')){e.preventDefault();K.rf=1;const t=performance.now();if(t-(K.rt||0)<350){K.rt=0;doSprint();}else K.rt=t;return;}
   if((rl==='hider'||rl==='seeker')&&e.button===0&&(V.ph==='hide'||V.ph==='seek')){
     if(TOUCH)return;
     if(document.pointerLockElement!==cv){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(err){}return;}

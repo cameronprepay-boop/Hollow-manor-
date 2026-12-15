@@ -366,17 +366,18 @@ function legendHTML(role,me){
   if(!V||!me||(role!=='hider'&&role!=='seeker')||isPhantomMode())return '';
   const hunt=V.ph==='seek',chip=(key,act,st,cls)=>`<div class="ck${cls?' '+cls:''}"><kbd>${key}</kbd><span><b>${act}</b>${st?`<em>${st}</em>`:''}</span></div>`;
   const cd=v=>v>0?`${Math.ceil(v)}s`:'ready',spr=me.su>0?'on':me.sc>0?`${Math.ceil(me.sc)}s`:'ready';
-  let h=SET.ctl==='tormey'?`<div class="ck"><kbd>Hold right click</kbd><span><b>Run</b></span><kbd>Mouse</kbd><span><b>Steer</b></span></div>`:`<div class="ck"><kbd>W A S D</kbd><span><b>Move</b></span><kbd>Mouse</kbd><span><b>Look</b></span></div>`;
+  let h=SET.ctl==='tormey'?`<div class="ck"><kbd>Hold right click</kbd><span><b>Walk</b></span><kbd>Mouse</kbd><span><b>Steer</b></span></div>`:`<div class="ck"><kbd>W A S D</kbd><span><b>Move</b></span><kbd>Mouse</kbd><span><b>Look</b></span></div>`;
+  const TMY=SET.ctl==='tormey';
   if(role==='hider'){
-    h+=chip('E','Become object','');
-    h+=chip('Hold E','Snuff candle',hunt?'':'after hiding',hunt?'':'off');
+    h+=chip(TMY?'Left click':'E','Become object','');
+    h+=chip(TMY?'Hold left click':'Hold E','Snuff candle',hunt?'':'after hiding',hunt?'':'off');
     h+=chip('Q','Random','');
-    h+=chip(SET.ctl==='tormey'?'Right click':'Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
+    h+=chip(TMY?'Double right click':'Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
   }else{
-    h+=chip('Click / E','Check object',hunt?cd(V.chk):'after hiding',V.chk>0||!hunt?'off':'');
+    h+=chip(TMY?'Left click':'Click / E','Check object',hunt?cd(V.chk):'after hiding',V.chk>0||!hunt?'off':'');
     h+=chip('F','Hound',hunt?cd(V.hc):'after hiding',V.hc>0||!hunt?'off':'');
     h+=chip('Q',me.p?'Stop mimic':'Mimic',me.p?`${Math.ceil(me.mi||0)}s`:hunt?cd(me.ckc):'after hiding',me.p?'on':me.ckc>0||!hunt?'off':'');
-    h+=chip(SET.ctl==='tormey'?'Right click':'Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
+    h+=chip(TMY?'Double right click':'Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
   }
   if(VOICE.on&&VOICE.stream)h+=chip('V',VOICE.muted?'Mic muted':'Mic on','',VOICE.muted?'off':'on');
   return h;
