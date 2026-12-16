@@ -276,7 +276,7 @@ body.ears .screen{padding-bottom:120px}
 @media(max-height:500px){.ear{width:92px;height:92px}.ear span{font-size:13px}.ear:hover{width:104px;height:104px}}
 @media(prefers-reduced-motion:reduce){.ear{transition:none}}
 /* house picker: two plaques; the chosen one is lit */
-.housepick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.housepick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 12px}
 .screen .hp{min-height:0;padding:9px 10px;text-align:left;font:400 18px 'IM Fell English',Georgia,serif;color:#cdbf9f;border:1px solid var(--line);background:#140f0c;border-radius:10px;line-height:1.1}
 .screen .hp small{display:block;font:500 11.5px Inter,sans-serif;color:var(--dim);margin-top:3px}
 .screen .hp.on{color:#f3e6c9;border-color:var(--flame);box-shadow:inset 0 0 0 1px #f0a93b66,0 0 18px #f0a93b26;background:#24190f}
@@ -293,7 +293,7 @@ body.ears .screen{padding-bottom:120px}
   <h1 class="logo">Hollow Manor</h1>
   <p class="tag">Hide-and-seek horror in a two-storey haunted mansion, for 2–3 players on their own phones or computers. The hider sneaks around as the furniture, snuffing out candles. The seekers hunt them through the dark.</p>
   <label>Your name<input id="name" maxlength="12" placeholder="e.g. Cameron" autocomplete="off"></label>
-  <div class="housepick" role="group" aria-label="House"><button type="button" class="hp on" data-map="manor" aria-pressed="true">Hollow Manor<small>The original mansion</small></button><button type="button" class="hp" data-map="asylum" aria-pressed="false">The Asylum<small>Shortcuts, stone walls, a dumbwaiter</small></button></div>
+  <div class="housepick" role="group" aria-label="House"><button type="button" class="hp on" data-map="manor" aria-pressed="true">Hollow Manor<small>The original mansion</small></button><button type="button" class="hp" data-map="asylum" aria-pressed="false">The Asylum<small>Shortcuts, stone walls, a dumbwaiter</small></button><button type="button" class="hp" data-map="funeral" aria-pressed="false">The Funeral Home<small>Caskets, bodies, a crematorium</small></button></div>
   <button id="btnCreate" class="primary">Create game</button>
   <div class="row two"><button id="btnFind">Find a public game</button><button id="btnSolo">Play solo vs bots</button></div>
   <div class="or">or join a friend's game</div>
@@ -319,7 +319,9 @@ body.ears .screen{padding-bottom:120px}
     <label>Hunt length<select id="optSeek"><option value="90">1:30</option><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option></select></label>
     <label>Hiding time<select id="optHide"><option value="15">15 s</option><option value="25">25 s</option><option value="35">35 s</option></select></label>
     <label class="check2">List publicly<input type="checkbox" id="optPublic"></label>
-    <label>House<select id="optMap"><option value="manor">Hollow Manor</option><option value="asylum">The Asylum</option></select></label>
+    <label>House<select id="optMap"><option value="manor">Hollow Manor</option><option value="asylum">The Asylum</option><option value="funeral">The Funeral Home</option></select></label>
+    <label>Goal<select id="optObj"><option value="candles">Candles</option><option value="rite">The Rite (relics, then escape)</option></select></label>
+    <label>The Thing<select id="optThing"><option value="0">Off</option><option value="1">On: a monster that hunts noise</option></select></label>
     <label>Mode<select id="optMode"><option value="classic">Classic</option><option value="phantom" disabled>Phantom (paused)</option></select></label>
     <label>Bot skill<select id="optBots"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
     <button id="btnAddBot" class="ghost">+ Add a bot</button>
@@ -4654,7 +4656,7 @@ const FAST=/[?&]fast\b/.test(location.search);
 // game rules (the host can change hide/seek/torch battery in the lobby; they are sent to everyone each round)
 const CFG={hide:25,seek:180,result:10,battery:100,drain:0.3,missCost:15,candles:4,candlesNeed:4,lightTime:5,voiceR:9,strikeR:9,screamCd:15,screamR:6,saltCd:20,saltMax:3,reach:3,taunt1:15,tauntEvery:25,wobCd:6,
   houndFirst:30,houndCd:45,houndSpeed:5,howl:4,revealFirst:30,revealCd:45,revealDur:4,
-  cloakFirst:15,cloakCd:35,cloakDur:5,seekPower:'mimic',mimicCd:30,mimicMax:40,rotR:3,flash:1.1,chaseLock:6,chaseStun:2,chaseRun:4,curiosities:4,
+  cloakFirst:15,cloakCd:35,cloakDur:5,seekPower:'mimic',obj:'candles',thing:0,riteEsc:60,mimicCd:30,mimicMax:40,rotR:3,flash:1.1,chaseLock:6,chaseStun:2,chaseRun:4,curiosities:4,
   hSpeed:3.8,sneak:1.8,sSpeed:3.6,R:0.28,tag:0.62,doorT:4,doorCd:3,maxClosed:2,pingCd:1.2,pingDur:3,
   torch:8,amb:4.6,hAmb:3.2,sprintMul:1.6,sprint:{seeker:5,hider:3.5},sprintCd:{seeker:15,hider:12},M:2,
   WH:1.5,EYE:0.5,seekEye:0.94,STEP:0.18,DOORH:1.05};
@@ -4872,6 +4874,42 @@ const ASY1=['#############################',
 '#FQZZZQJJ#XXXXXXXXX#EEEE#KKK#',
 '#F=ZZZ#JJ#XXXXXXXXX#EEEE#KKK#',
 '#############################'];
+// The Funeral Home: the third house. The parlour downstairs (chapel of rest, embalming, caskets, the crematorium),
+// the undertaker's flat upstairs. Extra legend: j steel slab (low), y wall of cold drawers, m the body lift.
+const FUN0=['#############################',
+'#cCCCCCCc#HHHHHHHHH#KKKKKKKK#',
+'#CCCCCCCC#HHHHHHHHH#KKKKKKKK#',
+'#CCCCCCCC#HHHHHHHHHdKKKKKKKK#',
+'#CCCCCCCC#HHuuuuuHH#KKKKKKKK#',
+'#CCCCCCCCdHrSSSSSrH#KKKKKKKK#',
+'#CCCCCCCC#HrSSSSSrH#KKKKKKKK#',
+'#CCCCCCCC#HrSSSSSrH#KKKKKKKK#',
+'######d###HrSSSSSrH#====d===#',
+'#BBBBBBBB#HrSSSSSrH#GGGGGGGG#',
+'#BBBBBBBy#HHHHHHHHH#GGGGGGGG#',
+'#BBjjBBBy#HpHHHHHpH#GGGGGGGGf',
+'#BBBBBBBydHHHHHHHHHdGGGGGGGG#',
+'#BBjjBBBy#HHHHHHHHH#GGGGGGGG#',
+'#BBBBBBBB#HpHHHHHpH#jGGGGGGG#',
+'#mBBBBBBB#HHHHHHHHH#GGGGGGGG#',
+'#############################'];
+const FUN1=['#############################',
+'#LLLLLLLc#AAAAAAAAA#FFFFFFFF#',
+'#LLLLLLLLdAAAAAAAAA#FFFFFFFF#',
+'#LLLLLLLL#AAAAAAAAAdFFFFFFFF#',
+'#LLLLLLLL#AAAAAAAAA#FFFFFFFF#',
+'#LLLLLLLL#AATTTTTAA#FFFFFFFF#',
+'#LLLLLLLL#AwOOOOOwA#FFFFFFFF#',
+'#LLLLLLLLdAwOOOOOwA#==d=====#',
+'#==d=====#AwOOOOOwA#VVVVVVVV#',
+'#NNNNNNNN#AwOOOOOwAdVVVVVVVV#',
+'#hhNNNNNN#d#######d#VVVVVVVV#',
+'#hhNNNNNN#XXXXXXXXX#VVVVVVVV#',
+'#####NNNN#XXXXXXXXX#VVVVVVVV#',
+'#YYYdNNNNdXXXXjjXXXdVVVVVVVV#',
+'#YYY#NNNN#XXXXXXXXX#VVVVVVVV#',
+'#mYY#NNNN#XXXXXXXXX#VVVVVVVV#',
+'#############################'];
 const FW=29,OX=31; // the upstairs floor is stored to the right of the ground floor in one shared grid, but drawn directly above it
 const FH=1.5; // floor-to-floor height: the stairs climb exactly this much
 const THEMES={
@@ -4900,6 +4938,19 @@ const THEMES={
   records:{n:'Records Room',w:['#4a3d2a','#5c4c34'],p:'stripe',f:'#3a2c1e',ft:1,props:['filing','filing','filing','books','books','books','typewriter','chair','lamp','clock']},
   chapel:{n:'Chapel',w:['#3a3050','#4a3e64'],p:'damask',f:'#3a2a1c',ft:5,props:['pew','pew','pew','pew','candelabra','candelabra','vase','plant','piano']},
   cells:{n:'Padded Cells',w:['#cfc7b0','#b8af96'],p:'pad',f:'#5a5448',ft:9,props:['stool','bucket','doll','teddy','chair','mop']},
+  // the Funeral Home
+  chapelrest:{n:'Chapel of Rest',w:['#2a1a2e','#3a2440'],p:'damask',f:'#2e2018',ft:1,props:['pew','pew','pew','pew','casket','casket','candelabra','candelabra','wreath','wreath','lilies','lilies']},
+  reception:{n:'Reception',w:['#2e2226','#40303a'],p:'damask',f:'#3a2a1c',ft:0,props:['armchair','armchair','chair','chair','chair','clock','lilies','lilies','vase','wreath','plant','table','lamp']},
+  showroom:{n:'Casket Showroom',w:['#3a2a20','#4e3a2c'],p:'stripe',f:'#3e2c1e',ft:1,props:['casket','casket','casket','casket','casket','casket','casket','urn','urn','urn','urn','lilies','lamp','wreath']},
+  embalming:{n:'Embalming Room',w:['#5e6a62','#7c8a80'],p:'asy',f:'#4a4a44',ft:2,props:['shroud','shroud','trolley','ivstand','ivstand','jar','jar','jar','bucket','stool','lamp','mop']},
+  crematorium:{n:'Crematorium',w:['#4a3e36','#5e4e44'],p:'asy',f:'#3a3430',ft:2,props:['urn','urn','urn','urn','shroud','trolley','crate','crate','bucket','casket','mop']},
+  ulanding:{n:'Upper Landing',w:['#2e2226','#40303a'],p:'damask',f:'#3a2a1c',ft:0,props:['mirror','clock','chair','lilies','mannequin','vase','lamp']},
+  parlour:{n:'Undertaker\'s Parlour',w:['#3a2a22','#4e382c'],p:'damask',f:'#3a2b1e',ft:0,props:['armchair','armchair','piano','clock','gramophone','mannequin','doll','doll','lamp','books','birdcage','mirror','chair']},
+  ubed:{n:'Undertaker\'s Bedroom',w:['#26283a','#343850'],p:'stripe',f:'#3a2b1e',ft:0,props:['lamp','chair','mannequin','doll','teddy','vase','clock','armchair','mirror','books']},
+  bodystore:{n:'Body Store',w:['#4a4e4a','#5e625c'],p:'asy',f:'#3a3c3a',ft:2,props:['shroud','crate','bucket']},
+  workshop:{n:'Coffin Workshop',w:['#4a3a28','#5e4a34'],p:'stripe',f:'#5a4630',ft:0,props:['casket','casket','casket','crate','crate','crate','barrel','bucket','stool','stool','lamp']},
+  flowers:{n:'Flower Room',w:['#3a4a34','#4e6046'],p:'stripe',f:'#3e3a2e',ft:2,props:['wreath','wreath','wreath','wreath','lilies','lilies','lilies','plant','plant','vase','vase','bucket','bucket']},
+  mourning:{n:'Mourning Room',w:['#16141a','#24202a'],p:'damask',f:'#2a2018',ft:1,props:['chair','chair','chair','chair','mirror','mirror','candelabra','doll','doll','clock','mannequin','armchair','casket']},
   office:{n:'Warden\'s Office',w:['#2a1712','#3c2219'],p:'stripe',f:'#2e2018',ft:1,props:['books','books','candelabra','globe','typewriter','filing'],secret:1}
 };
 const ROOMS=['dining','hall','kitchen','library','landing','nursery','bedroom','study'];
@@ -4918,11 +4969,21 @@ const MAPS={
     candles:{pair:[[OX_+26.5,11.5],[OX_+26.5,14.5]],always:[[14.5,2.5],[1.5,8.5]],
       other:[[7.5,6.5],[22.5,3.5],[25.5,13.5],[OX_+14.5,14.5],[OX_+5.5,5.5],[4.5,13.5],[OX_+22.5,4.5],[OX_+26.5,2.5]]}}
 };
+MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
+  rooms:[['C','chapelrest'],['HS','reception'],['K','showroom'],['B','embalming'],['AT','ulanding'],['L','parlour'],['N','ubed'],['Y','bodystore'],['X','workshop'],['F','flowers'],['V','mourning'],['G','crematorium']],
+  chand:[[14.5,12.5],[4.5,12.5],[23.5,12],[OX_+14.5,2.5],[OX_+4.5,4],[OX_+14.5,13]],lamp:'bulb',walls:'thick',
+  rugs:[[0,4,1,5,7,4],[1,3,3,6,5,4],[1,22,10,25,13,5]],nCandles:5,
+  candles:{always:[[14.5,2.5],[OX_+2.5,14.5]],pair:[[OX_+26.5,14.5],[OX_+26.5,8.5]],
+    other:[[2.5,3.5],[6.5,14.5],[25.5,2.5],[22.5,13.5],[OX_+5.5,2.5],[OX_+6.5,14.5],[OX_+14.5,14.5],[OX_+25.5,2.5]]},
+  altar:[4.5,2.5],exits:[[27.5,13.5],[1.5,9.5],[OX_+27.5,1.5],[OX_+1.5,1.5]]};
+// The Rite on the other houses: where the altar stands and where the way out can open
+Object.assign(MAPS.manor,{altar:[2.5,13.5],exits:[[27.5,1.5],[OX_+26.5,15.5],[OX_+1.5,1.5],[27.5,15.5]]});
+Object.assign(MAPS.asylum,{altar:[OX_+14.5,13.5],exits:[[26.5,15.5],[3.5,1.5],[OX_+5.5,1.5],[OX_+20.5,15.5]]});
 const curMap=()=>MAPS[(typeof CFG!=='undefined'&&CFG.map)]||MAPS.manor;
-const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot'];
-const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal',e:'cot'};
-const LOWH={pedestal:.55,table:.42,island:.5,bed:.55,toybox:.55,banister:.55,railing:.55,cot:.5};
-const LOWTOP={cot:'#d7d9cf',pedestal:'#cfc8b8',table:'#e8e0d0',island:'#7a6a5a',bed:'#7a2a36',toybox:'#8a5a2e',banister:'#4a2c17',railing:'#4a2c17',stair:'#7a1f24'};
+const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot','slab','drawers'];
+const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal',e:'cot',j:'slab',y:'drawers'};
+const LOWH={pedestal:.55,table:.42,island:.5,bed:.55,toybox:.55,banister:.55,railing:.55,cot:.5,slab:.5};
+const LOWTOP={cot:'#d7d9cf',slab:'#a8aca8',pedestal:'#cfc8b8',table:'#e8e0d0',island:'#7a6a5a',bed:'#7a2a36',toybox:'#8a5a2e',banister:'#4a2c17',railing:'#4a2c17',stair:'#7a1f24'};
 // n: name, h: height (1 = door height), s: sprite size, wall: usually stands against a wall
 const PT={
   chair:{n:'chair',h:.6,s:[32,48]},armchair:{n:'armchair',h:.62,s:[48,44]},table:{n:'side table',h:.48,s:[56,36]},
@@ -4940,7 +5001,10 @@ const PT={
   // the Asylum's own furniture
   wheelchair:{n:'wheelchair',h:.62,s:[44,44]},gurney:{n:'gurney',h:.5,s:[62,34]},ivstand:{n:'drip stand',h:1,s:[24,70]},
   filing:{n:'filing cabinet',h:.82,s:[30,56],wall:1},stool:{n:'stool',h:.32,s:[24,28]},typewriter:{n:'typewriter',h:.22,s:[30,22]},
-  pew:{n:'pew',h:.5,s:[64,36]},trolley:{n:'trolley',h:.55,s:[44,40]},mop:{n:'mop and bucket',h:.72,s:[28,54]}
+  pew:{n:'pew',h:.5,s:[64,36]},trolley:{n:'trolley',h:.55,s:[44,40]},mop:{n:'mop and bucket',h:.72,s:[28,54]},
+  // the Funeral Home's
+  casket:{n:'casket',h:.6,s:[64,36]},shroud:{n:'body under a sheet',h:.5,s:[64,30]},urn:{n:'urn',h:.36,s:[22,32]},wreath:{n:'funeral wreath',h:.9,s:[36,60]},
+  lilies:{n:'vase of lilies',h:.62,s:[28,48]},mirror:{n:'covered mirror',h:1,s:[30,62],wall:1},jar:{n:'specimen jars',h:.3,s:[30,28]}
 };
 const CURIO=Object.keys(PT).filter(k=>PT[k].cur);
 const isUp=x=>x>=OX;
@@ -5038,7 +5102,7 @@ function placeCandles(m){
   const MP=curMap();
   if(MP.candles){const C=MP.candles,out=C.always.map(c=>c.slice());
     if(Math.random()<0.35)out.push(...C.pair.map(c=>c.slice()));
-    for(const c of shuffle(C.other.slice().concat(out.length<4?[C.pair[0]]:[]))){if(out.length>=CFG.candles)break;out.push(c.slice());}
+    const nc=MP.nCandles||CFG.candles;for(const c of shuffle(C.other.slice().concat(out.length<4?[C.pair[0]]:[]))){if(out.length>=nc)break;out.push(c.slice());}
     const si=m.rooms.findIndex(r=>THEMES[r.t].secret),st=[],taken=new Set(m.props.map(p=>Math.floor(p.y)*m.W+Math.floor(p.x)));
     for(let i=0;i<m.W*m.H;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%m.W+.5,Math.floor(i/m.W)+.5,2]);
     if(st.length)out.push(st[Math.random()*st.length|0]);
@@ -5297,6 +5361,33 @@ const PD={
   filing:x=>{x.fillStyle='#5a6058';x.fillRect(2,2,26,52);x.fillStyle='#6e756c';for(let i=0;i<4;i++){x.fillRect(4,4+i*12.5,22,11);x.fillStyle='#c8c0a0';x.fillRect(12,8+i*12.5,6,2);x.fillStyle='#6e756c';}
     x.fillStyle='rgba(0,0,0,.25)';x.fillRect(2,52,26,2);x.fillStyle='#e8e0c8';x.fillRect(20,16,5,3);},
   stool:x=>{x.fillStyle='#6b4a2a';x.fillRect(3,4,18,5);x.fillStyle='#4a3018';x.fillRect(5,9,3,17);x.fillRect(16,9,3,17);x.fillRect(5,18,14,2);},
+  // the Funeral Home
+  casket:x=>{x.fillStyle='#2a1a10';x.fillRect(6,22,4,12);x.fillRect(54,22,4,12);x.fillRect(6,28,52,3);
+    x.fillStyle='#4a2614';x.beginPath();x.moveTo(2,10);x.lineTo(62,10);x.lineTo(60,24);x.lineTo(4,24);x.closePath();x.fill();
+    x.fillStyle='#6a3a1e';x.fillRect(3,10,58,3);x.fillStyle='#c9a24a';for(const a of [12,32,52])x.fillRect(a-3,17,6,2);
+    x.fillStyle='#e8e0d0';x.beginPath();x.moveTo(4,10);x.lineTo(30,10);x.lineTo(28,4);x.lineTo(6,4);x.closePath();x.fill();
+    x.fillStyle='#5a2e18';x.beginPath();x.moveTo(30,10);x.lineTo(60,10);x.lineTo(62,1);x.lineTo(32,3);x.closePath();x.fill();
+    x.fillStyle='#d8ccb8';x.beginPath();x.ellipse(14,7,4,3,0,0,7);x.fill();x.fillStyle='rgba(0,0,0,.35)';x.fillRect(11,6,2,1);x.fillRect(15,6,2,1);},
+  shroud:x=>{x.fillStyle='#8a8e8a';x.fillRect(4,16,56,3);x.fillStyle='#5a5e5a';x.fillRect(8,19,2,10);x.fillRect(54,19,2,10);x.fillRect(8,24,48,2);
+    x.fillStyle='#e6e2d6';x.beginPath();x.moveTo(3,17);x.quadraticCurveTo(4,8,12,6);x.quadraticCurveTo(18,3,22,8);x.quadraticCurveTo(30,6,40,8);x.quadraticCurveTo(50,7,56,10);x.quadraticCurveTo(60,12,61,17);x.closePath();x.fill();
+    x.fillStyle='rgba(0,0,0,.12)';x.beginPath();x.ellipse(13,8,5,4,0,0,7);x.fill();x.fillRect(24,10,30,1);x.fillRect(26,13,26,1);
+    x.fillStyle='#d6d2c4';x.beginPath();x.ellipse(57,10,2.5,4,0,0,7);x.fill();x.fillStyle='#c8b8a0';x.fillRect(58,15,4,3);x.fillStyle='#8a6a4a';x.fillRect(60,16,3,1);},
+  urn:x=>{const g=x.createLinearGradient(2,0,20,0);g.addColorStop(0,'#2a3a3a');g.addColorStop(.5,'#5a7a76');g.addColorStop(1,'#22302e');x.fillStyle=g;
+    x.beginPath();x.moveTo(7,4);x.lineTo(15,4);x.lineTo(14,8);x.quadraticCurveTo(21,14,16,26);x.lineTo(17,30);x.lineTo(5,30);x.lineTo(6,26);x.quadraticCurveTo(1,14,8,8);x.closePath();x.fill();
+    x.fillStyle='#c9a24a';x.fillRect(6,3,10,2);x.fillRect(5,15,12,1.5);x.fillStyle='#1a2222';x.beginPath();x.ellipse(11,2.5,3,1.5,0,0,7);x.fill();},
+  wreath:x=>{x.strokeStyle='#3a2414';x.lineWidth=2;x.beginPath();x.moveTo(18,28);x.lineTo(6,59);x.moveTo(18,28);x.lineTo(30,59);x.moveTo(18,28);x.lineTo(18,59);x.stroke();
+    for(let k=0;k<26;k++){const a=k/26*6.28,r=13;x.fillStyle=k%3?'#2a4a26':'#1e3a1c';x.beginPath();x.ellipse(18+Math.cos(a)*r,20+Math.sin(a)*r,4,3,a,0,7);x.fill();}
+    for(let k=0;k<9;k++){const a=k/9*6.28+.3;x.fillStyle=k%2?'#e8e4d8':'#f4f0e6';x.beginPath();x.arc(18+Math.cos(a)*13,20+Math.sin(a)*13,2.6,0,7);x.fill();}
+    x.fillStyle='#3a0e14';x.fillRect(10,31,16,6);x.fillStyle='#c9a24a';x.font='bold 4px serif';x.fillText('R.I.P',12,36);},
+  lilies:x=>{x.fillStyle='#d8d4c8';x.beginPath();x.moveTo(9,48);x.lineTo(19,48);x.lineTo(21,30);x.lineTo(7,30);x.closePath();x.fill();x.fillStyle='rgba(0,0,0,.15)';x.fillRect(15,30,5,18);
+    x.strokeStyle='#3a5a2a';x.lineWidth=1.5;for(const [a,b] of [[14,6],[6,12],[22,10],[11,2],[19,3]]){x.beginPath();x.moveTo(14,31);x.lineTo(a,b+6);x.stroke();}
+    for(const [a,b] of [[14,6],[6,12],[22,10],[11,2],[19,3]]){x.fillStyle='#f2efe6';x.beginPath();x.moveTo(a,b+6);x.lineTo(a-4,b);x.lineTo(a,b+2);x.lineTo(a+4,b);x.closePath();x.fill();x.fillStyle='#c89a3a';x.fillRect(a-.5,b+2,1,2);}
+    x.fillStyle='rgba(90,70,40,.5)';x.fillRect(4,44,3,2);x.fillRect(22,46,2,2);},
+  mirror:x=>{x.fillStyle='#4a3216';x.fillRect(2,2,26,54);x.fillStyle='#8a6a2a';x.fillRect(4,4,22,50);
+    x.fillStyle='#0c0a0e';x.beginPath();x.moveTo(3,3);x.lineTo(27,3);x.lineTo(28,40);x.quadraticCurveTo(22,46,24,56);x.lineTo(6,56);x.quadraticCurveTo(8,44,2,40);x.closePath();x.fill();
+    x.fillStyle='rgba(255,255,255,.05)';for(let i=6;i<26;i+=5)x.fillRect(i,4,1.5,44);x.fillStyle='#1a1418';x.fillRect(2,56,26,4);},
+  jar:x=>{for(const [a,h,c] of [[2,22,'rgba(170,190,140,.55)'],[12,26,'rgba(200,170,130,.5)'],[22,18,'rgba(150,170,160,.55)']]){x.fillStyle=c;x.fillRect(a,28-h,8,h);
+      x.fillStyle='rgba(90,60,50,.7)';x.beginPath();x.ellipse(a+4,28-h*.45,2.6,h*.18,0,0,7);x.fill();x.fillStyle='#4a4a44';x.fillRect(a-.5,27-h,9,2);x.fillStyle='rgba(255,255,255,.25)';x.fillRect(a+1,29-h,1,h-3);}},
   typewriter:x=>{x.fillStyle='#1e1e20';x.fillRect(3,8,24,12);x.fillStyle='#2e2e32';x.fillRect(5,4,20,6);x.fillStyle='#e8e0c8';x.fillRect(9,0,12,6);x.fillStyle='#9a9a90';for(let i=6;i<25;i+=3)x.fillRect(i,13,2,2);for(let i=7;i<24;i+=3)x.fillRect(i,16,2,2);},
   pew:x=>{x.fillStyle='#3e2614';x.fillRect(2,4,60,14);x.fillStyle='#5a3a20';x.fillRect(2,4,60,3);x.fillRect(2,18,60,5);x.fillStyle='#2a180c';x.fillRect(4,23,4,11);x.fillRect(56,23,4,11);x.fillRect(30,23,4,11);x.fillStyle='rgba(255,230,180,.08)';x.fillRect(2,8,60,1);},
   trolley:x=>{x.fillStyle='#8a8e88';x.fillRect(4,6,36,3);x.fillRect(4,22,36,3);x.fillRect(5,6,2,28);x.fillRect(37,6,2,28);x.fillStyle='#d8d0b8';x.fillRect(8,1,8,5);x.fillStyle='#4a6a8a';x.fillRect(20,2,6,4);x.fillStyle='#e8e0c8';x.fillRect(10,17,12,5);
@@ -5436,6 +5527,12 @@ const OBDRAW={
   railing:x=>{x.fillStyle='#4a2c17';x.fillRect(0,0,64,5);x.fillRect(0,28,64,4);for(let i=3;i<64;i+=8){x.fillStyle='#5a3a20';x.fillRect(i,5,3,23);}},
   cot:x=>{x.fillStyle='#5a5c58';x.fillRect(0,0,64,32);x.fillStyle='#d7d9cf';x.fillRect(2,0,60,16);x.fillStyle='#c4c6bc';x.fillRect(2,12,60,4);x.fillStyle='#e8e9e0';x.fillRect(4,1,14,8);
     x.fillStyle='#3a3c38';x.fillRect(0,16,64,3);for(let i=4;i<64;i+=10)x.fillRect(i,19,2,13);x.fillStyle='rgba(120,90,40,.25)';x.fillRect(30,6,12,5);},
+  slab:x=>{x.fillStyle='#4a4e4a';x.fillRect(0,0,64,32);x.fillStyle='#b8bcb8';x.fillRect(0,0,64,18);x.fillStyle='#9a9e9a';x.fillRect(0,14,64,4);
+    x.fillStyle='#d0d4d0';x.fillRect(2,1,60,2);x.fillStyle='#5a5e5a';x.beginPath();x.arc(32,9,2,0,7);x.fill();x.fillStyle='rgba(90,30,30,.3)';x.fillRect(20,6,10,4);
+    x.fillStyle='#3a3c3a';for(let i=4;i<64;i+=14)x.fillRect(i,18,3,14);},
+  drawers:x=>{x.fillStyle='#8a8e8a';x.fillRect(0,0,64,96);for(let r=0;r<3;r++)for(let c=0;c<2;c++){const a=3+c*31,b=6+r*30;x.fillStyle='#b8bcb6';x.fillRect(a,b,27,26);x.strokeStyle='#5a5e5a';x.lineWidth=1.5;x.strokeRect(a+.5,b+.5,26,25);
+      x.fillStyle='#4a4e4a';x.fillRect(a+9,b+11,10,3);x.fillStyle='#e8e0c8';x.fillRect(a+4,b+3,9,5);x.fillStyle='rgba(0,0,0,.4)';x.fillRect(a+5,b+5,7,1);}
+    grime(x,64,96,180,.18);},
   stair:x=>{x.fillStyle='#5a1418';x.fillRect(0,0,64,32);x.fillStyle='#7f2228';x.fillRect(0,0,64,26);x.fillStyle='#c9a24a';x.fillRect(0,0,64,5);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,26,64,6);}
 };
 // floor textures (32x32): 0 boards, 1 dark boards, 2 kitchen tiles, 3 nursery carpet, 4 red rug, 5 green rug, 6 stair carpet, 7 dark stairwell
@@ -5508,6 +5605,7 @@ TX.shade=mkShade();TX.shadeEyes=mkShadeEyes();
   [c,x]=mkCanvas(48,40);x.strokeStyle='#b8902e';x.lineWidth=2;x.beginPath();x.moveTo(24,0);x.lineTo(24,14);x.stroke();x.beginPath();x.ellipse(24,22,20,6,0,0,Math.PI);x.stroke();
   x.fillStyle='#b8902e';x.fillRect(20,14,8,10);for(const a of [6,15,24,33,42]){x.fillStyle='#efe6cf';x.fillRect(a-1.5,14,3,8);x.fillStyle='#ffd27a';x.beginPath();x.ellipse(a,11,2,3.5,0,0,7);x.fill();}TX.chand=c;
   TX.floor=[0,1,2,3,4,5,6,7,8,9,10].map(floorTex);TX.ceil=ceilTex();
+  mkRiteTex();
 }
 
 // the seeker's mimicry: the same object, but rotten, and anything with a face is not quite right
@@ -5727,6 +5825,7 @@ function render3D(P,ang,feetZ,horOffC,role){
     aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to snuff)'}:null}));
   for(const [x,y] of M.chand)spr.push({x,y,z:(isUp(x)?F2:FH)-0.42,tex:TX[M.lamp]||TX.chand,hgt:.36,noFog:true});
   for(const i of (M.lifts||[]))spr.push({x:i%M.W+.5,y:Math.floor(i/M.W)+.5,z:isUp(i%M.W)?FH:0,tex:TX.lift,hgt:1.05});
+  for(const o of extraSprites(role,T))spr.push(Object.assign({x:o.x,y:o.y,z:o.z,tex:o.tex,hgt:o.hgt},o.opt));
   for(const di of (V.sl||[])){const d=M.doors[di];if(d)spr.push({x:d.x+.5,y:d.y+.5,z:isUp(d.x)?FH:0,tex:TX.salt,hgt:.07,noFog:true,flatOnFloor:true});}
   const hp=houndPos();if(hp){const rt=(hp.vx*Math.cos(ang+1.5708)+hp.vy*Math.sin(ang+1.5708))>=0,fr=hp.howl?0:Math.floor(T*9)%2;
     spr.push({x:hp.x,y:hp.y,z:ezAt(hp.x,hp.y)+(hp.howl?0:Math.abs(Math.sin(T*14))*.05),tex:(rt?TX.houndR:TX.houndL)[fr],hgt:.62,noFog:true,alpha:.95});
@@ -5959,6 +6058,7 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
   (M.candles||[]).forEach((cd,i)=>put('c'+i,cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candleLit),cd.x,cd.y,isUp(cd.x)?FH:0,.62,{glow:true,aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to light)'}:null}));
   M.chand.forEach(([x,y],i)=>put('h'+i,TX[M.lamp]||TX.chand,x,y,(isUp(x)?2*FH:FH)-0.42,.36,{noFog:true}));
   (M.lifts||[]).forEach((i,k)=>put('lift'+k,TX.lift,i%M.W+.5,Math.floor(i/M.W)+.5,isUp(i%M.W)?FH:0,1.05,{}));
+  for(const o of extraSprites(role,T))put(o.k,o.tex,o.x,o.y,o.z,o.hgt,o.opt);
   {const hp=houndPos();if(hp){const rt=(hp.vx*Math.cos(ang+1.5708)+hp.vy*Math.sin(ang+1.5708))>=0,fr=hp.howl?0:Math.floor(T*9)%2;
     put('hd',(rt?TX.houndR:TX.houndL)[fr],hp.x,hp.y,ezAt(hp.x,hp.y)+(hp.howl?0:Math.abs(Math.sin(T*14))*.05),.62,{noFog:true});
     put('hm',TX.mist,hp.x,hp.y,ezAt(hp.x,hp.y)-0.02,.3,{trans:true,raw:true,alpha:.65});}}
@@ -6192,8 +6292,8 @@ function sendSnap(msg){msg.q=H.game.tc;if(H.game.tc%3!==2)for(const c of NET.con
 function hostBroadcast(msg){for(const c of NET.conns.values())c.send(msg);handleMsg(msg);}
 function sendLobby(){
   const players=H.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,rt:p.rt||0,via:p.via||''}));
-  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map});
-  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map});pubUpdate();
+  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing});
+  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing});pubUpdate();
 }
 function onClientConn(c){
   c.pid=null;
@@ -6245,7 +6345,8 @@ function removePlayer(pid){
 let BOTSKILL='normal';try{BOTSKILL=localStorage.getItem('hm-bots')||'normal';}catch(e){}
 let MODE0='classic';try{MODE0=localStorage.getItem('hm-mode')||'classic';}catch(e){}if(MODE0==='mimic'||MODE0==='phantom')MODE0='classic'; // Phantom is paused for now
 let MAP0='manor';try{MAP0=localStorage.getItem('hm-map')||'manor';}catch(e){}if(!MAPS[MAP0])MAP0='manor';
-const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0};
+let OBJ0='candles',THING0=0;try{OBJ0=localStorage.getItem('hm-obj')==='rite'?'rite':'candles';THING0=localStorage.getItem('hm-thing')==='1'?1:0;}catch(e){}
+const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0,obj:OBJ0,thing:THING0};
 function startGame(){
   Object.assign(CFG,HOSTSET);
   const order=H.players.map(p=>p.id);
@@ -6254,23 +6355,26 @@ function startGame(){
   startRound();
 }
 // the round message only carries the furniture; the house itself is the same on every device
-const rndMsg=()=>{const g=H.game;return {t:'rnd',props:g.props,cn:g.candles,cl:M.candles.map(c=>c.lit),pz:g.puzzle,roles:g.roles,round:g.round,rounds:g.rounds,names:g.names,scores:g.scores,set:HOSTSET};};
+const rndMsg=()=>{const g=H.game;return {t:'rnd',props:g.props,cn:g.candles,cl:M.candles.map(c=>c.lit),pz:g.puzzle,rt:riteInfo(),roles:g.roles,round:g.round,rounds:g.rounds,names:g.names,scores:g.scores,set:HOSTSET};};
 function startRound(){
   // one hider, everyone else seeks (up to two seekers); the hider role rotates each round
   const g=H.game,t=now(),n=g.order.length;
   g.roles={};g.order.forEach((id,i)=>g.roles[id]=(i+g.round)%n===0?'hider':'seeker');
   g.hiderId=g.order.find(id=>g.roles[id]==='hider');g.seekers=g.order.filter(id=>g.roles[id]==='seeker');
-  g.props=placeProps(buildMansion());{const m0=buildMansion();m0.props=g.props;g.candles=placeCandles(m0);
+  g.props=placeProps(buildMansion());{const m0=buildMansion();m0.props=g.props;g.candles=isRite()?[]:placeCandles(m0);
     // nothing may stand on or right against a candle: clear any object too close to one
     g.props=g.props.filter(p=>!g.candles.some(c=>isUp(c[0])===isUp(p.x)&&Math.hypot(c[0]-p.x,c[1]-p.y)<0.85));m0.props=g.props;
     // the puzzle: a random symbol on each bust, a random order, and a note showing it somewhere else in the house
     const taken=new Set([...g.props.map(p=>Math.floor(p.y)*m0.W+Math.floor(p.x)),...g.candles.map(c=>Math.floor(c[1])*m0.W+Math.floor(c[0]))]),spots=[];
     for(let i=0;i<m0.W*m0.H;i++){const r=m0.room[i];if(r<0||m0.g[i]||m0.hole[i]||m0.stair[i]||taken.has(i))continue;const t=m0.rooms[r].t;if(THEMES[t].secret||m0.busts.some(b=>m0.room[Math.floor(b[1])*m0.W+Math.floor(b[0])]===r))continue; // never in the hidden room or beside the busts
       const x=i%m0.W,y=Math.floor(i/m0.W);if(m0.doors.some(d=>Math.abs(d.x-x)<=1&&Math.abs(d.y-y)<=1)||Math.hypot(x+.5-m0.spawn.x,y+.5-m0.spawn.y)<4)continue;spots.push([x+.5,y+.5]);}
-    g.puzzle={sym:shuffle([0,1,2]),order:shuffle([0,1,2]),note:spots[Math.random()*spots.length|0],prog:0,open:false};}
-  setMaze(g.props,g.candles);M.puzzle=g.puzzle;
+    g.puzzle={sym:shuffle([0,1,2]),order:shuffle([0,1,2]),note:m0.busts.length||isRite()?spots[Math.random()*spots.length|0]:null,prog:0,open:false};
+    // the rite: three relics on plinths, kept clear of the furniture, the candles and the note
+    g.riteInit=null;if(isRite()){const tk=new Set(taken);if(g.puzzle.note)tk.add(Math.floor(g.puzzle.note[1])*m0.W+Math.floor(g.puzzle.note[0]));g.riteInit=placeRite(m0,tk);
+      g.props=g.props.filter(p=>!g.riteInit.homes.concat([g.riteInit.al]).some(c=>isUp(c[0])===isUp(p.x)&&Math.hypot(c[0]-p.x,c[1]-p.y)<0.85));}}
+  setMaze(g.props,g.candles);M.puzzle=g.puzzle;setRite(g.riteInit);g.thing=null;
   g.ents={};const sp=M.spawn;
-  g.ents[g.hiderId]={x:sp.x,y:sp.y,a:-Math.PI/2,m:0,su:0,sc:0,p:null};
+  g.ents[g.hiderId]={x:sp.x,y:sp.y,a:-Math.PI/2,m:0,su:0,sc:0,p:null,r:-1};
   g.seekers.forEach((id,k)=>g.ents[id]={x:sp.x+(g.seekers.length>1?(k?0.7:-0.7):0),y:sp.y+1.7,a:-Math.PI/2,m:0,su:0,sc:0,bat:CFG.battery,to:0,checkCd:0,misses:0,lastMiss:-99,ck:0,ckCd:Infinity,stun:0,pz:0,ps:'floor'});
   // first solo round where the player hides: wait for them to try a disguise before the clock starts
   g.hold=NET.local&&H.players.some(p=>p.bot)&&g.hiderId==='host'&&!g.tutDone;if(g.hold)g.tutDone=true;
@@ -6289,13 +6393,14 @@ function endRound(winner,why,by){
   g.phase='result';g.phaseEnd=t+CFG.result;
   const sk=g.ents[sid],r1=v=>Math.round(v*10)/10,wd=walkDist(h,sk),tr={h:g.trail.h.slice(-180).concat([[r1(h.x),r1(h.y)]])};
   g.seekers.forEach((id,k)=>{const e=g.ents[id];tr['s'+k]=g.trail.s[id].slice(-180).concat([[r1(e.x),r1(e.y)]]);});
-  hostBroadcast({t:'res',st:g.st?{snuff:g.st.snuff,ck:g.st.ck}:null,w:winner,why:why||'',chase:g.broke?1:0,lit:litCount(),p:h.p||'',at:Math.max(0,Math.round(CFG.seek-left)),gain,scores:g.scores,last:g.round+1>=g.rounds,sid,
+  hostBroadcast({t:'res',obj:CFG.obj,rp:ritePlaced(),st:g.st?{snuff:g.st.snuff,ck:g.st.ck,lay:g.st.lay||[],th:g.st.th||0,ts:g.st.ts||0}:null,w:winner,why:why||'',chase:g.broke?1:0,lit:litCount(),p:h.p||'',at:Math.max(0,Math.round(CFG.seek-left)),gain,scores:g.scores,last:g.round+1>=g.rounds,sid,
     hp:[r1(h.x),r1(h.y)],sps:g.seekers.map(id=>[r1(g.ents[id].x),r1(g.ents[id].y)]),hr:roomAt(h.x,h.y),sr:roomAt(sk.x,sk.y),walk:wd<0?null:wd*CFG.M,tr});
 }
 function hostAction(id,a){
   const g=H.game;if(!g||(g.phase!=='hide'&&g.phase!=='seek'))return;
   const role=g.roles[id],t=now(),e=g.ents[id];
   if(a.a==='skipTut'){g.hold=false;return;}
+  if(riteAction(g,id,role,e,a,t))return;
   if(a.a==='become'&&role==='hider'){
     if((a.i|0)<0&&!a.k){e.p=null;return;}
     if(a.k){if(!PT[a.k])return;e.p=a.k;if(g.hold)g.hold=false;return;} // "become random": any object, wherever you stand
@@ -6368,6 +6473,7 @@ function catchHider(by){
   const g=H.game,t=now(),h=g.ents[g.hiderId];
   if(t<(g.safeUntil||0))return; // nobody can grab them while the flash lasts
   if(g.broke){endRound('seeker','',by);return;}
+  riteDrop(g,h); // a relic in hand goes flying
   g.broke=true;g.safeUntil=t+CFG.flash;g.chaseUntil=t+CFG.chaseLock;h.p=null;h.lock=t+CFG.chaseLock;h.su=t+CFG.chaseRun;h.sc=h.su+2;g.lightI=-1;
   // the seekers right there are dazzled by a flash: people can still move, bots reel for a moment
   const fl=[];for(const id of g.seekers){const e=g.ents[id];if(id===by||dist3(e,h)<5){e.ck=0;if(e.p)endMimic(id,t);if(isBot(id))e.stun=t+CFG.flash;fl.push(id);}}
@@ -6379,7 +6485,7 @@ function hostTick(){
   const t=now(),r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;g.last=t;
   // solo tutorial: the hiding clock waits until the player has tried a disguise (or skipped)
   if(g.phase==='hide'&&g.hold)g.phaseEnd=t+CFG.hide;
-  if(g.phase==='hide'&&t>=g.phaseEnd){g.phase='seek';g.phaseEnd=t+CFG.seek;g.st={snuff:[],ck:{},t0:t};g.nextTaunt=Infinity;g.houndCdUntil=t+CFG.houndFirst;g.revealCdUntil=t+CFG.revealFirst;g.saltCdUntil=t;for(const id of g.seekers)g.ents[id].ckCd=t+CFG.cloakFirst;}
+  if(g.phase==='hide'&&t>=g.phaseEnd){g.phase='seek';g.phaseEnd=t+CFG.seek;g.st={snuff:[],ck:{},t0:t};g.nextTaunt=Infinity;g.houndCdUntil=t+CFG.houndFirst;g.revealCdUntil=t+CFG.revealFirst;g.saltCdUntil=t;for(const id of g.seekers)g.ents[id].ckCd=t+CFG.cloakFirst;thingStart(g,t);}
   else if(g.phase==='seek'&&t>=g.phaseEnd){endRound('seeker','time');}
   else if(g.phase==='result'&&t>=g.phaseEnd){
     g.round++;
@@ -6414,6 +6520,7 @@ function hostTick(){
     }
     g.noise=g.noise.filter(n=>t-n.t<1.6);
     botTick(g,t);
+    if(g.phase==='seek')thingTick(g,t);
     for(const id of g.seekers){const e=g.ents[id];if(e.p&&(t>=e.mi||g.phase!=='seek'||Math.hypot(e.x-e.mx,e.y-e.my)>0.3))endMimic(id,t);}
     const h=g.ents[g.hiderId];
     (g.hHist=g.hHist||[]).push({t,x:h.x,y:h.y});while(g.hHist.length&&t-g.hHist[0].t>1.2)g.hHist.shift();
@@ -6428,6 +6535,7 @@ function hostTick(){
       if(!c||c.lit||isUp(c.x)!==isUp(h.x)||Math.hypot(c.x-h.x,c.y-h.y)>1.6)g.lightI=-1;
       else if(t-g.lightT>=CFG.lightTime){c.lit=1;if(g.st)g.st.snuff.push([Math.round(t-g.st.t0),roomAt(c.x,c.y),c.w||1]);const i=g.lightI;g.lightI=-1;buildLight(M);const n=litCount();
         g.clue={x:c.x,y:c.y,t,kind:'candle'};hostBroadcast({t:'candle',i,n});if(n>=CFG.candlesNeed){endRound('hider','candles');return;}}}
+    if(riteTick(g,t))return;
     if(g.phase==='seek'&&g.salt.length){const di=doorAt[tileOf(h.x,h.y)];if(di>=0&&g.salt.includes(di)){g.salt=g.salt.filter(x=>x!==di);g.clue={x:h.x,y:h.y,t,kind:'salt'};hostBroadcast({t:'salted',i:di});}}
   }
   if(!H.game||H.game!==g)return;
@@ -6435,7 +6543,7 @@ function hostTick(){
   for(const id in g.ents){const x=g.ents[id];e[id]=[r2(x.x),r2(x.y),r2(x.a),x.m,cd(x.su),cd(x.sc),x.p||''];if(g.roles[id]==='seeker')e[id].push(cd(x.checkCd),0,0,cd(x.ck||0),cd(x.ckCd),cd(x.stun||0),r2(x.pz||0),x.ps||'floor',cd(x.mi||0));}
   const ak={};for(const id in g.ents)if(typeof g.ents[id].ack==='number')ak[id]=g.ents[id].ack;
   g.tc=(g.tc||0)+1;sendSnap({t:'s',ht:Math.round(t*1000),ak,ph:g.phase,tl:cd(g.phaseEnd),e,n:[],
-    hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,lk:g.ents[g.hiderId].p?0:cd(g.ents[g.hiderId].lock||0)}); // the chase arrow lasts until the hider disguises again
+    hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,rt:riteSnap(g),th:g.phase==='seek'?thingSnap(g):0,lk:g.ents[g.hiderId].p?0:cd(g.ents[g.hiderId].lock||0)}); // the chase arrow lasts until the hider disguises again
 }
 function ticker(fn,hz){
   try{const w=new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${1000/hz})`],{type:'text/javascript'})));w.onmessage=fn;return;}catch(e){}
@@ -6511,6 +6619,7 @@ function botSeeker(g,t,dt,id,e,b,h){
   if(CFG.seekPower==='mimic'&&mimicBot(g,t,id,e,b,h))return;
   if(!b.started){b.started=t;b.until=t+1.5+Math.random()*2;b.mode='look';b.spin=(Math.random()<.5?-1:1)*0.8;b.lastClue=t;}
   const hd=Math.hypot(h.x-e.x,h.y-e.y),lv=botLv();
+  if(t>=(b.riteT||0)){b.riteT=t+0.5;riteBotSeeker(g,t,id,e,b);}
   // what a person could actually notice: the hider out in the open (in the torch's reach), or a piece of furniture moving close by
   const visible=!h.p?sees(e,h,CFG.torch):(h.m>0&&sees(e,h,5.5));
   b.seenT=visible?(b.seenT||t):0;const noticed=visible&&t-b.seenT>lv.react; // a moment to react
@@ -6560,7 +6669,8 @@ function botSeeker(g,t,dt,id,e,b,h){
   }
   e.a+=b.spin*dt;
   if(t<b.until)return;
-  // next patrol spot: guard an unlit candle for a while, or wander to a random room
+  // next patrol spot: guard an unlit candle (or a plinth, or the altar) for a while, or wander to a random room
+  if(isRite()&&M.rite&&Math.random()<0.45){const s=ritePatrol(),sp=approach(e,s[0]+(Math.random()-.5)*3,s[1]+(Math.random()-.5)*3,2.5);if(sp){botPath(b,e,sp[0],sp[1]);b.mode='patrol';return;}}
   const unlit=M.candles.filter(c=>!c.lit);
   const mate=g.seekers.filter(s=>s!==id).map(s=>g.ents[s])[0],farFromMate=(x,y)=>!mate||isUp(x)!==isUp(mate.x)||Math.hypot(x-mate.x,y-mate.y)>6;
   const unlitF=unlit.filter(c=>farFromMate(c.x,c.y));
@@ -6606,6 +6716,7 @@ function botHider(g,t,dt,id,e,b){
     if(!close&&!botWalk(b,e,dt,speed,t)){b.bad.add(b.prop);goDisguise(6)||goDisguise(0,true);return;}
     if(t>b.giveUp){b.bad.add(b.prop);goDisguise(5)||goDisguise(0,true);}
     return;}
+  if(riteBotHider(g,t,dt,id,e,b,speed,seekers,spotted,near))return;
   if(b.mode==='wait'){
     if(!e.p&&g.phase==='seek'){goDisguise(5)||goDisguise(0,true);return;}
     if(near(lv.safe))b.until=Math.max(b.until,t+3);
@@ -6663,6 +6774,306 @@ function mimicBot(g,t,id,e,b,h){
   return true;
 }
 
+/* ---------- The Rite: an objective in place of the candles ----------
+   Three relics (a bone, a bell, a book) wait on stone plinths around the house. The hider carries them, one at a
+   time and undisguised, to the altar, in the order a torn note gives. A wrong one rings the bell through the whole
+   house and the relic goes back to its plinth. With all three laid down a way out opens somewhere far off: reach it
+   in time to win. Seekers see the plinths, so an empty one tells them what's on the move; a relic left lying about
+   can be put back.
+   ---------- The Thing: an optional monster ----------
+   It wanders the house and goes for whatever it hears: footsteps, running, the bell, and voices on the mic.
+   If it reaches the hider it screams and everyone knows where they are; a seeker it reaches is knocked down. */
+const RELN=['bone','bell','book'];
+const isRite=()=>CFG.obj==='rite';
+const riteNoteText=()=>M&&M.rite?`A torn note: "Lay them on the altar in this order: the ${M.rite.order.map(k=>RELN[k]).join(', then the ')}."`:'';
+const riteRoom=(x,y)=>{const ri=roomAt(x,y);return ri>=0?THEMES[M.rooms[ri].t].n:'?';};
+const riteAt=p=>`${isUp(p[0])?'upstairs':'downstairs'}, ${riteRoom(p[0],p[1])}`;
+const ritePlaced=()=>M&&M.rite?M.rite.relics.filter(r=>r.st===3).length:0;
+// host: where the relics start (three rooms, at least one on the other floor from the altar)
+function placeRite(m,taken){
+  const MP=curMap(),al=MP.altar,W=m.W,N=W*m.H,ar=m.room[Math.floor(al[1])*W+Math.floor(al[0])];
+  const isDoor=new Uint8Array(N);m.doors.forEach(d=>isDoor[d.y*W+d.x]=1);
+  const by={};
+  for(let i=0;i<N;i++){const r=m.room[i];if(r<0||r===ar||r===1||r===4||m.g[i]||m.lowH[i]||m.hole[i]||m.stair[i]||taken.has(i))continue;
+    const t=m.rooms[r].t;if(THEMES[t].secret)continue;
+    const x=i%W,y=Math.floor(i/W);let bad=false;for(let dy=-1;dy<=1&&!bad;dy++)for(let dx=-1;dx<=1;dx++)if(isDoor[(y+dy)*W+x+dx])bad=true;if(bad)continue;
+    if(Math.hypot(x+.5-m.spawn.x,y+.5-m.spawn.y)<5)continue;
+    if(isUp(x)===isUp(al[0])&&Math.hypot(x+.5-al[0],y+.5-al[1])<6)continue;
+    (by[r]=by[r]||[]).push([x+.5,y+.5]);}
+  const keys=shuffle(Object.keys(by)),fl=k=>isUp(by[k][0][0]),homes=[];
+  const pick=[...keys.filter(k=>fl(k)!==isUp(al[0])).slice(0,1),...keys];
+  for(const k of pick){if(homes.length>=3)break;if(homes.some(h=>h.k===k))continue;homes.push({k,p:rndOf(by[k])});}
+  return {order:shuffle([0,1,2]),homes:homes.map(h=>h.p),al:al.slice()};
+}
+function setRite(r){
+  if(!M)return;if(!r){M.rite=null;return;}
+  M.rite={order:r.order,al:r.al,ex:r.ex||null,known:!!r.known,relics:r.homes.map(([x,y],i)=>{const s=r.s&&r.s[i];return {hx:x,hy:y,x:s?s[1]:x,y:s?s[2]:y,st:s?s[0]:0};})};
+}
+const riteInfo=()=>M&&M.rite?{order:M.rite.order,al:M.rite.al,ex:M.rite.ex,known:M.rite.known,homes:M.rite.relics.map(r=>[r.hx,r.hy]),s:M.rite.relics.map(r=>[r.st,r.x,r.y])}:null;
+function riteDrop(g,e){
+  if(!M.rite||e.r==null||e.r<0)return;const i=e.r,r=M.rite.relics[i];e.r=-1;if(!r)return;
+  r.st=2;r.x=Math.round(e.x*100)/100;r.y=Math.round(e.y*100)/100;hostBroadcast({t:'rite',ev:'drop',i});
+}
+function riteOpen(g,t){
+  const MP=curMap(),R=M.rite,a={x:R.al[0],y:R.al[1]};
+  const ex=(MP.exits||[]).map(p=>({p,d:walkDist(a,{x:p[0],y:p[1]})})).filter(o=>o.d>0).sort((u,v)=>v.d-u.d);
+  const o=ex.length?ex[Math.random()<0.6?0:Math.min(1,ex.length-1)]:{p:[M.spawn.x,M.spawn.y]};
+  R.ex=o.p.slice();g.escEnd=t+CFG.riteEsc;g.phaseEnd=g.escEnd;
+  hostBroadcast({t:'rite',ev:'exit',ex:R.ex,s:CFG.riteEsc});
+}
+// the hider's and seekers' rite actions; true when the action was about the rite
+function riteAction(g,id,role,e,a,t){
+  if(!isRite()||!M.rite)return false;const R=M.rite;
+  if(a.a==='become'&&role==='hider'&&e.r>=0)return true; // hands full: no disguises while carrying
+  const near=(x,y,r)=>isUp(x)===isUp(e.x)&&Math.hypot(x-e.x,y-e.y)<=r;
+  if(a.a==='take'){if(role!=='hider'||g.phase!=='seek')return true;const i=a.i|0,r=R.relics[i];
+    if(!r||(r.st!==0&&r.st!==2)||e.r>=0||!near(r.x,r.y,CFG.reach+0.6))return true;
+    const home=r.st===0;r.st=1;e.r=i;e.p=null;if(home)g.clue={x:r.hx,y:r.hy,t,kind:'relic'};
+    hostBroadcast({t:'rite',ev:'take',i,home:home?1:0});return true;}
+  if(a.a==='drop'){if(role==='hider')riteDrop(g,e);return true;}
+  if(a.a==='place'){if(role!=='hider'||g.phase!=='seek'||!(e.r>=0)||!near(R.al[0],R.al[1],2.1))return true;
+    const i=e.r,r=R.relics[i],n=ritePlaced();e.r=-1;if(g.st)(g.st.lay=g.st.lay||[]).push([Math.round(t-g.st.t0),i,R.order[n]===i?1:0]);
+    R.known=true; // the chime or the bell gives the altar away
+    if(R.order[n]===i){r.st=3;r.x=R.al[0];r.y=R.al[1];hostBroadcast({t:'rite',ev:'place',i,n:n+1});if(n+1>=3)riteOpen(g,t);}
+    else{r.st=0;r.x=r.hx;r.y=r.hy;g.clue={x:R.al[0],y:R.al[1],t,kind:'bell'};hostBroadcast({t:'rite',ev:'wrong',i});}
+    return true;}
+  if(a.a==='found'){if(role==='seeker'&&!R.known&&near(R.al[0],R.al[1],CFG.reach+1)){R.known=true;hostBroadcast({t:'rite',ev:'found',by:id});}return true;}
+  if(a.a==='ret'){if(role!=='seeker'||g.phase!=='seek')return true;const i=a.i|0,r=R.relics[i];
+    if(!r||r.st!==2||!near(r.x,r.y,CFG.reach+0.8))return true;
+    r.st=0;r.x=r.hx;r.y=r.hy;hostBroadcast({t:'rite',ev:'ret',i,by:id});return true;}
+  return false;
+}
+// escaping: reach the way out once it's open
+function riteTick(g,t){
+  if(!isRite()||!M.rite||g.phase!=='seek')return false;const h=g.ents[g.hiderId],ex=M.rite.ex;
+  if(ex&&isUp(ex[0])===isUp(h.x)&&Math.hypot(ex[0]-h.x,ex[1]-h.y)<0.95){endRound('hider','escape');return true;}
+  return false;
+}
+const riteSnap=g=>M&&M.rite?{s:M.rite.relics.map(r=>[r.st,Math.round(r.x*100)/100,Math.round(r.y*100)/100]),c:g.ents[g.hiderId].r>=0?g.ents[g.hiderId].r:-1,ex:M.rite.ex,k:M.rite.known?1:0}:0;
+function riteSnapIn(m){
+  if(!V)return;V.rc=m.rt?m.rt.c:-1;
+  if(NET.host||!m.rt||!M.rite)return;
+  m.rt.s.forEach(([st,x,y],i)=>{const r=M.rite.relics[i];if(r){r.st=st;r.x=x;r.y=y;}});M.rite.ex=m.rt.ex||null;M.rite.known=!!m.rt.k;
+}
+
+/* ---------- The Thing (host) ---------- */
+const TH={walk:1.45,hunt:2.45,hear:8,voice:9,stun:4,rest:14};
+function thingStart(g,t){
+  g.thing=null;if(!CFG.thing)return;
+  // it appears wherever is furthest from everyone
+  const w=walkable();let best=null,bd=-1;
+  for(let k=0;k<60;k++){const i=rndOf(w),x=i%M.W+.5,y=Math.floor(i/M.W)+.5;let d=1e9;
+    for(const id in g.ents){const e=g.ents[id];d=Math.min(d,isUp(e.x)===isUp(x)?Math.hypot(e.x-x,e.y-y):14);}if(d>bd){bd=d;best=[x,y];}}
+  if(best)g.thing={x:best[0],y:best[1],a:0,m:0,mode:'wander',until:t+3,rest:t+4,cool:0,b:{path:[],wp:0}};
+}
+function thingTick(g,t){
+  const T=g.thing;if(!T)return;const dt=Math.min(0.1,t-(T.lt||t));T.lt=t;const b=T.b;T.m=0;
+  // what it hears: the hider's footsteps, anyone sprinting, anyone talking on the mic, the altar bell
+  let src=null,best=1e9;
+  const hear=(x,y,r,w)=>{if(isUp(x)!==isUp(T.x))return;const d=Math.hypot(x-T.x,y-T.y);if(d>r)return;if(d/w<best){best=d/w;src={x,y};}};
+  if(t>=T.rest){
+    for(const n of g.noise)if(t-n.t<0.6)hear(n.x,n.y,TH.hear,1);
+    for(const id in g.ents){const e=g.ents[id],inp=H.inputs[id]||{};if(inp.vo&&!isBot(id))hear(e.x,e.y,TH.voice,1.4);if(t<e.su&&e.m>0)hear(e.x,e.y,TH.hear,1.1);}
+    if(g.clue&&t-g.clue.t<0.5&&g.clue.kind==='bell')hear(g.clue.x,g.clue.y,40,3);}
+  if(src&&(T.mode!=='hunt'||t-(T.heardT||0)>0.8)){T.heardT=t;T.mode='hunt';botPath(b,T,src.x,src.y);}
+  if(!botWalk(b,T,dt,T.mode==='hunt'?TH.hunt:TH.walk,t)){
+    if(T.mode==='hunt'){T.mode='linger';T.until=t+1.5+Math.random()*2;}
+    else if(t>=T.until){T.mode='wander';T.until=t+2+Math.random()*3;const w=walkable(),same=w.filter(i=>isUp(i%M.W)===isUp(T.x)),pool=Math.random()<0.75&&same.length?same:w,i=rndOf(pool);botPath(b,T,i%M.W+.5,Math.floor(i/M.W)+.5);}
+    T.a+=dt*0.7;}
+  // touching someone
+  if(t<T.cool)return;
+  for(const id in g.ents){const e=g.ents[id],role=g.roles[id];if(dist3(e,T)>0.85)continue;
+    if(role==='hider'){if(e.p&&!(e.m>0))continue; // a still object is nothing to it
+      if(g.st)g.st.th=(g.st.th||0)+1;T.cool=t+TH.rest;T.rest=t+TH.rest;T.mode='wander';T.until=t;g.clue={x:e.x,y:e.y,t,kind:'thing'};
+      hostBroadcast({t:'thing',ev:'hider',x:Math.round(e.x*10)/10,y:Math.round(e.y*10)/10,room:roomAt(e.x,e.y)});return;}
+    if(e.p)continue; // a mimicking seeker is just an object too
+    if(g.st)g.st.ts=(g.st.ts||0)+1;e.stun=t+TH.stun;T.cool=t+6;T.rest=t+6;T.mode='wander';T.until=t;hostBroadcast({t:'thing',ev:'seeker',by:id});return;}
+}
+const thingSnap=g=>g.thing?[Math.round(g.thing.x*100)/100,Math.round(g.thing.y*100)/100,Math.round(g.thing.a*100)/100,g.thing.mode==='hunt'?1:0,g.thing.m>0?1:0]:0;
+
+/* ---------- bots and the rite ---------- */
+// the hider bot: fetch the relics in the note's order, lay them on the altar, then run for the way out.
+// Returns true when it handled this tick.
+function riteBotHider(g,t,dt,id,e,b,speed,seekers,spotted,near){
+  if(!isRite()||!M.rite||g.phase!=='seek')return false;const R=M.rite;
+  if(b.mode==='bolt'||b.mode==='flee')return false;
+  if(R.ex){if(b.mode!=='exit'){b.mode='exit';hostAction(id,{a:'become',i:-1});const sp=approach(e,R.ex[0],R.ex[1],0.8)||R.ex;botPath(b,e,sp[0],sp[1]);}
+    if(t>=e.sc)hostAction(id,{a:'sprint'});botWalk(b,e,dt,speed,t);return true;}
+  if(e.r>=0){
+    if(spotted&&near(3)&&Math.random()<0.02){hostAction(id,{a:'drop'});b.mode='flee';b.until=t+3;return false;}
+    if(b.mode!=='toAltar'){b.mode='toAltar';const sp=approach(e,R.al[0],R.al[1],1.6);if(sp)botPath(b,e,sp[0],sp[1]);}
+    if(!botWalk(b,e,dt,speed,t)||(isUp(R.al[0])===isUp(e.x)&&Math.hypot(R.al[0]-e.x,R.al[1]-e.y)<1.8)){hostAction(id,{a:'place'});b.mode='wait';b.until=t+2+Math.random()*4;}
+    return true;}
+  if(b.mode==='toRelic'){const r=R.relics[b.relic];
+    if(!r||(r.st!==0&&r.st!==2)){b.mode='wait';b.until=t+1;return true;}
+    const d=isUp(r.x)===isUp(e.x)?Math.hypot(r.x-e.x,r.y-e.y):99;
+    if(d<=CFG.reach+0.4){e.a=Math.atan2(r.y-e.y,r.x-e.x);hostAction(id,{a:'take',i:b.relic});b.mode='toAltar0';return true;}
+    if(!botWalk(b,e,dt,speed,t)){const sp=approach(e,r.x,r.y,1.3);if(sp)botPath(b,e,sp[0],sp[1]);else{b.mode='wait';b.until=t+2;}}
+    return true;}
+  if(b.mode==='wait'&&t>=b.until&&!near(botLv().safe)){
+    const n=ritePlaced(),k=R.order[n],r=R.relics[k];if(!r||(r.st!==0&&r.st!==2))return false;
+    const sp=approach(e,r.x,r.y,1.3);if(!sp){b.until=t+3;return true;}
+    b.relic=k;botPath(b,e,sp[0],sp[1]);hostAction(id,{a:'become',i:-1});b.mode='toRelic';return true;}
+  return false;
+}
+// seekers: guard the plinths and the altar, put back a relic they come across, and rush the way out
+function riteBotSeeker(g,t,id,e,b){
+  if(!isRite()||!M.rite)return false;const R=M.rite;
+  if(!R.known&&isUp(R.al[0])===isUp(e.x)&&Math.hypot(R.al[0]-e.x,R.al[1]-e.y)<CFG.reach+0.8&&sees(e,{x:R.al[0],y:R.al[1]},4))hostAction(id,{a:'found'});
+  const loose=R.relics.findIndex(r=>r.st===2&&isUp(r.x)===isUp(e.x)&&Math.hypot(r.x-e.x,r.y-e.y)<5&&sees(e,{x:r.x,y:r.y},5));
+  if(loose>=0){const r=R.relics[loose];if(Math.hypot(r.x-e.x,r.y-e.y)<=CFG.reach)hostAction(id,{a:'ret',i:loose});else{const sp=approach(e,r.x,r.y,1.2);if(sp)botPath(b,e,sp[0],sp[1]);b.mode='clue';}return true;}
+  if(R.ex&&b.mode!=='chase'&&(!b.exGo||t-b.exGo>6)){b.exGo=t;const sp=approach(e,R.ex[0]+(Math.random()-.5)*2,R.ex[1]+(Math.random()-.5)*2,2);if(sp){botPath(b,e,sp[0],sp[1]);b.mode='clue';}return true;}
+  return false;
+}
+// a patrol spot for a seeker bot in the rite: a plinth that still holds its relic, or the altar
+function ritePatrol(){const R=M.rite;const spots=R.relics.filter(r=>r.st===0).map(r=>[r.hx,r.hy]);if(R.known)spots.push(R.al,R.al);return rndOf(spots);}
+
+/* ---------- drawing and sound (client) ---------- */
+function mkRiteTex(){
+  TX.relic=[];
+  {const [c,x]=mkCanvas(32,20);x.fillStyle='#e8e0c8';x.beginPath();x.ellipse(5,6,4,4,0,0,7);x.ellipse(5,13,4,4,0,0,7);x.ellipse(27,6,4,4,0,0,7);x.ellipse(27,13,4,4,0,0,7);x.fill();x.fillRect(5,7,22,6);
+    x.fillStyle='rgba(120,100,70,.4)';x.fillRect(8,11,18,2);TX.relic[0]=c;}
+  {const [c,x]=mkCanvas(24,30);x.fillStyle='#3a2414';x.fillRect(10,0,4,10);const g=x.createLinearGradient(2,0,22,0);g.addColorStop(0,'#8a6a2a');g.addColorStop(.5,'#f0d27a');g.addColorStop(1,'#7a5a1e');x.fillStyle=g;
+    x.beginPath();x.moveTo(7,10);x.quadraticCurveTo(12,7,17,10);x.lineTo(21,26);x.lineTo(3,26);x.closePath();x.fill();x.fillStyle='#5a4010';x.beginPath();x.arc(12,27,2.5,0,7);x.fill();TX.relic[1]=c;}
+  {const [c,x]=mkCanvas(30,22);x.fillStyle='#1a1210';x.fillRect(2,3,26,17);x.fillStyle='#e8e0c8';x.fillRect(4,16,23,3);x.fillStyle='#2e1e18';x.fillRect(2,3,26,13);
+    x.strokeStyle='#c9a24a';x.lineWidth=1.2;x.beginPath();x.moveTo(15,5);x.lineTo(15,14);x.moveTo(11,8);x.lineTo(19,8);x.stroke();TX.relic[2]=c;}
+  {const [c,x]=mkCanvas(32,48);const g=x.createLinearGradient(4,0,28,0);g.addColorStop(0,'#6a665e');g.addColorStop(.5,'#a8a296');g.addColorStop(1,'#5e5a52');x.fillStyle=g;
+    x.fillRect(9,10,14,34);x.fillRect(5,4,22,7);x.fillRect(4,42,24,6);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(9,14,14,2);x.fillRect(5,10,22,1);TX.plinth=c;}
+  {const [c,x]=mkCanvas(72,52);x.fillStyle='#4a4440';x.fillRect(4,18,64,34);x.fillStyle='#6a645c';x.fillRect(0,12,72,8);x.fillStyle='#2a0a10';x.fillRect(10,24,52,22);
+    x.strokeStyle='#8a1a20';x.lineWidth=1.5;x.beginPath();x.arc(36,35,9,0,7);x.stroke();for(let k=0;k<5;k++){const a=-Math.PI/2+k*Math.PI*4/5,b=-Math.PI/2+(k+2)*Math.PI*4/5;x.beginPath();x.moveTo(36+Math.cos(a)*9,35+Math.sin(a)*9);x.lineTo(36+Math.cos(b)*9,35+Math.sin(b)*9);x.stroke();}
+    for(const a of [4,66]){x.fillStyle='#e8e0c8';x.fillRect(a-1,2,4,10);x.fillStyle='#ffd27a';x.beginPath();x.ellipse(a+1,0,2,3,0,0,7);x.fill();}TX.altar=c;}
+  {const [c,x]=mkCanvas(48,80);const g=x.createRadialGradient(24,40,2,24,40,38);g.addColorStop(0,'rgba(210,255,230,.95)');g.addColorStop(.45,'rgba(140,230,190,.55)');g.addColorStop(1,'rgba(80,200,150,0)');x.fillStyle=g;x.fillRect(0,0,48,80);
+    x.fillStyle='rgba(235,255,245,.9)';x.beginPath();x.moveTo(12,78);x.lineTo(12,22);x.arc(24,22,12,Math.PI,0);x.lineTo(36,78);x.closePath();x.fill();TX.exitDoor=c;}
+  // the Thing: very tall and thin, arms to its knees, a long pale face with nothing in it but a mouth.
+  // The face is drawn twice: once on the body, once alone as a faint glow, so it shows in a dark room
+  const thingFig=(f,glowOnly)=>{const [c,x]=mkCanvas(56,128);const sw=f?4:-4;x.lineCap='round';x.lineJoin='round';
+    if(!glowOnly){
+      x.strokeStyle='#1c181a';x.lineWidth=6;x.beginPath();x.moveTo(23,66);x.lineTo(20+sw,96);x.lineTo(18-sw*.5,126);x.moveTo(33,66);x.lineTo(36-sw,96);x.lineTo(38+sw*.5,126);x.stroke();
+      x.strokeStyle='#4a4246';x.lineWidth=1.5;x.beginPath();x.moveTo(22,68);x.lineTo(19+sw,96);x.moveTo(34,68);x.lineTo(37-sw,96);x.stroke();
+      x.fillStyle='#1e1a1c';x.beginPath();x.moveTo(15,26);x.quadraticCurveTo(28,19,41,26);x.lineTo(37,68);x.lineTo(19,68);x.closePath();x.fill();
+      x.strokeStyle='#4e464a';x.lineWidth=1.2;for(let k=0;k<5;k++){x.beginPath();x.moveTo(20,33+k*5);x.quadraticCurveTo(28,36+k*5,36,33+k*5);x.stroke();}
+      x.strokeStyle='#1c181a';x.lineWidth=4.5;x.beginPath();x.moveTo(16,28);x.lineTo(9+sw*.4,56);x.lineTo(7,84);x.lineTo(5,100);x.moveTo(40,28);x.lineTo(47-sw*.4,56);x.lineTo(49,84);x.lineTo(51,100);x.stroke();
+      x.strokeStyle='#2a2427';x.lineWidth=1.6;for(const [a,b] of [[5,100],[51,100]])for(let k=-2;k<=2;k++){x.beginPath();x.moveTo(a,b);x.lineTo(a+k*2.2,b+10);x.stroke();}}
+    x.fillStyle=glowOnly?'rgba(230,220,205,.55)':'#d6cdbf';x.beginPath();x.ellipse(28,13,8.5,12.5,0,0,7);x.fill();
+    x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.ellipse(24,9,2.8,3.8,0,0,7);x.ellipse(32,9,2.8,3.8,0,0,7);x.fill();
+    x.fillStyle='#1a0406';x.beginPath();x.ellipse(28,18,3.6,6.5,0,0,7);x.fill();
+    if(!glowOnly){x.fillStyle='#e8e0cc';for(let k=-2;k<=2;k++){x.fillRect(27.3+k*1.3,12.2,0.8,2.2);x.fillRect(27.3+k*1.3,22.3,0.8,2);}}
+    return c;};
+  TX.thing=[0,1].map(f=>thingFig(f,false));TX.thingGlow=thingFig(0,true);
+}
+// extra things in the view, for both renderers: plinths, relics, the altar, the way out, the Thing
+function extraSprites(role,T){
+  const out=[];if(!M)return out;if(!TX.relic)mkRiteTex();
+  const R=M.rite;
+  if(R){const z=x=>isUp(x)?FH:0,hider=role==='hider',carrying=V&&V.rc>=0;
+    R.relics.forEach((r,i)=>{out.push({k:'pl'+i,tex:TX.plinth,x:r.hx,y:r.hy,z:z(r.hx),hgt:.55,opt:{}});
+      if(r.st===0)out.push({k:'rl'+i,tex:TX.relic[i],x:r.hx,y:r.hy,z:z(r.hx)+0.56,hgt:.18,opt:{glow:true,aim:hider&&!carrying&&V.ph==='seek'?{kind:'r',i,name:`the ${RELN[i]} (take it)`}:{kind:'r',i,name:`the ${RELN[i]}`}}});
+      else if(r.st===2)out.push({k:'rl'+i,tex:TX.relic[i],x:r.x,y:r.y,z:z(r.x)+0.01,hgt:.18,opt:{glow:true,aim:{kind:'r',i,name:hider?`the ${RELN[i]} (take it)`:`the ${RELN[i]} (put it back)`}}});
+      else if(r.st===3)out.push({k:'rl'+i,tex:TX.relic[i],x:R.al[0]+(i-1)*0.22,y:R.al[1],z:z(R.al[0])+0.5,hgt:.16,opt:{glow:true}});
+      else if(r.st===1&&V){const h=V.ents[V.hiderId],p=h&&(V.hiderId===NET.me?PRED:(RP[V.hiderId]||h));if(p&&V.hiderId!==NET.me)out.push({k:'rl'+i,tex:TX.relic[i],x:p.x,y:p.y,z:ezAt(p.x,p.y)+0.42,hgt:.16,opt:{glow:true}});}});
+    out.push({k:'alt',tex:TX.altar,x:R.al[0],y:R.al[1],z:z(R.al[0]),hgt:.5,opt:{aim:hider&&carrying?{kind:'al',name:'the altar'}:{kind:'al',name:'the altar'}}});
+    if(R.ex)out.push({k:'exd',tex:TX.exitDoor,x:R.ex[0],y:R.ex[1],z:z(R.ex[0]),hgt:1.15,opt:{noFog:true,add:true,alpha:0.75+0.25*Math.sin(T*3)}});}
+  const th=V&&V.thing;if(th){const fr=th[4]&&Math.floor(T*(th[3]?4:2.6))%2?1:0,z=ezAt(th[0],th[1]);out.push({k:'thing',tex:TX.thing[fr],x:th[0],y:th[1],z,hgt:1.5,opt:{}});
+    out.push({k:'thingG',tex:TX.thingGlow,x:th[0],y:th[1],z:z+0.002,hgt:1.5,opt:{add:true,alpha:0.55+0.15*Math.sin(T*2)}});}
+  return out;
+}
+// relics and the altar through walls on your floor. The hider gets distances and arrows; seekers only see full plinths
+function riteMarks(fl,T,role){
+  const R=M&&M.rite;if(!R||!PRED)return;const seeker=role==='seeker',carrying=V.rc>=0;
+  const mark=(x,y,z,rgb,txt,dist,arrow)=>{if(isUp(x)!==fl)return;const d=Math.hypot(x-PRED.x,y-PRED.y);if(d<1.6)return;
+    const p=projPt(x,y,(isUp(x)?FH:0)+z),on=p&&p.x>30&&p.x<CW-30&&p.y>70&&p.y<CH-60;
+    if(on){const a=0.75+0.25*Math.sin(T*3+x);ctx.fillStyle=`rgba(${rgb},${a*0.25})`;ctx.beginPath();ctx.arc(p.x,p.y,15,0,7);ctx.fill();
+      ctx.fillStyle=`rgba(${rgb},${a})`;ctx.font="700 13px Inter,sans-serif";ctx.textAlign='center';ctx.fillText(txt,p.x,p.y+5);
+      if(dist){ctx.font="600 11px Inter,sans-serif";ctx.fillStyle=`rgba(${rgb},.85)`;ctx.fillText(Math.round(d)+'m',p.x,p.y+24);}}
+    else if(arrow)chevron(relAng(x,y,PRED,myAng),rgb,0.55,13,Math.min(CW,CH)*0.2*0.9);};
+  const sym=['🦴','🔔','📕'];
+  R.relics.forEach((r,i)=>{if(r.st===0)mark(r.hx,r.hy,0.9,'255,215,140',sym[i],!seeker,!seeker&&!carrying);else if(r.st===2&&!seeker)mark(r.x,r.y,0.4,'255,215,140',sym[i],true,!carrying);});
+  if(!seeker||R.known)mark(R.al[0],R.al[1],0.9,'230,120,140','✠',!seeker,!seeker&&carrying);
+  if(R.ex)mark(R.ex[0],R.ex[1],1,'150,255,200','⇧',true,true);
+}
+function riteMinimap(ox,oy,x0,ts,fl,role){
+  const R=M&&M.rite;if(!R)return;
+  R.relics.forEach(r=>{if(isUp(r.hx)!==fl)return;ctx.fillStyle=r.st===0?'#ffd27a':'#5a5048';ctx.fillRect(ox+(r.hx-x0)*ts-ts*.4,oy+r.hy*ts-ts*.4,ts*.8,ts*.8);});
+  if(role==='hider')R.relics.forEach(r=>{if(r.st!==2||isUp(r.x)!==fl)return;ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(ox+(r.x-x0)*ts,oy+r.y*ts,ts*.4,0,7);ctx.fill();});
+  if(isUp(R.al[0])===fl&&(role==='hider'||R.known)){ctx.fillStyle='#e0708a';ctx.fillRect(ox+(R.al[0]-x0)*ts-ts*.55,oy+R.al[1]*ts-ts*.55,ts*1.1,ts*1.1);}
+  if(R.ex&&isUp(R.ex[0])===fl){const k=0.6+0.4*Math.sin(now()*6);ctx.fillStyle=`rgba(150,255,200,${k})`;ctx.beginPath();ctx.arc(ox+(R.ex[0]-x0)*ts,oy+R.ex[1]*ts,ts*.8,0,7);ctx.fill();}
+}
+// the rite in the corner of the HUD: each relic and where it is (the hider knows exactly; seekers only see the plinths)
+function riteList(role){
+  const R=M&&M.rite;if(!R)return '';
+  return R.relics.map((r,i)=>{const where=r.st===3?'on the altar':r.st===0?'on its plinth':role==='hider'?(r.st===1?'in your hands':'put down'):'missing';
+    const n=V&&V.noteRead?R.order.indexOf(i)+1+'. ':'';return `<span class="${r.st===3?'out':'on'}">${r.st===3?'✓ ':''}${n}${RELN[i]}: ${where}</span>`;}).join('');
+}
+function riteGoal(role,me){
+  const R=M&&M.rite;if(!R)return '';const n=ritePlaced(),E=TOUCH?'Become':'E',al=riteRoom(R.al[0],R.al[1]);
+  if(role==='hider'){
+    if(V.ph==='hide')return me.p?`Good. You're a ${PT[me.p].n}. When the hunt starts, carry the three relics to the altar (${al}).`:'Hide! Look at an object and become it before the hunt starts.';
+    if(R.ex)return `The way out is open, ${riteAt(R.ex)}. Get there before the time runs out!`;
+    if(V.rc>=0)return `You're carrying the ${RELN[V.rc]}. Take it to the altar (${al}) and press ${E}. You can't disguise while holding it: ${TOUCH?'tap Drop':'Q'} puts it down.`;
+    const nx=V.noteRead?` Next: the ${RELN[R.order[n]]}.`:' A torn note somewhere in the house gives the order; a wrong relic rings the bell.';
+    return `Carry the relics to the altar, one at a time (${n}/3 laid).${nx}${V.broke?' One more catch and you lose.':''}`;}
+  if(role==='seeker'){
+    if(V.ph==='hide')return `Eyes shut while the hider hides. The relics sit on plinths${R.known?`; the altar is in the ${al}`:'. Nobody has told you where the altar is'}.`;
+    if(R.ex)return `The way out has opened, ${riteAt(R.ex)}. Stop them reaching it!`;
+    return `Watch the plinths: an empty one means a relic is on the move. ${R.known?`The altar is in the ${al} (${n}/3 laid).`:'Find the altar: it chimes when a relic is laid.'} Catch the hider before the rite is done.${V.broke?' One more tag wins.':''}`;}
+  return '';
+}
+function riteUrgent(role,me){const R=M&&M.rite;if(!R||V.ph!=='seek')return '';
+  if(R.ex)return role==='hider'?`Run! The way out is open, ${riteAt(R.ex)}.`:`The way out is open, ${riteAt(R.ex)}. Stop them!`;
+  if(role==='hider'&&V.rc>=0&&V.bellAt&&now()<V.bellAt)return '';return '';}
+// the hider's E / Become with the rite on. true when handled
+function riteUse(){
+  if(!isRite()||!M||!M.rite||!V||V.ph!=='seek')return false;const R=M.rite;
+  if(V.rc>=0){const near=PRED&&isUp(R.al[0])===isUp(PRED.x)&&Math.hypot(R.al[0]-PRED.x,R.al[1]-PRED.y)<2.1;
+    if(near||(AIM&&AIM.kind==='al')){if(!near){toast('Get closer to the altar.');return true;}act({a:'place'});SFX.click();return true;}
+    if(AIM&&AIM.kind==='r'){toast('Your hands are full.');return true;}
+    if(AIM&&(AIM.kind==='p'||AIM.kind==='m')){toast(`Put the relic down first (${TOUCH?'tap Drop':'Q'}): you can't disguise while carrying it.`);return true;}
+    return false;}
+  if(AIM&&AIM.kind==='r'){const r=R.relics[AIM.i];if(r&&(r.st===0||r.st===2)){act({a:'take',i:AIM.i});SFX.click();}return true;}
+  if(AIM&&AIM.kind==='al'){toast('Bring a relic here.');return true;}
+  return false;
+}
+// the seeker's check on a relic lying about: put it back on its plinth
+function riteCheck(){
+  if(!isRite()||!M||!M.rite||!AIM)return false;
+  if(AIM.kind==='r'){const r=M.rite.relics[AIM.i];if(r&&r.st===2){act({a:'ret',i:AIM.i});SFX.click();}else toast(`That's the ${RELN[AIM.i]}, safe on its plinth.`);return true;}
+  if(AIM.kind==='al'){if(!M.rite.known&&myRole()==='seeker')act({a:'found'});toast(`The altar. ${ritePlaced()} of 3 relics laid.`);return true;}
+  return false;
+}
+SFX.bell=(v,pan)=>{for(const [f,d,vol] of [[392,3.2,.22],[784,2.4,.1],[1175,1.6,.06],[523,2.8,.08]])tone(f,d,{type:'sine',vol:vol*v,pan,att:.005});noise(0.2,{type:'bandpass',freq:2400,q:3,vol:.2*v,pan});};
+SFX.chime=()=>{[523,659,784].forEach((f,i)=>tone(f,1.1,{type:'sine',vol:.1,at:i*.12}));};
+SFX.doorOpen=()=>{tone(90,1.4,{type:'sawtooth',vol:.12,slide:60,att:.2});noise(1.2,{type:'bandpass',freq:400,to:1400,q:2,vol:.25});[392,494,587].forEach((f,i)=>tone(f,1.6,{type:'triangle',vol:.08,at:.4+i*.15}));};
+function riteMsg(m){
+  if(!V||!M||!M.rite)return;const R=M.rite,r=myRole(),i=m.i,nm=i!=null?RELN[i]:'';
+  if(m.ev==='take'){const rl=R.relics[i];if(rl){rl.st=1;}
+    if(r==='hider'){SFX.chime();brief(`You have the <b>${nm}</b>. Take it to the altar (${riteRoom(R.al[0],R.al[1])}). No disguises while you carry it.`,4,'#ffd27a');}
+    else if(m.home)toast(`The ${nm} has gone from its plinth · ${roomLabel(roomAt(rl.hx,rl.hy))}`);}
+  else if(m.ev==='drop'){if(r==='hider')toast(`You put the ${nm} down. ${TOUCH?'Tap':'Press'} ${TOUCH?'Become':'E'} on it to pick it up again.`);}
+  if(m.ev==='place'){SFX.chime();if(r==='hider')brief(`The ${nm} is on the altar: ${m.n} of 3.${m.n<3?(V.noteRead?` Next: the ${RELN[R.order[m.n]]}.`:''):''}`,3.5,'#ffd27a');else toast(`The ${nm} has been laid on the altar (${m.n} of 3)`);}
+  if(m.ev==='wrong'){const [v,p]=spatial(R.al[0],R.al[1]);SFX.bell(Math.max(0.6,v),p);V.bellAt=now()+4;
+    if(r==='hider')brief(`Wrong order! The bell rang through the house and the ${nm} went back to its plinth.`,4.5,'#ff9a9a');else toast(`The altar bell! The ${nm} was laid out of order and is back on its plinth.`);}
+  else if(m.ev==='ret'){if(r==='hider')toast(`A seeker put the ${nm} back on its plinth.`);else toast(m.by===NET.me?`You put the ${nm} back.`:`${V.names[m.by]||'Your partner'} put the ${nm} back.`);}
+  else if(m.ev==='found'){R.known=true;if(r==='seeker')toast(m.by===NET.me?'You found the altar. It\'s marked for both of you now.':`${V.names[m.by]||'Your partner'} found the altar: ${riteRoom(R.al[0],R.al[1])}.`);}
+  else if(m.ev==='place'||m.ev==='wrong')R.known=true;
+  if(m.ev==='exit'){R.ex=m.ex;SFX.doorOpen();brief(r==='hider'?`The rite is done. A way out has opened, <b>${riteAt(m.ex)}</b>. You have ${m.s} seconds!`:`The rite is done! A way out has opened, <b>${riteAt(m.ex)}</b>. Stop the hider reaching it!`,5,'#a8ffd0');}
+}
+function thingMsg(m){
+  if(!V)return;const r=myRole();
+  if(m.ev==='hider'){const [v,p]=spatial(m.x,m.y);scream(Math.max(0.45,v),p,false);
+    if(r==='hider'){buzz([100,50,200]);V.shake=now()+0.6;V.shakeK=0.8;brief('The Thing found you and you screamed. The seekers know where you are!',4.5,'#ff8a8a');}
+    else{toast(`A scream! The Thing found the hider · ${roomLabel(m.room)}`);V.reveal={room:m.room,until:now()+5};}}
+  else if(m.ev==='seeker'){if(m.by===NET.me){buzz([200,80,200]);V.shake=now()+0.5;V.shakeK=0.9;V.thingHit=now();SFX.slam(1,0);brief('The Thing knocked you down!',3,'#ff8a8a');}
+    else{const e=V.ents[m.by];if(e){const [v,p]=spatial(e.x,e.y);SFX.slam(v,p);}if(r==='seeker')toast(`The Thing knocked ${V.names[m.by]||'your partner'} down!`);}}
+}
+// its footsteps and breathing, heard from the same floor
+function thingAudio(T){
+  const th=V&&V.thing;if(!th||!PRED||!th[4])return;if(T-(V.thStep||0)<(th[3]?0.5:0.8))return;V.thStep=T;
+  if(isUp(th[0])!==isUp(PRED.x))return;const d=Math.hypot(th[0]-PRED.x,th[1]-PRED.y);if(d>16)return;
+  const v=Math.max(0.08,1-d/16),p=Math.sin(relAng(th[0],th[1],PRED,myAng))*0.8;SFX.stomp(v*0.8,p);
+  if(Math.random()<0.35)noise(0.6,{type:'bandpass',freq:th[3]?320:220,q:2,vol:.12*v,pan:p,at:.1});
+  if(d<5){V.shake=T+0.1;V.shakeK=0.2*(1-d/5);}
+}
+
 /* ---------- shared client state ---------- */
 let V=null,RP={},screen='menu',joinTimer=null;
 function show(name){
@@ -6683,7 +7094,7 @@ function handleMsg(m){
   NET.lastHost=now();
   if(m.t==='lobby'){
     clearTimeout(joinTimer);NET.me=m.you;V=null;VOICE.roster=(m.players||[]).map(p=>p.id).filter(id=>!/^bot/.test(id));voiceAuto();voiceDial();
-    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Mode: <b>${MN[m.mode]||'Classic'}</b>`;}
+    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Goal: <b>${m.obj==='rite'?'The Rite':'Candles'}</b>${m.thing?' · <b>The Thing is loose</b>':''}`;}
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
     $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li data-pid="${esc(p.id)}"><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
@@ -6704,6 +7115,7 @@ function handleMsg(m){
     V={round:m.round,rounds:m.rounds,roles:m.roles,names:m.names,scores:m.scores,ents:{},ph:'hide',tl:CFG.hide,n:[],
       res:null,bt:CFG.battery,to:1,wob:{},taunt:null,hc:99,xc:99,yc:99,sl:[],saltAlert:null,hound:null,reveal:null,tpFx:0};
     V.seekers=Object.keys(m.roles).filter(id=>m.roles[id]==='seeker');
+    setRite(m.rt);V.rc=-1;V.thing=0;V.noteRead=false;
     for(const id in m.roles)if(m.roles[id]==='hider')V.hiderId=id;
     V.seekerId=V.seekers.includes(NET.me)?NET.me:V.seekers[0];
     myAng=-Math.PI/2;$('hud').style.opacity='';$('overlay').classList.remove('result');$('overlay').classList.add('hidden');show('game');showRoleCard();
@@ -6730,7 +7142,7 @@ function handleMsg(m){
     try{sfxDiff(m);}catch(e){}
     const mine=m.e[NET.me];
     V.chk=mine&&mine.length>7?mine[7]:0;
-    Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});
+    Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});riteSnapIn(m);V.thing=m.th||0;
     for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp&&myRole()==='hider'){if(now()-(V.poofT||0)>0.8)SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
         if(PT[pp]&&PT[pp].cur)brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}. Odd for this room, so pick your spot. ${TOUCH?'Tap Random':'Press Q'} again for something else.`,4);
         else{brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}.`+(V.hold?'':' Stay still and blend in.'),3);
@@ -6744,8 +7156,12 @@ function handleMsg(m){
     if(V.ents[V.hiderId])Object.assign(V.ents[V.hiderId],{x:m.hp[0],y:m.hp[1]});
     (m.sps||[]).forEach((p,k)=>{const e=V.ents[V.seekers[k]];if(e)Object.assign(e,{x:p[0],y:p[1]});});
     const hn=esc(V.names[V.hiderId]),sn=esc(V.names[m.sid]),dis=PT[m.p]?` disguised as a ${PT[m.p].n}`:'',where=roomLabel(m.hr);
-    const title=m.why==='candles'?`${hn} snuffed out the candles!`:m.why==='time'?'The candles still burn':m.chase?'Caught after a chase!':'Found!';
-    const sub=m.why==='candles'?`${m.lit} candles snuffed out: ${hn} wins, ${fmt(m.at)} into the hunt. Last seen ${dis?dis.slice(1)+', ':''}${where}.`
+    const rite=m.obj==='rite';
+    const title=m.why==='escape'?`${hn} escaped!`:m.why==='candles'?`${hn} snuffed out the candles!`:m.why==='time'?(rite?'The rite failed':'The candles still burn'):m.chase?'Caught after a chase!':'Found!';
+    const sub=rite?(m.why==='escape'?`All three relics laid and out through the door, ${fmt(m.at)} into the hunt: ${hn} wins.`
+        :m.why==='time'?`Time's up with ${m.rp} of 3 relics on the altar. ${hn} was${dis}, in ${where}.${m.walk!=null?` ${sn} was a ${m.walk} m walk away.`:''}`
+        :`${sn} found ${hn}${dis} (${where}) after ${fmt(m.at)}, with ${m.rp} of 3 relics on the altar.`)
+      :m.why==='candles'?`${m.lit} candles snuffed out: ${hn} wins, ${fmt(m.at)} into the hunt. Last seen ${dis?dis.slice(1)+', ':''}${where}.`
       :m.why==='time'?`Time's up. ${hn} only snuffed ${m.lit} of the ${CFG.candlesNeed} candles needed${dis}, hiding in ${where}.${m.walk!=null?` ${sn} was a ${m.walk} m walk away.`:''}`
       :`${sn} found ${hn}${dis} (${where}) after ${fmt(m.at)}, with ${m.lit} of ${CFG.candlesNeed} candles snuffed.`;
     const showRes=()=>{if(!V||V.res!==m)return;$('hud').style.opacity='';
@@ -6769,6 +7185,8 @@ function handleMsg(m){
     if(m.by===NET.me){toast(`Just a ${PT[pr.k].n}. You can check again in ${m.cd}s.`);buzz(40);}
     else if(r==='seeker')toast(`${who} checked a ${PT[pr.k].n}. Not the hider.`);
     else if(r==='hider')toast(`${who} checked a ${PT[pr.k].n}. Phew.`);
+  }else if(m.t==='rite'){riteMsg(m);
+  }else if(m.t==='thing'){thingMsg(m);
   }else if(m.t==='strike'){
     // breath on a flame: heard only nearby
     if(!V||!PRED)return;const d=dist3({x:m.x,y:m.y},PRED),v=Math.max(0,1-d/CFG.strikeR);
@@ -7004,7 +7422,9 @@ function guideRules(){
     <li><b>Catch them twice.</b> The first catch only breaks their disguise. Tag them again before they hide.</li></ol>
     <p class="gwin">You win if you catch them, or if time runs out first.</p></div>
   </div>
-  <p class="glead" style="margin-top:12px">🎙 <b>Voice chat:</b> seekers always hear each other. The hider and the seekers only hear each other when they are close, so talking gives you away, and staying quiet can win you the round.</p>`;
+  <p class="glead" style="margin-top:12px">✠ <b>The Rite</b> (a goal the host can pick instead of candles): three relics, a bone, a bell and a book, sit on stone plinths. The hider carries them one at a time to the altar and presses <kbd>E</kbd> there. You can't disguise while holding one (<kbd>Q</kbd> puts it down). A torn note somewhere gives the order: lay one out of order and the bell rings through the house and it goes back to its plinth. Once all three are laid, a way out opens far away; reach it within 60 seconds to win. Seekers see the plinths, so an empty one tells them what's on the move, and they can put back a relic left lying about.</p>
+  <p class="glead">👹 <b>The Thing</b> (the host can switch it on): a tall, thin monster walks the house and goes for any noise: footsteps, sprinting, the altar bell, and your voice on the mic. If it reaches the hider, they scream and the seekers learn the room. If it reaches a seeker, they're knocked down for a few seconds. Keep still and quiet when you hear it coming.</p>
+  <p class="glead">🎙 <b>Voice chat:</b> seekers always hear each other. The hider and the seekers only hear each other when they are close, so talking gives you away, and staying quiet can win you the round.</p>`;
 }
 function guideControls(){
   const R=(k,c,ph)=>`<tr><td>${k}</td><td><kbd>${c}</kbd></td><td><span class="tb">${ph}</span></td></tr>`;
@@ -7032,6 +7452,8 @@ for(const [id,key] of [['optSeek','seek'],['optHide','hide'],['optBat','battery'
 // which house: picked on the main menu (for games you host) and changeable in the lobby
 function setMap(k){if(!MAPS[k])return;HOSTSET.map=k;try{localStorage.setItem('hm-map',k);}catch(e){}document.querySelectorAll('.hp').forEach(b=>{b.classList.toggle('on',b.dataset.map===k);b.setAttribute('aria-pressed',b.dataset.map===k);});$('optMap').value=k;if(NET.host&&screen==='lobby')sendLobby();}
 document.querySelectorAll('.hp').forEach(b=>b.onclick=()=>setMap(b.dataset.map));$('optMap').onchange=()=>setMap($('optMap').value);setMap(HOSTSET.map);
+$('optObj').value=HOSTSET.obj;$('optObj').onchange=()=>{HOSTSET.obj=$('optObj').value;try{localStorage.setItem('hm-obj',HOSTSET.obj);}catch(e){}if(NET.host&&screen==='lobby')sendLobby();};
+$('optThing').value=String(HOSTSET.thing);$('optThing').onchange=()=>{HOSTSET.thing=+$('optThing').value;try{localStorage.setItem('hm-thing',String(HOSTSET.thing));}catch(e){}if(NET.host&&screen==='lobby')sendLobby();};
 $('optMode').value=HOSTSET.mode;$('optMode').onchange=()=>{HOSTSET.mode=$('optMode').value;try{localStorage.setItem('hm-mode',HOSTSET.mode);}catch(e){}sendLobby();};
 $('optBots').value=HOSTSET.bots;$('optBots').onchange=()=>{HOSTSET.bots=$('optBots').value;try{localStorage.setItem('hm-bots',HOSTSET.bots);}catch(e){}};
 if(FAST)Object.assign(HOSTSET,{seek:CFG.seek,hide:CFG.hide});
@@ -7132,6 +7554,7 @@ const KEYMAP={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'tl
 function act(a){if(NET.host)hostAction(NET.me,a);else if(NET.hostConn)NET.hostConn.send(Object.assign({t:'act'},a));}
 function doBecome(){
   if(!V||(V.ph!=='hide'&&V.ph!=='seek'))return;
+  if(riteUse())return;
   if(AIM&&AIM.kind==='c'){startLight(AIM.i);return;}
   if(AIM&&AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM&&AIM.kind==='n'){toast(AIM.name);return;}
@@ -7150,7 +7573,7 @@ function stopLight(){if(V&&V.lighting){V.lighting=null;act({a:'unlight'});}}
 // the puzzle busts: press them in the order the torn note shows
 function pressBust(i){if(!M.puzzle||M.puzzle.open)return;if(V.ph!=='seek'&&!(V.ph==='hide'&&myRole()==='hider'))return;act({a:'pz',i});}
 const SYMN=['moon','sun','star'];
-const noteText=()=>M.puzzle?`A torn note: "Wake them in order: ${M.puzzle.order.map(b=>SYMN[M.puzzle.sym[b]]).join(', then ')}."`:'';
+const noteText=()=>isRite()&&M.rite?riteNoteText():M.puzzle?`A torn note: "Wake them in order: ${M.puzzle.order.map(b=>SYMN[M.puzzle.sym[b]]).join(', then ')}."`:'';
 function doDrop(){
   const st=phState(PRED.x,PRED.y,PRED.pz,PRED.phase);
   if(st==='in'){toast('You can\'t strike from inside the walls. Come out first.');return;}
@@ -7161,6 +7584,7 @@ function doCheck(){
   if(V&&isPhantomMode()&&myRole()==='seeker'&&PRED&&phState(PRED.x,PRED.y,PRED.pz,PRED.phase)!=='floor'){if(V.ph==='seek')doDrop();return;}
   if(!V)return;if(V.ph!=='seek'){toast('Wait until the hunt starts.');return;}
   if(!AIM){toast('Get close and aim at something to check it.');return;}
+  if(riteCheck())return;
   if(AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM.kind==='n'){toast(AIM.name);return;}
   if(AIM.kind==='c')return;
@@ -7197,6 +7621,7 @@ function doReveal(){doHound();}
 function doCurio(){
   if(!V||(V.ph!=='hide'&&V.ph!=='seek'))return;
   // anything at all, the odd stuff included; never the same thing twice in a row
+  if(isRite()&&V.rc>=0){act({a:'drop'});return;} // Q puts the relic down
   const me=V.ents[NET.me],all=Object.keys(PT).filter(k=>!(me&&me.p===k));
   if(V.lighting)stopLight();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:rndOf(all)});
 }
@@ -7264,7 +7689,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 function sendInput(){
   if(!V||screen!=='game')return;
-  const inp={sn:0,mv:moving?1:0,a:Math.round(myAng*100)/100};
+  const inp={sn:0,mv:moving?1:0,a:Math.round(myAng*100)/100};if(VOICE.on&&!VOICE.muted&&VOICE.lvl>6)inp.vo=1;
   if(PRED){inp.x=Math.round(PRED.x*1000)/1000;inp.y=Math.round(PRED.y*1000)/1000;if(now()<TPU)inp.tp=1;
     if(isPhantomMode()&&myRole()==='seeker'&&PRED.pz!=null){inp.pz=Math.round(PRED.pz*1000)/1000;inp.pf=PRED.phase?1:0;}}
   if(NET.host){H.inputs[NET.me]=inp;return;}
@@ -7328,6 +7753,7 @@ function draw3D(role,myE){
   if(V.flashW){const k=1-(T-V.flashW)/CFG.flash;if(k>0){ctx.fillStyle=`rgba(255,250,235,${Math.min(0.92,k*1.15)})`;ctx.fillRect(0,0,CW,CH);}else V.flashW=0;}
   const R=Math.min(CW,CH)*0.2,fl=isUp(PRED.x);
   if(V.screamAt&&T<V.screamAt.until&&isUp(V.screamAt.x)===fl&&role==='hider')chevron(relAng(V.screamAt.x,V.screamAt.y,PRED,myAng),'255,60,60',Math.min(1,V.screamAt.until-T),26,R*1.3);
+  if(M.rite&&(role==='hider'||V.ph==='seek'))riteMarks(fl,T,role);thingAudio(T);
   if(role==='hider'&&!V.hold)candleMarks(fl,T);
   else if(role==='seeker'&&V.ph==='seek'&&!isPhantomMode())candleMarks(fl,T,true);
   // the chase: seekers get an arrow to the hider until they can hide again
@@ -7353,8 +7779,11 @@ function draw3D(role,myE){
   const te=(performance.now()-V.tpFx)/1000;if(V.tpFx&&te<0.35){ctx.fillStyle=`rgba(0,0,0,${1-te/0.35})`;ctx.fillRect(0,0,CW,CH);}
   ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(CW/2,CH/2,2.2,0,Math.PI*2);ctx.fill();
   if(V.lighting){}
-  else if(AIM&&(AIM.kind==='z'||AIM.kind==='n'||AIM.kind==='c')&&(V.ph==='hide'||V.ph==='seek')){
-    const txt=AIM.kind==='n'?AIM.name:AIM.kind==='z'?`${TOUCH?(role==='seeker'?'Tap Check':'Tap Become'):(role==='seeker'?'Click':'Press E')}: press the ${AIM.name}`:(TOUCH?'Hold Become to snuff it':'Hold E to snuff it');
+  else if(AIM&&(AIM.kind==='z'||AIM.kind==='n'||AIM.kind==='c'||AIM.kind==='r'||AIM.kind==='al')&&(V.ph==='hide'||V.ph==='seek')){
+    if(AIM.kind==='n'&&isRite())V.noteRead=true;
+    const K=TOUCH?(role==='seeker'?'Tap Check':'Tap Become'):(role==='seeker'?'Click':(SET.ctl==='tormey'?'Click':'Press E'));
+    const txt=AIM.kind==='r'?(role==='hider'?(V.rc>=0?'Your hands are full':`${K}: take the ${RELN[AIM.i]}`):(M.rite.relics[AIM.i].st===2?`${K}: put the ${RELN[AIM.i]} back on its plinth`:`The ${RELN[AIM.i]}, on its plinth`))
+      :AIM.kind==='al'?(role==='hider'&&V.rc>=0?`${K}: lay the ${RELN[V.rc]} on the altar`:`The altar: ${ritePlaced()} of 3 relics laid`):AIM.kind==='n'?AIM.name:AIM.kind==='z'?`${TOUCH?(role==='seeker'?'Tap Check':'Tap Become'):(role==='seeker'?'Click':'Press E')}: press the ${AIM.name}`:(TOUCH?'Hold Become to snuff it':'Hold E to snuff it');
     ctx.font=`600 ${TOUCH?13:15}px Inter,sans-serif`;ctx.textAlign='center';const w=ctx.measureText(txt).width+24;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(CW/2-w/2,CH/2+34,w,28);ctx.fillStyle='#ffd27a';ctx.fillText(txt,CW/2,CH/2+53);
   }else if(AIM&&(V.ph==='hide'||V.ph==='seek')&&(role==='seeker'?V.ph==='seek':AIM.kind==='p')){
     const col=role==='seeker'?(V.chk>0?'150,150,160':'255,90,90'):'94,230,168',hid=V.ents[V.hiderId];
@@ -7384,6 +7813,7 @@ function draw3D(role,myE){
   if(rev>=0&&role==='seeker'){ctx.font="700 12px 'Chakra Petch',sans-serif";ctx.textAlign='left';const lbl='HIDER: '+roomLabel(rev).toUpperCase(),lw=ctx.measureText(lbl).width;ctx.fillStyle='#000c';ctx.fillRect(ox-6,oy-40,Math.max(mw+12,lw+12),20);ctx.fillStyle='#ff8a8a';ctx.fillText(lbl,ox,oy-26);}
   {const hp=houndPos();if(hp&&isUp(hp.x)===fl&&(role==='seeker'||SEEN[tileOf(hp.x,hp.y)])){ctx.fillStyle='#aaeaff';ctx.beginPath();ctx.arc(ox+(hp.x-x0)*ts,oy+hp.y*ts,ts*.55,0,7);ctx.fill();}}
   for(const i of (M.lifts||[])){const lx=i%M.W;if(isUp(lx)!==fl)continue;ctx.fillStyle='#8fd0e0';ctx.fillRect(ox+(lx+.5-x0)*ts-ts*.35,oy+(Math.floor(i/M.W)+.5)*ts-ts*.35,ts*.7,ts*.7);}
+  riteMinimap(ox,oy,x0,ts,fl,role);
   for(const cd of M.candles){if(isUp(cd.x)!==fl||(isSecretTile(tileOf(cd.x,cd.y))&&!M.secretOpen))continue;ctx.fillStyle=cd.lit?'#5a5048':'#ffd27a';ctx.beginPath();ctx.arc(ox+(cd.x-x0)*ts,oy+cd.y*ts,ts*(cd.lit?.55:.4),0,7);ctx.fill();}
   if(role==='seeker'&&V.strikeAt&&T<V.strikeAt.until){const s=V.strikeAt,k=(V.strikeAt.until-T)/5,ph=(T*1.6)%1;
     if(isUp(s.x)===fl){const sx=ox+(s.x-x0)*ts,sy=oy+s.y*ts;ctx.strokeStyle=`rgba(255,200,90,${(1-ph)*Math.min(1,k*2)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,ts*(0.8+ph*3.2),0,7);ctx.stroke();
@@ -7438,6 +7868,8 @@ function targets(role){
   M.props.forEach((p,i)=>{if(isSecretTile(tileOf(p.x,p.y))&&!(M.puzzle&&M.puzzle.open))return;if(ok(p.x,p.y))out.push({kind:'p',i,name:PT[p.k].n,x:p.x,y:p.y,z:isUp(p.x)?FH:0,h:PT[p.k].h,tex:TX.prop[p.k]});});
   if(role==='seeker'){const id=V.hiderId,e=V.ents[id],r=e&&(RP[id]||e);
     if(r&&ok(r.x,r.y))out.push({kind:'h',name:e.p?PT[e.p].n:V.names[id],x:r.x,y:r.y,z:ezAt(r.x,r.y),h:e.p?PT[e.p].h:0.85,tex:e.p?TX.prop[e.p]:TX.fig.hider});}
+  if(M.rite)M.rite.relics.forEach((r,i)=>{if(!((role==='hider'&&(r.st===0||r.st===2))||(role==='seeker'&&r.st===2)))return;const x=r.st===0?r.hx:r.x,y=r.st===0?r.hy:r.y;
+    if(ok(x,y))out.push({kind:'r',i,name:RELN[i],x,y,z:(isUp(x)?FH:0)+(r.st===0?0.56:0.01),h:.18,tex:TX.relic[i]});});
   // to the hider, a mimicking seeker is just another object (one it could copy)
   if(role==='hider')for(const id of (V.seekers||[])){const e=V.ents[id],r=e&&(RP[id]||e);if(e&&e.p&&PT[e.p]&&ok(r.x,r.y))out.push({kind:'m',k:e.p,name:PT[e.p].n,x:r.x,y:r.y,z:ezAt(r.x,r.y),h:PT[e.p].h,tex:mimicLook(id,e,r,role,now()).tex});}
   return out;
@@ -7452,7 +7884,7 @@ function aimAssist(role){
   if(AIM&&AIM.d!=null&&AIM.d<=CFG.reach)return;   // already dead centre on something in reach
   let best=null,bs=1e9;
   for(const o of targets(role)){const a=Math.abs(relAng(o.x,o.y,PRED,myAng));if(a>0.42)continue;const s=a*Math.hypot(o.x-PRED.x,o.y-PRED.y);if(s<bs){bs=s;best=o;}}
-  AIM=best?{kind:best.kind,i:best.kind==='p'?best.i:undefined,name:best.name,d:Math.hypot(best.x-PRED.x,best.y-PRED.y)}:AIM&&AIM.d<=CFG.reach?AIM:null;
+  AIM=best?{kind:best.kind,i:best.i,name:best.name,d:Math.hypot(best.x-PRED.x,best.y-PRED.y)}:AIM&&AIM.d<=CFG.reach?AIM:null;
 }
 // the on-screen box of the current target
 function targetBox(A){
@@ -7474,7 +7906,7 @@ function tapTarget(px,py){
     if(px<b.x-w/2-pad||px>b.x+w/2+pad||py<t.y-pad||py>b.y+pad)continue;
     const d=Math.hypot(px-b.x,py-(t.y+b.y)/2)-b.d*0.01;if(d<bd){bd=d;best=o;}}
   if(!best)return false;
-  AIM={kind:best.kind,i:best.kind==='p'?best.i:undefined,name:best.name,d:Math.hypot(best.x-PRED.x,best.y-PRED.y)};
+  AIM={kind:best.kind,i:best.i,name:best.name,d:Math.hypot(best.x-PRED.x,best.y-PRED.y)};
   if(role==='seeker')doCheck();else doBecome();
   return true;
 }
@@ -7670,7 +8102,9 @@ function roundSummary(m){
   const st=m.st;if(!st)return '';
   const sn=st.snuff.length?st.snuff.map(([t,ri,w])=>`${esc(M&&M.rooms[ri]?THEMES[M.rooms[ri].t].n:'?')}${w>1?' (×2)':''} <b>${fmt(t)}</b>`).join(' · '):'none';
   const ck=Object.keys(st.ck).map(id=>{const [n,miss]=st.ck[id];return `${esc((V&&V.names[id])||'Seeker')}: <b>${n}</b> check${n===1?'':'s'}, ${miss} wrong`;}).join(' · ')||'no checks';
-  return `<div class="rsum"><div><span>Candles out</span>${sn}</div><div><span>Seekers</span>${ck}</div></div>`;
+  const lay=(st.lay||[]).length?st.lay.map(([t,i,ok])=>`${RELN[i]}${ok?'':' (wrong, bell)'} <b>${fmt(t)}</b>`).join(' · '):'none';
+  const th=m.obj&&CFG.thing?`<div><span>The Thing</span>found the hider ${st.th||0}×, knocked down seekers ${st.ts||0}×</div>`:'';
+  return `<div class="rsum">${m.obj==='rite'?`<div><span>Relics laid</span>${lay}</div>`:`<div><span>Candles out</span>${sn}</div>`}<div><span>Seekers</span>${ck}</div>${th}</div>`;
 }
 
 /* The second voice route: direct calls through the same server the game's Route A uses. Some networks block
@@ -7752,7 +8186,8 @@ function touchFrame(){
   const me=V.ents[NET.me];
   for(const b of $('tBtns').children){const k=b.dataset.k;
     if(k==='scream'&&me)b.classList.toggle('cd',me.scr>0);
-    if(k==='become'){const t=AIM&&AIM.kind==='c'?'Hold to snuff':'Become';if(b.firstChild&&b.firstChild.textContent!==t)b.firstChild.textContent=t;}
+    if(k==='curio'){const lab=M.rite&&V.rc>=0?'Drop':'Random';if(b.firstChild&&b.firstChild.nodeType===3&&b.firstChild.textContent!==lab)b.firstChild.textContent=lab;}
+    if(k==='become'){const t=AIM&&AIM.kind==='c'?'Hold to snuff':M.rite&&V.rc>=0?'Lay it':AIM&&AIM.kind==='r'?'Take':'Become';if(b.firstChild&&b.firstChild.textContent!==t)b.firstChild.textContent=t;}
     if(k==='salt')b.classList.toggle('cd',V.yc>0||V.sl.length>=CFG.saltMax);
     if(k==='sprint'&&me)b.classList.toggle('cd',me.sc>0&&me.su<=0);
     if(k==='hound')b.classList.toggle('cd',V.hc>0);
@@ -7788,11 +8223,16 @@ function drawMap(role,result,eyes){
   ctx.font=`700 ${Math.max(11,s*.6)}px 'Chakra Petch',sans-serif`;ctx.textAlign='center';ctx.fillStyle='#e8d9b8bb';
   {const [a]=toScreen(FW/2,0),[b]=toScreen(OX+FW/2,0),yy=toScreen(0,0)[1]-s*.35;ctx.fillText('DOWNSTAIRS',a,yy);ctx.fillText('UPSTAIRS',b,yy);}
   ctx.font=`600 ${Math.max(9,s*.4)}px 'Chakra Petch',sans-serif`;ctx.fillStyle='#ffffff55';
-  M.rooms.forEach(r=>{if((THEMES[r.t].secret&&!(M.puzzle&&M.puzzle.open))||r.t==='passage')return;const [rx,ry]=toScreen(r.x,r.t==='hall'||r.t==='dayroom'?14:r.t==='landing'||r.t==='upperhall'?7.5:r.y);ctx.fillText(THEMES[r.t].n.toUpperCase(),rx,ry);});
+  M.rooms.forEach(r=>{if((THEMES[r.t].secret&&!(M.puzzle&&M.puzzle.open))||r.t==='passage')return;const [rx,ry]=toScreen(r.x,r.t==='hall'||r.t==='dayroom'||r.t==='reception'?14:r.t==='landing'||r.t==='upperhall'||r.t==='ulanding'?7.5:r.y);ctx.fillText(THEMES[r.t].n.toUpperCase(),rx,ry);});
   for(const [x,y] of M.chand){const [cx,cy]=toScreen(x,y);ctx.fillStyle='rgba(255,210,120,.5)';ctx.beginPath();ctx.arc(cx,cy,s*.25,0,7);ctx.fill();}
   for(const i of (M.lifts||[])){const [lx,ly]=toScreen(i%M.W+.5,Math.floor(i/M.W)+.5);ctx.fillStyle='#8fd0e0';ctx.fillRect(lx-s*.3,ly-s*.3,s*.6,s*.6);ctx.fillStyle='#0c1418';ctx.font=`700 ${Math.max(8,s*.45)|0}px Inter,sans-serif`;ctx.textAlign='center';ctx.fillText('⇅',lx,ly+s*.16);}
   M.props.forEach((p,i)=>{if(isSecretTile(tileOf(p.x,p.y)))return;const t=TX.prop[p.k],h=s*Math.min(1.1,PT[p.k].h+0.35),w=h*t.width/t.height;let [px,py]=toScreen(p.x,p.y);if(V.wob[i]>T)px+=Math.sin(T*48)*s*.06;ctx.drawImage(t,px-w/2,py-h*0.8,w,h);});
   for(const cd of (M.candles||[])){if(isSecretTile(tileOf(cd.x,cd.y)))continue;const [cx2,cy2]=toScreen(cd.x,cd.y);ctx.fillStyle=cd.lit?'#4a4038':'#ffd27a';ctx.beginPath();ctx.arc(cx2,cy2,s*(cd.lit?.32:.22),0,7);ctx.fill();if(cd.lit){ctx.strokeStyle='rgba(255,210,120,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx2,cy2,s*.5,0,7);ctx.stroke();}}
+  if(M.rite){const R=M.rite,ph=0.5+0.5*Math.sin(T*4);
+    R.relics.forEach((r,i)=>{const [px,py]=toScreen(r.hx,r.hy);ctx.fillStyle='#8a847a';ctx.fillRect(px-s*.3,py-s*.3,s*.6,s*.6);if(r.st===0){ctx.drawImage(TX.relic[i],px-s*.4,py-s*.45,s*.8,s*.8*TX.relic[i].height/TX.relic[i].width);
+      if(eyes){ctx.strokeStyle=`rgba(255,215,130,${0.6+0.4*ph})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,s*(0.7+0.15*ph),0,7);ctx.stroke();}}});
+    if(myRole()!=='seeker'||R.known){const [ax,ay]=toScreen(R.al[0],R.al[1]);ctx.drawImage(TX.altar,ax-s*.8,ay-s*.6,s*1.6,s*1.6*TX.altar.height/TX.altar.width);ctx.font=`700 ${Math.max(9,s*.42)|0}px 'Chakra Petch',sans-serif`;ctx.textAlign='center';ctx.fillStyle='#e0708a';ctx.fillText('ALTAR',ax,ay+s*.95);}
+    if(R.ex){const [ex,ey]=toScreen(R.ex[0],R.ex[1]);ctx.fillStyle=`rgba(150,255,200,${0.5+0.4*ph})`;ctx.beginPath();ctx.arc(ex,ey,s*.7,0,7);ctx.fill();}}
   {const hp=houndPos();if(hp){const [hx,hy]=toScreen(hp.x,hp.y),w=s*.9;ctx.globalAlpha=.85;ctx.drawImage(TX.houndR[0],hx-w/2,hy-w*.5,w,w*40/64);ctx.globalAlpha=1;
     if(hp.howl){const ph=(T*1.5)%1;ctx.strokeStyle=`rgba(170,234,255,${1-ph})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(hx,hy,s*(0.5+ph*1.5),0,7);ctx.stroke();}}}
   if(V.reveal&&T<V.reveal.until){const r=M.rooms[V.reveal.room],[rx,ry]=toScreen(r.x,r.y),ph=(T*1.5)%1;ctx.strokeStyle=`rgba(255,90,90,${1-ph})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(rx,ry,s*(1+ph*3),0,7);ctx.stroke();}
@@ -8014,7 +8454,7 @@ function frame(){
   setHud('hTimer',result?'<small>ROUND OVER</small>–':`<small>${V.ph==='hide'?'HIDING':'HUNT'}</small>${fmt(Math.ceil(V.tl))}`);
   // players connected to someone else's game see their ping to the host
   const pg=!NET.host&&!NET.local&&NET.rtt>0?`<span class="ping ${pingCls(NET.rtt)}">${NET.rtt} ms${NET.path==='relay'?' · relay':''}</span>`:'';
-  setHud('hRound',`<small>ROUND ${V.round+1}/${V.rounds}</small>Snuffed ${litCount()}/${CFG.candlesNeed}${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${candleList()}</div>`:''}${pg}`);
+  setHud('hRound',M.rite?`<small>ROUND ${V.round+1}/${V.rounds}</small>Relics ${ritePlaced()}/3${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${riteList(role)}</div>`:''}${pg}`:`<small>ROUND ${V.round+1}/${V.rounds}</small>Snuffed ${litCount()}/${CFG.candlesNeed}${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${candleList()}</div>`:''}${pg}`);
   {const g=goalShow(role,myE,result);setHud('hGoal',g.html);const el=$('hGoal');el.classList.toggle('gone',!g.on);el.classList.toggle('low',g.low);}setHud('hLegend',result||TOUCH?'':legendHTML(role,myE));
   $('hLegend').classList.toggle('hidden',!!result||TOUCH);
   if(0)setHud('hKeys',result?'':esc(role==='seeker'&&isPhantomMode()?'WASD move · Mouse look · Space rise (hold at the ceiling to pass up through it) · Shift sink · Click or E: check from the floor, or drop down · Esc frees mouse':role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
@@ -8053,6 +8493,7 @@ function candleList(){
 // ---- the on-screen guide: one line saying what to aim for, and a box of what you can do right now ----
 function goalText(role,me){
   if(!V||!me)return '';const need=CFG.candlesNeed,left=Math.max(0,need-litCount());
+  if(M.rite&&!(role==='hider'&&V.lk>0&&!me.p)&&!(role==='seeker'&&(V.lk>0||me.p||(V.flashW&&now()-V.flashW<CFG.flash))))return riteGoal(role,me);
   if(role==='hider'){
     if(V.ph==='hide')return me.p?`Good. You're a ${PT[me.p].n}. When the hunt starts, go snuff the candles.`:'Hide! Look at an object and become it before the hunt starts.';
     if(V.lk>0&&!me.p)return 'You were caught once! Run, or turn into something right now.';
@@ -8076,9 +8517,12 @@ function legendHTML(role,me){
   let h=SET.ctl==='tormey'?`<div class="ck"><kbd>Hold right click</kbd><span><b>Walk</b></span><kbd>Mouse</kbd><span><b>Steer</b></span></div>`:`<div class="ck"><kbd>W A S D</kbd><span><b>Move</b></span><kbd>Mouse</kbd><span><b>Look</b></span></div>`;
   const TMY=SET.ctl==='tormey';
   if(role==='hider'){
-    h+=chip(TMY?'Left click':'E','Become object','');
+    if(M.rite){const carry=V.rc>=0;
+      h+=chip(TMY?'Left click':'E',carry?'Lay on altar':'Become / take relic',carry?'at the altar':'');
+      h+=chip('Q',carry?'Drop relic':'Random',carry?'then you can hide':'');}
+    else{h+=chip(TMY?'Left click':'E','Become object','');
     h+=chip(TMY?'Hold left click':'Hold E','Snuff candle',hunt?'':'after hiding',hunt?'':'off');
-    h+=chip('Q','Random','');
+    h+=chip('Q','Random','');}
     h+=chip(TMY?'Double right click':'Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
   }else{
     h+=chip(TMY?'Left click':'Click / E','Check object',hunt?cd(V.chk):'after hiding',V.chk>0||!hunt?'off':'');
@@ -8117,6 +8561,7 @@ function voiceTalkUI(){
 const GOAL={key:'',until:0,next:0,top:false,html:''};
 function goalUrgent(role,me){
   if(!V||!me)return '';
+  if(M.rite){const u=riteUrgent(role,me);if(u&&!(V.lk>0))return u;}
   if(role==='hider'){if(V.lk>0&&!me.p)return 'You were caught once! Run, or turn into something right now.';if(V.lighting)return 'Snuffing… stay next to the candle until it goes out (5 s).';return '';}
   if(role==='seeker'){if(V.flashW&&now()-V.flashW<CFG.flash)return 'Dazzled! They burst out: get after them.';if(V.lk>0)return `Chase! Tag the hider before they hide again (${Math.ceil(V.lk)}s).`;
     if(me.p)return `You're mimicking a ${PT[me.p].n} (${Math.ceil(me.mi||0)}s). Keep still; strike when the hider comes close.`;

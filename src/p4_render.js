@@ -189,6 +189,7 @@ function render3D(P,ang,feetZ,horOffC,role){
     aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to snuff)'}:null}));
   for(const [x,y] of M.chand)spr.push({x,y,z:(isUp(x)?F2:FH)-0.42,tex:TX[M.lamp]||TX.chand,hgt:.36,noFog:true});
   for(const i of (M.lifts||[]))spr.push({x:i%M.W+.5,y:Math.floor(i/M.W)+.5,z:isUp(i%M.W)?FH:0,tex:TX.lift,hgt:1.05});
+  for(const o of extraSprites(role,T))spr.push(Object.assign({x:o.x,y:o.y,z:o.z,tex:o.tex,hgt:o.hgt},o.opt));
   for(const di of (V.sl||[])){const d=M.doors[di];if(d)spr.push({x:d.x+.5,y:d.y+.5,z:isUp(d.x)?FH:0,tex:TX.salt,hgt:.07,noFog:true,flatOnFloor:true});}
   const hp=houndPos();if(hp){const rt=(hp.vx*Math.cos(ang+1.5708)+hp.vy*Math.sin(ang+1.5708))>=0,fr=hp.howl?0:Math.floor(T*9)%2;
     spr.push({x:hp.x,y:hp.y,z:ezAt(hp.x,hp.y)+(hp.howl?0:Math.abs(Math.sin(T*14))*.05),tex:(rt?TX.houndR:TX.houndL)[fr],hgt:.62,noFog:true,alpha:.95});

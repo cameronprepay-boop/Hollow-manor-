@@ -77,6 +77,42 @@ const ASY1=['#############################',
 '#FQZZZQJJ#XXXXXXXXX#EEEE#KKK#',
 '#F=ZZZ#JJ#XXXXXXXXX#EEEE#KKK#',
 '#############################'];
+// The Funeral Home: the third house. The parlour downstairs (chapel of rest, embalming, caskets, the crematorium),
+// the undertaker's flat upstairs. Extra legend: j steel slab (low), y wall of cold drawers, m the body lift.
+const FUN0=['#############################',
+'#cCCCCCCc#HHHHHHHHH#KKKKKKKK#',
+'#CCCCCCCC#HHHHHHHHH#KKKKKKKK#',
+'#CCCCCCCC#HHHHHHHHHdKKKKKKKK#',
+'#CCCCCCCC#HHuuuuuHH#KKKKKKKK#',
+'#CCCCCCCCdHrSSSSSrH#KKKKKKKK#',
+'#CCCCCCCC#HrSSSSSrH#KKKKKKKK#',
+'#CCCCCCCC#HrSSSSSrH#KKKKKKKK#',
+'######d###HrSSSSSrH#====d===#',
+'#BBBBBBBB#HrSSSSSrH#GGGGGGGG#',
+'#BBBBBBBy#HHHHHHHHH#GGGGGGGG#',
+'#BBjjBBBy#HpHHHHHpH#GGGGGGGGf',
+'#BBBBBBBydHHHHHHHHHdGGGGGGGG#',
+'#BBjjBBBy#HHHHHHHHH#GGGGGGGG#',
+'#BBBBBBBB#HpHHHHHpH#jGGGGGGG#',
+'#mBBBBBBB#HHHHHHHHH#GGGGGGGG#',
+'#############################'];
+const FUN1=['#############################',
+'#LLLLLLLc#AAAAAAAAA#FFFFFFFF#',
+'#LLLLLLLLdAAAAAAAAA#FFFFFFFF#',
+'#LLLLLLLL#AAAAAAAAAdFFFFFFFF#',
+'#LLLLLLLL#AAAAAAAAA#FFFFFFFF#',
+'#LLLLLLLL#AATTTTTAA#FFFFFFFF#',
+'#LLLLLLLL#AwOOOOOwA#FFFFFFFF#',
+'#LLLLLLLLdAwOOOOOwA#==d=====#',
+'#==d=====#AwOOOOOwA#VVVVVVVV#',
+'#NNNNNNNN#AwOOOOOwAdVVVVVVVV#',
+'#hhNNNNNN#d#######d#VVVVVVVV#',
+'#hhNNNNNN#XXXXXXXXX#VVVVVVVV#',
+'#####NNNN#XXXXXXXXX#VVVVVVVV#',
+'#YYYdNNNNdXXXXjjXXXdVVVVVVVV#',
+'#YYY#NNNN#XXXXXXXXX#VVVVVVVV#',
+'#mYY#NNNN#XXXXXXXXX#VVVVVVVV#',
+'#############################'];
 const FW=29,OX=31; // the upstairs floor is stored to the right of the ground floor in one shared grid, but drawn directly above it
 const FH=1.5; // floor-to-floor height: the stairs climb exactly this much
 const THEMES={
@@ -105,6 +141,19 @@ const THEMES={
   records:{n:'Records Room',w:['#4a3d2a','#5c4c34'],p:'stripe',f:'#3a2c1e',ft:1,props:['filing','filing','filing','books','books','books','typewriter','chair','lamp','clock']},
   chapel:{n:'Chapel',w:['#3a3050','#4a3e64'],p:'damask',f:'#3a2a1c',ft:5,props:['pew','pew','pew','pew','candelabra','candelabra','vase','plant','piano']},
   cells:{n:'Padded Cells',w:['#cfc7b0','#b8af96'],p:'pad',f:'#5a5448',ft:9,props:['stool','bucket','doll','teddy','chair','mop']},
+  // the Funeral Home
+  chapelrest:{n:'Chapel of Rest',w:['#2a1a2e','#3a2440'],p:'damask',f:'#2e2018',ft:1,props:['pew','pew','pew','pew','casket','casket','candelabra','candelabra','wreath','wreath','lilies','lilies']},
+  reception:{n:'Reception',w:['#2e2226','#40303a'],p:'damask',f:'#3a2a1c',ft:0,props:['armchair','armchair','chair','chair','chair','clock','lilies','lilies','vase','wreath','plant','table','lamp']},
+  showroom:{n:'Casket Showroom',w:['#3a2a20','#4e3a2c'],p:'stripe',f:'#3e2c1e',ft:1,props:['casket','casket','casket','casket','casket','casket','casket','urn','urn','urn','urn','lilies','lamp','wreath']},
+  embalming:{n:'Embalming Room',w:['#5e6a62','#7c8a80'],p:'asy',f:'#4a4a44',ft:2,props:['shroud','shroud','trolley','ivstand','ivstand','jar','jar','jar','bucket','stool','lamp','mop']},
+  crematorium:{n:'Crematorium',w:['#4a3e36','#5e4e44'],p:'asy',f:'#3a3430',ft:2,props:['urn','urn','urn','urn','shroud','trolley','crate','crate','bucket','casket','mop']},
+  ulanding:{n:'Upper Landing',w:['#2e2226','#40303a'],p:'damask',f:'#3a2a1c',ft:0,props:['mirror','clock','chair','lilies','mannequin','vase','lamp']},
+  parlour:{n:'Undertaker\'s Parlour',w:['#3a2a22','#4e382c'],p:'damask',f:'#3a2b1e',ft:0,props:['armchair','armchair','piano','clock','gramophone','mannequin','doll','doll','lamp','books','birdcage','mirror','chair']},
+  ubed:{n:'Undertaker\'s Bedroom',w:['#26283a','#343850'],p:'stripe',f:'#3a2b1e',ft:0,props:['lamp','chair','mannequin','doll','teddy','vase','clock','armchair','mirror','books']},
+  bodystore:{n:'Body Store',w:['#4a4e4a','#5e625c'],p:'asy',f:'#3a3c3a',ft:2,props:['shroud','crate','bucket']},
+  workshop:{n:'Coffin Workshop',w:['#4a3a28','#5e4a34'],p:'stripe',f:'#5a4630',ft:0,props:['casket','casket','casket','crate','crate','crate','barrel','bucket','stool','stool','lamp']},
+  flowers:{n:'Flower Room',w:['#3a4a34','#4e6046'],p:'stripe',f:'#3e3a2e',ft:2,props:['wreath','wreath','wreath','wreath','lilies','lilies','lilies','plant','plant','vase','vase','bucket','bucket']},
+  mourning:{n:'Mourning Room',w:['#16141a','#24202a'],p:'damask',f:'#2a2018',ft:1,props:['chair','chair','chair','chair','mirror','mirror','candelabra','doll','doll','clock','mannequin','armchair','casket']},
   office:{n:'Warden\'s Office',w:['#2a1712','#3c2219'],p:'stripe',f:'#2e2018',ft:1,props:['books','books','candelabra','globe','typewriter','filing'],secret:1}
 };
 const ROOMS=['dining','hall','kitchen','library','landing','nursery','bedroom','study'];
@@ -123,11 +172,21 @@ const MAPS={
     candles:{pair:[[OX_+26.5,11.5],[OX_+26.5,14.5]],always:[[14.5,2.5],[1.5,8.5]],
       other:[[7.5,6.5],[22.5,3.5],[25.5,13.5],[OX_+14.5,14.5],[OX_+5.5,5.5],[4.5,13.5],[OX_+22.5,4.5],[OX_+26.5,2.5]]}}
 };
+MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
+  rooms:[['C','chapelrest'],['HS','reception'],['K','showroom'],['B','embalming'],['AT','ulanding'],['L','parlour'],['N','ubed'],['Y','bodystore'],['X','workshop'],['F','flowers'],['V','mourning'],['G','crematorium']],
+  chand:[[14.5,12.5],[4.5,12.5],[23.5,12],[OX_+14.5,2.5],[OX_+4.5,4],[OX_+14.5,13]],lamp:'bulb',walls:'thick',
+  rugs:[[0,4,1,5,7,4],[1,3,3,6,5,4],[1,22,10,25,13,5]],nCandles:5,
+  candles:{always:[[14.5,2.5],[OX_+2.5,14.5]],pair:[[OX_+26.5,14.5],[OX_+26.5,8.5]],
+    other:[[2.5,3.5],[6.5,14.5],[25.5,2.5],[22.5,13.5],[OX_+5.5,2.5],[OX_+6.5,14.5],[OX_+14.5,14.5],[OX_+25.5,2.5]]},
+  altar:[4.5,2.5],exits:[[27.5,13.5],[1.5,9.5],[OX_+27.5,1.5],[OX_+1.5,1.5]]};
+// The Rite on the other houses: where the altar stands and where the way out can open
+Object.assign(MAPS.manor,{altar:[2.5,13.5],exits:[[27.5,1.5],[OX_+26.5,15.5],[OX_+1.5,1.5],[27.5,15.5]]});
+Object.assign(MAPS.asylum,{altar:[OX_+14.5,13.5],exits:[[26.5,15.5],[3.5,1.5],[OX_+5.5,1.5],[OX_+20.5,15.5]]});
 const curMap=()=>MAPS[(typeof CFG!=='undefined'&&CFG.map)]||MAPS.manor;
-const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot'];
-const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal',e:'cot'};
-const LOWH={pedestal:.55,table:.42,island:.5,bed:.55,toybox:.55,banister:.55,railing:.55,cot:.5};
-const LOWTOP={cot:'#d7d9cf',pedestal:'#cfc8b8',table:'#e8e0d0',island:'#7a6a5a',bed:'#7a2a36',toybox:'#8a5a2e',banister:'#4a2c17',railing:'#4a2c17',stair:'#7a1f24'};
+const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot','slab','drawers'];
+const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal',e:'cot',j:'slab',y:'drawers'};
+const LOWH={pedestal:.55,table:.42,island:.5,bed:.55,toybox:.55,banister:.55,railing:.55,cot:.5,slab:.5};
+const LOWTOP={cot:'#d7d9cf',slab:'#a8aca8',pedestal:'#cfc8b8',table:'#e8e0d0',island:'#7a6a5a',bed:'#7a2a36',toybox:'#8a5a2e',banister:'#4a2c17',railing:'#4a2c17',stair:'#7a1f24'};
 // n: name, h: height (1 = door height), s: sprite size, wall: usually stands against a wall
 const PT={
   chair:{n:'chair',h:.6,s:[32,48]},armchair:{n:'armchair',h:.62,s:[48,44]},table:{n:'side table',h:.48,s:[56,36]},
@@ -145,7 +204,10 @@ const PT={
   // the Asylum's own furniture
   wheelchair:{n:'wheelchair',h:.62,s:[44,44]},gurney:{n:'gurney',h:.5,s:[62,34]},ivstand:{n:'drip stand',h:1,s:[24,70]},
   filing:{n:'filing cabinet',h:.82,s:[30,56],wall:1},stool:{n:'stool',h:.32,s:[24,28]},typewriter:{n:'typewriter',h:.22,s:[30,22]},
-  pew:{n:'pew',h:.5,s:[64,36]},trolley:{n:'trolley',h:.55,s:[44,40]},mop:{n:'mop and bucket',h:.72,s:[28,54]}
+  pew:{n:'pew',h:.5,s:[64,36]},trolley:{n:'trolley',h:.55,s:[44,40]},mop:{n:'mop and bucket',h:.72,s:[28,54]},
+  // the Funeral Home's
+  casket:{n:'casket',h:.6,s:[64,36]},shroud:{n:'body under a sheet',h:.5,s:[64,30]},urn:{n:'urn',h:.36,s:[22,32]},wreath:{n:'funeral wreath',h:.9,s:[36,60]},
+  lilies:{n:'vase of lilies',h:.62,s:[28,48]},mirror:{n:'covered mirror',h:1,s:[30,62],wall:1},jar:{n:'specimen jars',h:.3,s:[30,28]}
 };
 const CURIO=Object.keys(PT).filter(k=>PT[k].cur);
 const isUp=x=>x>=OX;
@@ -243,7 +305,7 @@ function placeCandles(m){
   const MP=curMap();
   if(MP.candles){const C=MP.candles,out=C.always.map(c=>c.slice());
     if(Math.random()<0.35)out.push(...C.pair.map(c=>c.slice()));
-    for(const c of shuffle(C.other.slice().concat(out.length<4?[C.pair[0]]:[]))){if(out.length>=CFG.candles)break;out.push(c.slice());}
+    const nc=MP.nCandles||CFG.candles;for(const c of shuffle(C.other.slice().concat(out.length<4?[C.pair[0]]:[]))){if(out.length>=nc)break;out.push(c.slice());}
     const si=m.rooms.findIndex(r=>THEMES[r.t].secret),st=[],taken=new Set(m.props.map(p=>Math.floor(p.y)*m.W+Math.floor(p.x)));
     for(let i=0;i<m.W*m.H;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%m.W+.5,Math.floor(i/m.W)+.5,2]);
     if(st.length)out.push(st[Math.random()*st.length|0]);

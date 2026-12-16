@@ -4,8 +4,8 @@ function sendSnap(msg){msg.q=H.game.tc;if(H.game.tc%3!==2)for(const c of NET.con
 function hostBroadcast(msg){for(const c of NET.conns.values())c.send(msg);handleMsg(msg);}
 function sendLobby(){
   const players=H.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,rt:p.rt||0,via:p.via||''}));
-  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map});
-  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map});pubUpdate();
+  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing});
+  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing});pubUpdate();
 }
 function onClientConn(c){
   c.pid=null;
@@ -57,7 +57,8 @@ function removePlayer(pid){
 let BOTSKILL='normal';try{BOTSKILL=localStorage.getItem('hm-bots')||'normal';}catch(e){}
 let MODE0='classic';try{MODE0=localStorage.getItem('hm-mode')||'classic';}catch(e){}if(MODE0==='mimic'||MODE0==='phantom')MODE0='classic'; // Phantom is paused for now
 let MAP0='manor';try{MAP0=localStorage.getItem('hm-map')||'manor';}catch(e){}if(!MAPS[MAP0])MAP0='manor';
-const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0};
+let OBJ0='candles',THING0=0;try{OBJ0=localStorage.getItem('hm-obj')==='rite'?'rite':'candles';THING0=localStorage.getItem('hm-thing')==='1'?1:0;}catch(e){}
+const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0,obj:OBJ0,thing:THING0};
 function startGame(){
   Object.assign(CFG,HOSTSET);
   const order=H.players.map(p=>p.id);
@@ -66,23 +67,26 @@ function startGame(){
   startRound();
 }
 // the round message only carries the furniture; the house itself is the same on every device
-const rndMsg=()=>{const g=H.game;return {t:'rnd',props:g.props,cn:g.candles,cl:M.candles.map(c=>c.lit),pz:g.puzzle,roles:g.roles,round:g.round,rounds:g.rounds,names:g.names,scores:g.scores,set:HOSTSET};};
+const rndMsg=()=>{const g=H.game;return {t:'rnd',props:g.props,cn:g.candles,cl:M.candles.map(c=>c.lit),pz:g.puzzle,rt:riteInfo(),roles:g.roles,round:g.round,rounds:g.rounds,names:g.names,scores:g.scores,set:HOSTSET};};
 function startRound(){
   // one hider, everyone else seeks (up to two seekers); the hider role rotates each round
   const g=H.game,t=now(),n=g.order.length;
   g.roles={};g.order.forEach((id,i)=>g.roles[id]=(i+g.round)%n===0?'hider':'seeker');
   g.hiderId=g.order.find(id=>g.roles[id]==='hider');g.seekers=g.order.filter(id=>g.roles[id]==='seeker');
-  g.props=placeProps(buildMansion());{const m0=buildMansion();m0.props=g.props;g.candles=placeCandles(m0);
+  g.props=placeProps(buildMansion());{const m0=buildMansion();m0.props=g.props;g.candles=isRite()?[]:placeCandles(m0);
     // nothing may stand on or right against a candle: clear any object too close to one
     g.props=g.props.filter(p=>!g.candles.some(c=>isUp(c[0])===isUp(p.x)&&Math.hypot(c[0]-p.x,c[1]-p.y)<0.85));m0.props=g.props;
     // the puzzle: a random symbol on each bust, a random order, and a note showing it somewhere else in the house
     const taken=new Set([...g.props.map(p=>Math.floor(p.y)*m0.W+Math.floor(p.x)),...g.candles.map(c=>Math.floor(c[1])*m0.W+Math.floor(c[0]))]),spots=[];
     for(let i=0;i<m0.W*m0.H;i++){const r=m0.room[i];if(r<0||m0.g[i]||m0.hole[i]||m0.stair[i]||taken.has(i))continue;const t=m0.rooms[r].t;if(THEMES[t].secret||m0.busts.some(b=>m0.room[Math.floor(b[1])*m0.W+Math.floor(b[0])]===r))continue; // never in the hidden room or beside the busts
       const x=i%m0.W,y=Math.floor(i/m0.W);if(m0.doors.some(d=>Math.abs(d.x-x)<=1&&Math.abs(d.y-y)<=1)||Math.hypot(x+.5-m0.spawn.x,y+.5-m0.spawn.y)<4)continue;spots.push([x+.5,y+.5]);}
-    g.puzzle={sym:shuffle([0,1,2]),order:shuffle([0,1,2]),note:spots[Math.random()*spots.length|0],prog:0,open:false};}
-  setMaze(g.props,g.candles);M.puzzle=g.puzzle;
+    g.puzzle={sym:shuffle([0,1,2]),order:shuffle([0,1,2]),note:m0.busts.length||isRite()?spots[Math.random()*spots.length|0]:null,prog:0,open:false};
+    // the rite: three relics on plinths, kept clear of the furniture, the candles and the note
+    g.riteInit=null;if(isRite()){const tk=new Set(taken);if(g.puzzle.note)tk.add(Math.floor(g.puzzle.note[1])*m0.W+Math.floor(g.puzzle.note[0]));g.riteInit=placeRite(m0,tk);
+      g.props=g.props.filter(p=>!g.riteInit.homes.concat([g.riteInit.al]).some(c=>isUp(c[0])===isUp(p.x)&&Math.hypot(c[0]-p.x,c[1]-p.y)<0.85));}}
+  setMaze(g.props,g.candles);M.puzzle=g.puzzle;setRite(g.riteInit);g.thing=null;
   g.ents={};const sp=M.spawn;
-  g.ents[g.hiderId]={x:sp.x,y:sp.y,a:-Math.PI/2,m:0,su:0,sc:0,p:null};
+  g.ents[g.hiderId]={x:sp.x,y:sp.y,a:-Math.PI/2,m:0,su:0,sc:0,p:null,r:-1};
   g.seekers.forEach((id,k)=>g.ents[id]={x:sp.x+(g.seekers.length>1?(k?0.7:-0.7):0),y:sp.y+1.7,a:-Math.PI/2,m:0,su:0,sc:0,bat:CFG.battery,to:0,checkCd:0,misses:0,lastMiss:-99,ck:0,ckCd:Infinity,stun:0,pz:0,ps:'floor'});
   // first solo round where the player hides: wait for them to try a disguise before the clock starts
   g.hold=NET.local&&H.players.some(p=>p.bot)&&g.hiderId==='host'&&!g.tutDone;if(g.hold)g.tutDone=true;
@@ -101,13 +105,14 @@ function endRound(winner,why,by){
   g.phase='result';g.phaseEnd=t+CFG.result;
   const sk=g.ents[sid],r1=v=>Math.round(v*10)/10,wd=walkDist(h,sk),tr={h:g.trail.h.slice(-180).concat([[r1(h.x),r1(h.y)]])};
   g.seekers.forEach((id,k)=>{const e=g.ents[id];tr['s'+k]=g.trail.s[id].slice(-180).concat([[r1(e.x),r1(e.y)]]);});
-  hostBroadcast({t:'res',st:g.st?{snuff:g.st.snuff,ck:g.st.ck}:null,w:winner,why:why||'',chase:g.broke?1:0,lit:litCount(),p:h.p||'',at:Math.max(0,Math.round(CFG.seek-left)),gain,scores:g.scores,last:g.round+1>=g.rounds,sid,
+  hostBroadcast({t:'res',obj:CFG.obj,rp:ritePlaced(),st:g.st?{snuff:g.st.snuff,ck:g.st.ck,lay:g.st.lay||[],th:g.st.th||0,ts:g.st.ts||0}:null,w:winner,why:why||'',chase:g.broke?1:0,lit:litCount(),p:h.p||'',at:Math.max(0,Math.round(CFG.seek-left)),gain,scores:g.scores,last:g.round+1>=g.rounds,sid,
     hp:[r1(h.x),r1(h.y)],sps:g.seekers.map(id=>[r1(g.ents[id].x),r1(g.ents[id].y)]),hr:roomAt(h.x,h.y),sr:roomAt(sk.x,sk.y),walk:wd<0?null:wd*CFG.M,tr});
 }
 function hostAction(id,a){
   const g=H.game;if(!g||(g.phase!=='hide'&&g.phase!=='seek'))return;
   const role=g.roles[id],t=now(),e=g.ents[id];
   if(a.a==='skipTut'){g.hold=false;return;}
+  if(riteAction(g,id,role,e,a,t))return;
   if(a.a==='become'&&role==='hider'){
     if((a.i|0)<0&&!a.k){e.p=null;return;}
     if(a.k){if(!PT[a.k])return;e.p=a.k;if(g.hold)g.hold=false;return;} // "become random": any object, wherever you stand
@@ -180,6 +185,7 @@ function catchHider(by){
   const g=H.game,t=now(),h=g.ents[g.hiderId];
   if(t<(g.safeUntil||0))return; // nobody can grab them while the flash lasts
   if(g.broke){endRound('seeker','',by);return;}
+  riteDrop(g,h); // a relic in hand goes flying
   g.broke=true;g.safeUntil=t+CFG.flash;g.chaseUntil=t+CFG.chaseLock;h.p=null;h.lock=t+CFG.chaseLock;h.su=t+CFG.chaseRun;h.sc=h.su+2;g.lightI=-1;
   // the seekers right there are dazzled by a flash: people can still move, bots reel for a moment
   const fl=[];for(const id of g.seekers){const e=g.ents[id];if(id===by||dist3(e,h)<5){e.ck=0;if(e.p)endMimic(id,t);if(isBot(id))e.stun=t+CFG.flash;fl.push(id);}}
@@ -191,7 +197,7 @@ function hostTick(){
   const t=now(),r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;g.last=t;
   // solo tutorial: the hiding clock waits until the player has tried a disguise (or skipped)
   if(g.phase==='hide'&&g.hold)g.phaseEnd=t+CFG.hide;
-  if(g.phase==='hide'&&t>=g.phaseEnd){g.phase='seek';g.phaseEnd=t+CFG.seek;g.st={snuff:[],ck:{},t0:t};g.nextTaunt=Infinity;g.houndCdUntil=t+CFG.houndFirst;g.revealCdUntil=t+CFG.revealFirst;g.saltCdUntil=t;for(const id of g.seekers)g.ents[id].ckCd=t+CFG.cloakFirst;}
+  if(g.phase==='hide'&&t>=g.phaseEnd){g.phase='seek';g.phaseEnd=t+CFG.seek;g.st={snuff:[],ck:{},t0:t};g.nextTaunt=Infinity;g.houndCdUntil=t+CFG.houndFirst;g.revealCdUntil=t+CFG.revealFirst;g.saltCdUntil=t;for(const id of g.seekers)g.ents[id].ckCd=t+CFG.cloakFirst;thingStart(g,t);}
   else if(g.phase==='seek'&&t>=g.phaseEnd){endRound('seeker','time');}
   else if(g.phase==='result'&&t>=g.phaseEnd){
     g.round++;
@@ -226,6 +232,7 @@ function hostTick(){
     }
     g.noise=g.noise.filter(n=>t-n.t<1.6);
     botTick(g,t);
+    if(g.phase==='seek')thingTick(g,t);
     for(const id of g.seekers){const e=g.ents[id];if(e.p&&(t>=e.mi||g.phase!=='seek'||Math.hypot(e.x-e.mx,e.y-e.my)>0.3))endMimic(id,t);}
     const h=g.ents[g.hiderId];
     (g.hHist=g.hHist||[]).push({t,x:h.x,y:h.y});while(g.hHist.length&&t-g.hHist[0].t>1.2)g.hHist.shift();
@@ -240,6 +247,7 @@ function hostTick(){
       if(!c||c.lit||isUp(c.x)!==isUp(h.x)||Math.hypot(c.x-h.x,c.y-h.y)>1.6)g.lightI=-1;
       else if(t-g.lightT>=CFG.lightTime){c.lit=1;if(g.st)g.st.snuff.push([Math.round(t-g.st.t0),roomAt(c.x,c.y),c.w||1]);const i=g.lightI;g.lightI=-1;buildLight(M);const n=litCount();
         g.clue={x:c.x,y:c.y,t,kind:'candle'};hostBroadcast({t:'candle',i,n});if(n>=CFG.candlesNeed){endRound('hider','candles');return;}}}
+    if(riteTick(g,t))return;
     if(g.phase==='seek'&&g.salt.length){const di=doorAt[tileOf(h.x,h.y)];if(di>=0&&g.salt.includes(di)){g.salt=g.salt.filter(x=>x!==di);g.clue={x:h.x,y:h.y,t,kind:'salt'};hostBroadcast({t:'salted',i:di});}}
   }
   if(!H.game||H.game!==g)return;
@@ -247,7 +255,7 @@ function hostTick(){
   for(const id in g.ents){const x=g.ents[id];e[id]=[r2(x.x),r2(x.y),r2(x.a),x.m,cd(x.su),cd(x.sc),x.p||''];if(g.roles[id]==='seeker')e[id].push(cd(x.checkCd),0,0,cd(x.ck||0),cd(x.ckCd),cd(x.stun||0),r2(x.pz||0),x.ps||'floor',cd(x.mi||0));}
   const ak={};for(const id in g.ents)if(typeof g.ents[id].ack==='number')ak[id]=g.ents[id].ack;
   g.tc=(g.tc||0)+1;sendSnap({t:'s',ht:Math.round(t*1000),ak,ph:g.phase,tl:cd(g.phaseEnd),e,n:[],
-    hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,lk:g.ents[g.hiderId].p?0:cd(g.ents[g.hiderId].lock||0)}); // the chase arrow lasts until the hider disguises again
+    hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,rt:riteSnap(g),th:g.phase==='seek'?thingSnap(g):0,lk:g.ents[g.hiderId].p?0:cd(g.ents[g.hiderId].lock||0)}); // the chase arrow lasts until the hider disguises again
 }
 function ticker(fn,hz){
   try{const w=new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${1000/hz})`],{type:'text/javascript'})));w.onmessage=fn;return;}catch(e){}
