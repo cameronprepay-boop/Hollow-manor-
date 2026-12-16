@@ -185,6 +185,7 @@ MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
   rugs:[[0,4,10,5,15,4],[0,12,11,16,14,5],[1,3,2,6,4,4],[1,22,8,25,9,5]],nCandles:5,
   candles:{always:[[26.5,14.5],[OX_+25.5,13.5]],pair:[[2.5,6.5],[7.5,5.5]],
     other:[[14.5,1.5],[4.5,14.5],[24.5,5.5],[21.5,12.5],[OX_+4.5,2.5],[OX_+2.5,12.5],[OX_+14.5,14.5],[OX_+24.5,8.5],[OX_+24.5,2.5],[OX_+7.5,9.5]]},
+  faceRooms:['viewing','mourning','workshop'],
   altar:[4.5,11.5],exits:[[27.5,1.5],[26.5,14.5],[OX_+1.5,15.5],[OX_+27.5,1.5],[OX_+26.5,14.5]]};
 // The Rite on the other houses: where the altar stands and where the way out can open
 Object.assign(MAPS.manor,{altar:[2.5,13.5],exits:[[27.5,1.5],[OX_+26.5,15.5],[OX_+1.5,1.5],[27.5,15.5]]});

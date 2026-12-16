@@ -67,7 +67,7 @@ function botSeeker(g,t,dt,id,e,b,h){
   if(CFG.seekPower==='mimic'&&mimicBot(g,t,id,e,b,h))return;
   if(!b.started){b.started=t;b.until=t+1.5+Math.random()*2;b.mode='look';b.spin=(Math.random()<.5?-1:1)*0.8;b.lastClue=t;}
   const hd=Math.hypot(h.x-e.x,h.y-e.y),lv=botLv();
-  if(t>=(b.riteT||0)){b.riteT=t+0.5;riteBotSeeker(g,t,id,e,b);}
+  if(t>=(b.riteT||0)){b.riteT=t+0.5;riteBotSeeker(g,t,id,e,b);facesBotSeeker(g,t,id,e,b);}
   // what a person could actually notice: the hider out in the open (in the torch's reach), or a piece of furniture moving close by
   const visible=!h.p?sees(e,h,CFG.torch):(h.m>0&&sees(e,h,5.5));
   b.seenT=visible?(b.seenT||t):0;const noticed=visible&&t-b.seenT>lv.react; // a moment to react
@@ -118,6 +118,7 @@ function botSeeker(g,t,dt,id,e,b,h){
   e.a+=b.spin*dt;
   if(t<b.until)return;
   // next patrol spot: guard an unlit candle (or a plinth, or the altar) for a while, or wander to a random room
+  if(isFaces()&&M.faces&&Math.random()<0.45){const s=facesPatrol(),sp=approach(e,s[0]+(Math.random()-.5)*2,s[1]+(Math.random()-.5)*2,2);if(sp){botPath(b,e,sp[0],sp[1]);b.mode='patrol';return;}}
   if(isRite()&&M.rite&&Math.random()<0.45){const s=ritePatrol(),sp=approach(e,s[0]+(Math.random()-.5)*3,s[1]+(Math.random()-.5)*3,2.5);if(sp){botPath(b,e,sp[0],sp[1]);b.mode='patrol';return;}}
   const unlit=M.candles.filter(c=>!c.lit);
   const mate=g.seekers.filter(s=>s!==id).map(s=>g.ents[s])[0],farFromMate=(x,y)=>!mate||isUp(x)!==isUp(mate.x)||Math.hypot(x-mate.x,y-mate.y)>6;
@@ -167,6 +168,7 @@ function botHider(g,t,dt,id,e,b){
     if(t>b.giveUp){b.bad.add(b.prop);goDisguise(5)||goDisguise(0,true);}
     return;}
   if(riteBotHider(g,t,dt,id,e,b,speed,seekers,spotted,near))return;
+  if(facesBotHider(g,t,dt,id,e,b,speed,seekers,spotted,near))return;
   if(b.mode==='wait'){
     if(!e.p&&g.phase==='seek'){goDisguise(5)||goDisguise(0,true);return;}
     if(near(lv.safe))b.until=Math.max(b.until,t+3);

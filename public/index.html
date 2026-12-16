@@ -320,7 +320,7 @@ body.ears .screen{padding-bottom:120px}
     <label>Hiding time<select id="optHide"><option value="15">15 s</option><option value="25">25 s</option><option value="35">35 s</option></select></label>
     <label class="check2">List publicly<input type="checkbox" id="optPublic"></label>
     <label>House<select id="optMap"><option value="manor">Hollow Manor</option><option value="asylum">The Asylum</option><option value="funeral">The Funeral Home</option></select></label>
-    <label>Goal<select id="optObj"><option value="candles">Candles</option><option value="rite">The Rite (relics, then escape)</option></select></label>
+    <label>Goal<select id="optObj"><option value="candles">Candles</option><option value="rite">The Rite (relics, then escape)</option><option value="faces">The Faces (make them smile, then escape)</option><option value="faces3">The Faces, hard (three moods)</option></select></label>
     <label>The Thing<select id="optThing"><option value="0">Off</option><option value="1">On: a monster that hunts noise</option></select></label>
     <label>Mode<select id="optMode"><option value="classic">Classic</option><option value="phantom" disabled>Phantom (paused)</option></select></label>
     <label>Bot skill<select id="optBots"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
@@ -4982,6 +4982,7 @@ MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
   rugs:[[0,4,10,5,15,4],[0,12,11,16,14,5],[1,3,2,6,4,4],[1,22,8,25,9,5]],nCandles:5,
   candles:{always:[[26.5,14.5],[OX_+25.5,13.5]],pair:[[2.5,6.5],[7.5,5.5]],
     other:[[14.5,1.5],[4.5,14.5],[24.5,5.5],[21.5,12.5],[OX_+4.5,2.5],[OX_+2.5,12.5],[OX_+14.5,14.5],[OX_+24.5,8.5],[OX_+24.5,2.5],[OX_+7.5,9.5]]},
+  faceRooms:['viewing','mourning','workshop'],
   altar:[4.5,11.5],exits:[[27.5,1.5],[26.5,14.5],[OX_+1.5,15.5],[OX_+27.5,1.5],[OX_+26.5,14.5]]};
 // The Rite on the other houses: where the altar stands and where the way out can open
 Object.assign(MAPS.manor,{altar:[2.5,13.5],exits:[[27.5,1.5],[OX_+26.5,15.5],[OX_+1.5,1.5],[27.5,15.5]]});
@@ -6352,7 +6353,7 @@ function removePlayer(pid){
 let BOTSKILL='normal';try{BOTSKILL=localStorage.getItem('hm-bots')||'normal';}catch(e){}
 let MODE0='classic';try{MODE0=localStorage.getItem('hm-mode')||'classic';}catch(e){}if(MODE0==='mimic'||MODE0==='phantom')MODE0='classic'; // Phantom is paused for now
 let MAP0='manor';try{MAP0=localStorage.getItem('hm-map')||'manor';}catch(e){}if(!MAPS[MAP0])MAP0='manor';
-let OBJ0='candles',THING0=0;try{OBJ0=localStorage.getItem('hm-obj')==='rite'?'rite':'candles';THING0=localStorage.getItem('hm-thing')==='1'?1:0;}catch(e){}
+let OBJ0='candles',THING0=0;try{OBJ0=['rite','faces','faces3'].includes(localStorage.getItem('hm-obj'))?localStorage.getItem('hm-obj'):'candles';THING0=localStorage.getItem('hm-thing')==='1'?1:0;}catch(e){}
 const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0,obj:OBJ0,thing:THING0};
 function startGame(){
   Object.assign(CFG,HOSTSET);
@@ -6362,13 +6363,13 @@ function startGame(){
   startRound();
 }
 // the round message only carries the furniture; the house itself is the same on every device
-const rndMsg=()=>{const g=H.game;return {t:'rnd',props:g.props,cn:g.candles,cl:M.candles.map(c=>c.lit),pz:g.puzzle,rt:riteInfo(),roles:g.roles,round:g.round,rounds:g.rounds,names:g.names,scores:g.scores,set:HOSTSET};};
+const rndMsg=()=>{const g=H.game;return {t:'rnd',props:g.props,cn:g.candles,cl:M.candles.map(c=>c.lit),pz:g.puzzle,rt:riteInfo(),fz:facesInfo(),roles:g.roles,round:g.round,rounds:g.rounds,names:g.names,scores:g.scores,set:HOSTSET};};
 function startRound(){
   // one hider, everyone else seeks (up to two seekers); the hider role rotates each round
   const g=H.game,t=now(),n=g.order.length;
   g.roles={};g.order.forEach((id,i)=>g.roles[id]=(i+g.round)%n===0?'hider':'seeker');
   g.hiderId=g.order.find(id=>g.roles[id]==='hider');g.seekers=g.order.filter(id=>g.roles[id]==='seeker');
-  g.props=placeProps(buildMansion());{const m0=buildMansion();m0.props=g.props;g.candles=isRite()?[]:placeCandles(m0);
+  g.props=placeProps(buildMansion());{const m0=buildMansion();m0.props=g.props;g.candles=CFG.obj==='candles'?placeCandles(m0):[];
     // nothing may stand on or right against a candle: clear any object too close to one
     g.props=g.props.filter(p=>!g.candles.some(c=>isUp(c[0])===isUp(p.x)&&Math.hypot(c[0]-p.x,c[1]-p.y)<0.85));m0.props=g.props;
     // the puzzle: a random symbol on each bust, a random order, and a note showing it somewhere else in the house
@@ -6378,8 +6379,11 @@ function startRound(){
     g.puzzle={sym:shuffle([0,1,2]),order:shuffle([0,1,2]),note:m0.busts.length||isRite()?spots[Math.random()*spots.length|0]:null,prog:0,open:false};
     // the rite: three relics on plinths, kept clear of the furniture, the candles and the note
     g.riteInit=null;if(isRite()){const tk=new Set(taken);if(g.puzzle.note)tk.add(Math.floor(g.puzzle.note[1])*m0.W+Math.floor(g.puzzle.note[0]));g.riteInit=placeRite(m0,tk);
-      g.props=g.props.filter(p=>!g.riteInit.homes.concat([g.riteInit.al]).some(c=>isUp(c[0])===isUp(p.x)&&Math.hypot(c[0]-p.x,c[1]-p.y)<0.85));}}
-  setMaze(g.props,g.candles);M.puzzle=g.puzzle;setRite(g.riteInit);g.thing=null;
+      g.props=g.props.filter(p=>!g.riteInit.homes.concat([g.riteInit.al]).some(c=>isUp(c[0])===isUp(p.x)&&Math.hypot(c[0]-p.x,c[1]-p.y)<0.85));}
+    // the faces: three walls of them, nothing standing in front
+    g.facesInit=null;if(isFaces()){g.facesInit={w:placeFaces(m0,taken),n:facesN()};
+      g.props=g.props.filter(p=>!g.facesInit.w.some(w=>isUp(w.x)===isUp(p.x)&&Math.hypot(w.x-p.x,w.y-p.y)<1.25));}}
+  setMaze(g.props,g.candles);M.puzzle=g.puzzle;setRite(g.riteInit);setFaces(g.facesInit);g.thing=null;
   g.ents={};const sp=M.spawn;
   g.ents[g.hiderId]={x:sp.x,y:sp.y,a:-Math.PI/2,m:0,su:0,sc:0,p:null,r:-1};
   g.seekers.forEach((id,k)=>g.ents[id]={x:sp.x+(g.seekers.length>1?(k?0.7:-0.7):0),y:sp.y+1.7,a:-Math.PI/2,m:0,su:0,sc:0,bat:CFG.battery,to:0,checkCd:0,misses:0,lastMiss:-99,ck:0,ckCd:Infinity,stun:0,pz:0,ps:'floor'});
@@ -6400,7 +6404,7 @@ function endRound(winner,why,by){
   g.phase='result';g.phaseEnd=t+CFG.result;
   const sk=g.ents[sid],r1=v=>Math.round(v*10)/10,wd=walkDist(h,sk),tr={h:g.trail.h.slice(-180).concat([[r1(h.x),r1(h.y)]])};
   g.seekers.forEach((id,k)=>{const e=g.ents[id];tr['s'+k]=g.trail.s[id].slice(-180).concat([[r1(e.x),r1(e.y)]]);});
-  hostBroadcast({t:'res',obj:CFG.obj,rp:ritePlaced(),st:g.st?{snuff:g.st.snuff,ck:g.st.ck,lay:g.st.lay||[],th:g.st.th||0,ts:g.st.ts||0}:null,w:winner,why:why||'',chase:g.broke?1:0,lit:litCount(),p:h.p||'',at:Math.max(0,Math.round(CFG.seek-left)),gain,scores:g.scores,last:g.round+1>=g.rounds,sid,
+  hostBroadcast({t:'res',obj:CFG.obj,rp:ritePlaced(),fd:facesDone(),st:g.st?{snuff:g.st.snuff,ck:g.st.ck,lay:g.st.lay||[],walls:g.st.walls||[],th:g.st.th||0,ts:g.st.ts||0}:null,w:winner,why:why||'',chase:g.broke?1:0,lit:litCount(),p:h.p||'',at:Math.max(0,Math.round(CFG.seek-left)),gain,scores:g.scores,last:g.round+1>=g.rounds,sid,
     hp:[r1(h.x),r1(h.y)],sps:g.seekers.map(id=>[r1(g.ents[id].x),r1(g.ents[id].y)]),hr:roomAt(h.x,h.y),sr:roomAt(sk.x,sk.y),walk:wd<0?null:wd*CFG.M,tr});
 }
 function hostAction(id,a){
@@ -6408,6 +6412,7 @@ function hostAction(id,a){
   const role=g.roles[id],t=now(),e=g.ents[id];
   if(a.a==='skipTut'){g.hold=false;return;}
   if(riteAction(g,id,role,e,a,t))return;
+  if(facesAction(g,id,role,e,a,t))return;
   if(a.a==='become'&&role==='hider'){
     if((a.i|0)<0&&!a.k){e.p=null;return;}
     if(a.k){if(!PT[a.k])return;e.p=a.k;if(g.hold)g.hold=false;return;} // "become random": any object, wherever you stand
@@ -6543,6 +6548,7 @@ function hostTick(){
       else if(t-g.lightT>=CFG.lightTime){c.lit=1;if(g.st)g.st.snuff.push([Math.round(t-g.st.t0),roomAt(c.x,c.y),c.w||1]);const i=g.lightI;g.lightI=-1;buildLight(M);const n=litCount();
         g.clue={x:c.x,y:c.y,t,kind:'candle'};hostBroadcast({t:'candle',i,n});if(n>=CFG.candlesNeed){endRound('hider','candles');return;}}}
     if(riteTick(g,t))return;
+    if(facesTick(g,t))return;
     if(g.phase==='seek'&&g.salt.length){const di=doorAt[tileOf(h.x,h.y)];if(di>=0&&g.salt.includes(di)){g.salt=g.salt.filter(x=>x!==di);g.clue={x:h.x,y:h.y,t,kind:'salt'};hostBroadcast({t:'salted',i:di});}}
   }
   if(!H.game||H.game!==g)return;
@@ -6550,7 +6556,7 @@ function hostTick(){
   for(const id in g.ents){const x=g.ents[id];e[id]=[r2(x.x),r2(x.y),r2(x.a),x.m,cd(x.su),cd(x.sc),x.p||''];if(g.roles[id]==='seeker')e[id].push(cd(x.checkCd),0,0,cd(x.ck||0),cd(x.ckCd),cd(x.stun||0),r2(x.pz||0),x.ps||'floor',cd(x.mi||0));}
   const ak={};for(const id in g.ents)if(typeof g.ents[id].ack==='number')ak[id]=g.ents[id].ack;
   g.tc=(g.tc||0)+1;sendSnap({t:'s',ht:Math.round(t*1000),ak,ph:g.phase,tl:cd(g.phaseEnd),e,n:[],
-    hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,rt:riteSnap(g),th:g.phase==='seek'?thingSnap(g):0,lk:g.ents[g.hiderId].p?0:cd(g.ents[g.hiderId].lock||0)}); // the chase arrow lasts until the hider disguises again
+    hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,rt:riteSnap(g),fz:facesSnap(),th:g.phase==='seek'?thingSnap(g):0,lk:g.ents[g.hiderId].p?0:cd(g.ents[g.hiderId].lock||0)}); // the chase arrow lasts until the hider disguises again
 }
 function ticker(fn,hz){
   try{const w=new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${1000/hz})`],{type:'text/javascript'})));w.onmessage=fn;return;}catch(e){}
@@ -6626,7 +6632,7 @@ function botSeeker(g,t,dt,id,e,b,h){
   if(CFG.seekPower==='mimic'&&mimicBot(g,t,id,e,b,h))return;
   if(!b.started){b.started=t;b.until=t+1.5+Math.random()*2;b.mode='look';b.spin=(Math.random()<.5?-1:1)*0.8;b.lastClue=t;}
   const hd=Math.hypot(h.x-e.x,h.y-e.y),lv=botLv();
-  if(t>=(b.riteT||0)){b.riteT=t+0.5;riteBotSeeker(g,t,id,e,b);}
+  if(t>=(b.riteT||0)){b.riteT=t+0.5;riteBotSeeker(g,t,id,e,b);facesBotSeeker(g,t,id,e,b);}
   // what a person could actually notice: the hider out in the open (in the torch's reach), or a piece of furniture moving close by
   const visible=!h.p?sees(e,h,CFG.torch):(h.m>0&&sees(e,h,5.5));
   b.seenT=visible?(b.seenT||t):0;const noticed=visible&&t-b.seenT>lv.react; // a moment to react
@@ -6677,6 +6683,7 @@ function botSeeker(g,t,dt,id,e,b,h){
   e.a+=b.spin*dt;
   if(t<b.until)return;
   // next patrol spot: guard an unlit candle (or a plinth, or the altar) for a while, or wander to a random room
+  if(isFaces()&&M.faces&&Math.random()<0.45){const s=facesPatrol(),sp=approach(e,s[0]+(Math.random()-.5)*2,s[1]+(Math.random()-.5)*2,2);if(sp){botPath(b,e,sp[0],sp[1]);b.mode='patrol';return;}}
   if(isRite()&&M.rite&&Math.random()<0.45){const s=ritePatrol(),sp=approach(e,s[0]+(Math.random()-.5)*3,s[1]+(Math.random()-.5)*3,2.5);if(sp){botPath(b,e,sp[0],sp[1]);b.mode='patrol';return;}}
   const unlit=M.candles.filter(c=>!c.lit);
   const mate=g.seekers.filter(s=>s!==id).map(s=>g.ents[s])[0],farFromMate=(x,y)=>!mate||isUp(x)!==isUp(mate.x)||Math.hypot(x-mate.x,y-mate.y)>6;
@@ -6726,6 +6733,7 @@ function botHider(g,t,dt,id,e,b){
     if(t>b.giveUp){b.bad.add(b.prop);goDisguise(5)||goDisguise(0,true);}
     return;}
   if(riteBotHider(g,t,dt,id,e,b,speed,seekers,spotted,near))return;
+  if(facesBotHider(g,t,dt,id,e,b,speed,seekers,spotted,near))return;
   if(b.mode==='wait'){
     if(!e.p&&g.phase==='seek'){goDisguise(5)||goDisguise(0,true);return;}
     if(near(lv.safe))b.until=Math.max(b.until,t+3);
@@ -6991,7 +6999,7 @@ function mkRiteTex(){
 // extra things in the view, for both renderers: plinths, relics, the altar, the way out, the Thing
 function extraSprites(role,T){
   const out=[];if(!M)return out;if(!TX.relic)mkRiteTex();
-  const R=M.rite;
+  const R=M.rite;facesSprites(role,T,out);
   if(R){const z=x=>isUp(x)?FH:0,hider=role==='hider',carrying=V&&V.rc>=0;
     R.relics.forEach((r,i)=>{out.push({k:'pl'+i,tex:TX.plinth,x:r.hx,y:r.hy,z:z(r.hx),hgt:.55,opt:{}});
       if(r.st===0)out.push({k:'rl'+i,tex:TX.relic[i],x:r.hx,y:r.hy,z:z(r.hx)+0.56,hgt:.18,opt:{glow:true,aim:hider&&!carrying&&V.ph==='seek'?{kind:'r',i,name:`the ${RELN[i]} (take it)`}:{kind:'r',i,name:`the ${RELN[i]}`}}});
@@ -7119,6 +7127,180 @@ function thingAudio(T){
   if(d<5){V.shake=T+0.1;V.shakeK=0.2*(1-d/5);}
 }
 
+/* ---------- The Faces: a goal in place of the candles ----------
+   Three walls of nine painted faces, in three rooms (one at least upstairs). Pressing a face flips it, and the faces
+   directly above, below and beside it. Get every face on two of the walls smiling and they all start laughing:
+   a way out opens far off, and the hider has a minute to reach it. Walls keep their progress. Seekers can press
+   faces too, to undo the hider's work, and they see each wall's progress. When a seeker comes close, every eye on
+   that wall turns to follow them and the smiles drop. Hard mode: three moods (smile, blank, frown) instead of two. */
+const isFaces=()=>CFG.obj==='faces'||CFG.obj==='faces3';
+const facesN=()=>CFG.obj==='faces3'?3:2;
+const FACE_ROWS=[1.06,0.78,0.5],FACE_GAP=0.29,FACE_H=0.25;
+function facePress(g9,i,n){const r=Math.floor(i/3),c=i%3;for(const [a,b] of [[r,c],[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(a>=0&&a<3&&b>=0&&b<3){const j=a*3+b;g9[j]=(g9[j]+1)%n;}}
+function faceScramble(n){for(;;){const g9=Array(9).fill(0);const k=n===3?4:3,used=new Set();while(used.size<k)used.add(Math.floor(Math.random()*9));
+  // pressing face i adds one; to scramble from solved we press backwards (n-1 times) so the forward presses undo it
+  used.forEach(i=>{for(let q=0;q<n-1;q++)facePress(g9,i,n);});if(g9.some(v=>v))return g9;}}
+// the presses that solve a wall (for bots): every face's press count 0..n-1, least presses first
+function faceSolve(g9,n){let best=null,bc=99;const tot=Math.pow(n,9);
+  for(let code=0;code<tot;code++){let c=code,cnt=0;const p=[];for(let i=0;i<9;i++){p.push(c%n);cnt+=c%n;c=Math.floor(c/n);}if(cnt>=bc)continue;
+    const t=g9.slice();for(let i=0;i<9;i++)for(let q=0;q<p[i];q++)facePress(t,i,n);if(t.every(v=>v===0)){best=p;bc=cnt;}}
+  return best;}
+// host: three walls. A 3-tile stretch of plain wall in a room, nothing in front of it, away from doors
+function placeFaces(m,taken){
+  const MP=curMap(),W=m.W,N=W*m.H,isDoor=new Uint8Array(N);m.doors.forEach(d=>isDoor[d.y*W+d.x]=1);
+  const floorOf=(x,y,r)=>x>=0&&y>=0&&x<W&&y<m.H&&m.room[y*W+x]===r&&!m.g[y*W+x]&&!m.lowH[y*W+x]&&!m.hole[y*W+x]&&!m.stair[y*W+x];
+  const solid=(x,y)=>x>=0&&y>=0&&x<W&&y<m.H&&m.g[y*W+x]&&!isDoor[y*W+x]&&m.room[y*W+x]<0;
+  const byRoom={};
+  for(let i=0;i<N;i++){const r=m.room[i];if(r<0||r===1||r===4)continue;const t=m.rooms[r].t;if(THEMES[t].secret)continue;
+    const x=i%W,y=Math.floor(i/W);
+    for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){const px=-dy,py=dx; // along the wall
+      if(!floorOf(x,y,r)||!floorOf(x+px,y+py,r)||!floorOf(x-px,y-py,r))continue;
+      if(!solid(x+dx,y+dy)||!solid(x+px+dx,y+py+dy)||!solid(x-px+dx,y-py+dy))continue;
+      let near=false;for(let a=-2;a<=2&&!near;a++)for(let b=-2;b<=2;b++){const j=(y+b)*W+x+a;if(j>=0&&j<N&&isDoor[j])near=true;}if(near)continue;
+      (byRoom[r]=byRoom[r]||[]).push({x:x+.5+dx*0.42,y:y+.5+dy*0.42,dx,dy,px,py,r});}}
+  const pref=(MP.faceRooms||[]).map(t=>Object.keys(byRoom).find(r=>m.rooms[r].t===t)).filter(r=>r!=null);
+  let keys=pref.length?pref.slice(0,3):null;
+  if(keys&&keys.length<3)for(const r of shuffle(Object.keys(byRoom)))if(keys.length<3&&!keys.includes(r))keys.push(r);
+  if(!keys){const all=shuffle(Object.keys(byRoom)),up=all.filter(r=>isUp(byRoom[r][0].x)),dn=all.filter(r=>!isUp(byRoom[r][0].x));
+    keys=[];for(const r of [up[0],dn[0],...all])if(r!=null&&keys.length<3&&!keys.includes(r))keys.push(r);}
+  const n=facesN();
+  return keys.map(r=>{const c=byRoom[r],s=c[Math.floor(Math.random()*c.length)];return Object.assign({},s,{g:faceScramble(n),done:0});});
+}
+function setFaces(f){if(!M)return;M.faces=f?{w:f.w.map(o=>Object.assign({},o,{g:o.g.slice()})),ex:f.ex||null,n:f.n||2}:null;}
+const facesInfo=()=>M&&M.faces?{w:M.faces.w,ex:M.faces.ex,n:M.faces.n}:null;
+const facesDone=()=>M&&M.faces?M.faces.w.filter(w=>w.done).length:0;
+const faceRoom=w=>THEMES[M.rooms[w.r].t].n;
+const facePos=(w,i)=>{const r=Math.floor(i/3),c=i%3-1;return {x:w.x-w.px*c*FACE_GAP,y:w.y-w.py*c*FACE_GAP,z:(isUp(w.x)?FH:0)+FACE_ROWS[r]};};
+// host action: press a face (hider: work on it; seeker: undo it)
+function facesAction(g,id,role,e,a,t){
+  if(!isFaces()||!M.faces||a.a!=='face')return false;
+  if(g.phase!=='seek'||t<(e.fcT||0))return true;const w=M.faces.w[a.w|0],i=a.i|0;if(!w||w.done||i<0||i>8)return true;
+  if(isUp(w.x)!==isUp(e.x)||Math.hypot(w.x-e.x,w.y-e.y)>CFG.reach+0.9)return true;
+  if(role==='hider'&&e.p)e.p=null; // pressing means standing there as yourself
+  e.fcT=t+0.35;facePress(w.g,i,M.faces.n);g.noise.push({x:w.x,y:w.y,t});
+  if(w.g.every(v=>v===0)){w.done=1;if(g.st)(g.st.walls=g.st.walls||[]).push([Math.round(t-g.st.t0),w.r]);
+    const d=facesDone();hostBroadcast({t:'faces',ev:'done',w:a.w|0,d,by:role});
+    if(d>=2&&!M.faces.ex)facesOpen(g,t,w);}
+  else hostBroadcast({t:'faces',ev:'press',w:a.w|0,by:role});
+  return true;
+}
+function facesOpen(g,t,from){
+  const MP=curMap(),a={x:from.x,y:from.y};
+  const ex=(MP.exits||[]).map(p=>({p,d:walkDist(a,{x:p[0],y:p[1]})})).filter(o=>o.d>0).sort((u,v)=>v.d-u.d);
+  const o=ex.length?ex[Math.random()<0.6?0:Math.min(1,ex.length-1)]:{p:[M.spawn.x,M.spawn.y]};
+  M.faces.ex=o.p.slice();g.escEnd=t+CFG.riteEsc;g.phaseEnd=g.escEnd;hostBroadcast({t:'faces',ev:'exit',ex:M.faces.ex,s:CFG.riteEsc});
+}
+function facesTick(g,t){
+  if(!isFaces()||!M.faces||g.phase!=='seek')return false;const h=g.ents[g.hiderId],ex=M.faces.ex;
+  if(ex&&isUp(ex[0])===isUp(h.x)&&Math.hypot(ex[0]-h.x,ex[1]-h.y)<0.95){endRound('hider','escape');return true;}
+  return false;
+}
+const facesSnap=()=>M&&M.faces?{g:M.faces.w.map(w=>w.g.join('')+(w.done?'!':'')).join('|'),ex:M.faces.ex}:0;
+function facesSnapIn(m){if(NET.host||!m.fz||!M||!M.faces)return;m.fz.g.split('|').forEach((s,k)=>{const w=M.faces.w[k];if(!w)return;w.done=s.endsWith('!')?1:0;for(let i=0;i<9;i++)w.g[i]=+s[i];});M.faces.ex=m.fz.ex||null;}
+
+/* ---------- bots ---------- */
+// the hider bot picks the wall with the most progress that no seeker is near, walks up, and presses its way through
+function facesBotHider(g,t,dt,id,e,b,speed,seekers,spotted,near){
+  if(!isFaces()||!M.faces||g.phase!=='seek')return false;const F=M.faces;
+  if(b.mode==='bolt'||b.mode==='flee')return false;
+  if(F.ex){if(b.mode!=='exit'){b.mode='exit';const sp=approach(e,F.ex[0],F.ex[1],0.8)||F.ex;botPath(b,e,sp[0],sp[1]);}
+    if(t>=e.sc)hostAction(id,{a:'sprint'});botWalk(b,e,dt,speed,t);return true;}
+  if(b.mode==='toWall'||b.mode==='atWall'){const w=F.w[b.wall];if(!w||w.done){b.mode='wait';b.until=t+1;return true;}
+    if(spotted&&near(3)){b.mode='wait';b.until=t+3+Math.random()*3;return false;}
+    const d=isUp(w.x)===isUp(e.x)?Math.hypot(w.x-e.x,w.y-e.y):99;
+    if(d<=CFG.reach+0.5){b.mode='atWall';e.a=Math.atan2(w.y-e.y,w.x-e.x);
+      if(t>=(b.pressT||0)){b.pressT=t+0.55+Math.random()*0.5;const p=faceSolve(w.g,F.n);if(p){const i=p.findIndex(v=>v>0);if(i>=0)hostAction(id,{a:'face',w:b.wall,i});}}
+      return true;}
+    if(!botWalk(b,e,dt,speed,t)){const sp=approach(e,w.x-w.dx*0.6,w.y-w.dy*0.6,1);if(sp)botPath(b,e,sp[0],sp[1]);else{b.mode='wait';b.until=t+2;}}
+    return true;}
+  if(b.mode==='wait'&&t>=b.until&&!near(botLv().safe)){
+    const cand=F.w.map((w,k)=>({w,k,s:w.done?-99:w.g.filter(v=>v===0).length-Math.min(20,...seekers.map(sd=>{const s=typeof sd==='string'?g.ents[sd]:sd;if(!s)return 20;return isUp(s.x)===isUp(w.x)?Math.hypot(s.x-w.x,s.y-w.y):20;}))/4})).filter(o=>!o.w.done).sort((p,q)=>q.s-p.s);
+    if(!cand.length)return false;const w=cand[0].w;const sp=approach(e,w.x-w.dx*0.6,w.y-w.dy*0.6,1);if(!sp){b.until=t+3;return true;}
+    b.wall=cand[0].k;botPath(b,e,sp[0],sp[1]);hostAction(id,{a:'become',i:-1});b.mode='toWall';return true;}
+  return false;
+}
+// seekers: undo a wall that's getting close, or keep an eye on one
+function facesBotSeeker(g,t,id,e,b){
+  if(!isFaces()||!M.faces)return false;const F=M.faces;
+  if(F.ex&&b.mode!=='chase'&&(!b.exGo||t-b.exGo>6)){b.exGo=t;const sp=approach(e,F.ex[0]+(Math.random()-.5)*2,F.ex[1]+(Math.random()-.5)*2,2);if(sp){botPath(b,e,sp[0],sp[1]);b.mode='clue';}return true;}
+  const k=F.w.findIndex(w=>!w.done&&isUp(w.x)===isUp(e.x)&&Math.hypot(w.x-e.x,w.y-e.y)<=CFG.reach+0.6&&w.g.filter(v=>v===0).length>=6);
+  if(k>=0&&t>=(e.fcT||0)&&Math.random()<0.5){hostAction(id,{a:'face',w:k,i:Math.floor(Math.random()*9)});return true;}
+  return false;
+}
+function facesPatrol(){const F=M.faces;const ws=F.w.filter(w=>!w.done).sort((p,q)=>q.g.filter(v=>v===0).length-p.g.filter(v=>v===0).length);const w=ws[0]||F.w[0];return [w.x-w.dx*1.2,w.y-w.dy*1.2];}
+
+/* ---------- drawing and sound (client) ---------- */
+function mkFaceTex(){
+  const ink=['#633806','#2C2C2C','#2C2C2C','#633806','#2C2C2C'],fill=['#FAC775','#EFEFEF','#B3B3B3','#FAC775','#D9D2C2'];
+  TX.face=['smile','blank','frown','laugh','watch'].map((k,v)=>{const [c,x]=mkCanvas(48,48);const s=48/40;x.scale(s,s);const I=ink[v];
+    x.fillStyle=fill[v];x.strokeStyle=I;x.lineWidth=1.3;x.beginPath();x.arc(20,20,18,0,7);x.fill();x.stroke();
+    x.fillStyle='rgba(0,0,0,.12)';x.beginPath();x.arc(23,24,15,0.2,2.4);x.fill();
+    const px=k==='watch'?3:0;x.fillStyle='#fff';x.beginPath();x.arc(14,16,3.6,0,7);x.arc(26,16,3.6,0,7);x.fill();x.stroke();
+    x.fillStyle=I;x.beginPath();x.arc(14+px,16+(k==='watch'?.6:0),1.7,0,7);x.arc(26+px,16+(k==='watch'?.6:0),1.7,0,7);x.fill();
+    x.lineWidth=2.3;x.lineCap='round';x.beginPath();
+    if(k==='smile'){x.moveTo(12,25);x.quadraticCurveTo(20,32,28,25);x.stroke();}
+    else if(k==='frown'){x.moveTo(12,31);x.quadraticCurveTo(20,24,28,31);x.stroke();}
+    else if(k==='laugh'){x.moveTo(12,26);x.quadraticCurveTo(20,38,28,26);x.closePath();x.fill();}
+    else {x.moveTo(13,28);x.lineTo(27,28);x.stroke();}
+    return c;});
+  const [c,x]=mkCanvas(64,64);x.fillStyle='#2a1a10';x.fillRect(0,0,64,64);x.fillStyle='#4a3020';x.fillRect(3,3,58,58);x.fillStyle='#1a0e08';x.fillRect(6,6,52,52);
+  x.fillStyle='rgba(201,162,74,.6)';x.fillRect(3,3,58,2);x.fillRect(3,59,58,2);TX.faceBoard=c;
+}
+const faceWatched=w=>{if(!V)return false;for(const id of V.seekers||[]){const e=id===NET.me?PRED:(RP[id]||V.ents[id]);if(e&&isUp(e.x)===isUp(w.x)&&Math.hypot(e.x-w.x,e.y-w.y)<4)return true;}return false;};
+function facesSprites(role,T,out){
+  const F=M&&M.faces;if(!F)return;if(!TX.face)mkFaceTex();
+  F.w.forEach((w,k)=>{const watched=faceWatched(w)&&!w.done,z0=isUp(w.x)?FH:0;
+    out.push({k:'fb'+k,tex:TX.faceBoard,x:w.x+w.dx*0.04,y:w.y+w.dy*0.04,z:z0+0.36,hgt:0.92,opt:{}});
+    for(let i=0;i<9;i++){const p=facePos(w,i),v=w.g[i];
+      const tex=w.done||F.ex?TX.face[3]:watched?TX.face[4]:TX.face[F.n===3?v:(v?2:0)];
+      const bob=w.done?Math.sin(T*9+i)*0.012:0;
+      out.push({k:'fc'+k+'_'+i,tex,x:p.x,y:p.y,z:p.z-FACE_H/2+bob,hgt:FACE_H,opt:{glow:w.done,aim:w.done?null:{kind:'fc',i:k*9+i,name:'a painted face'}}});}});
+}
+// the walls through walls: progress for everyone (the hider gets distances and arrows), and the way out
+function facesMarks(fl,T,role){
+  const F=M&&M.faces;if(!F||!PRED)return;
+  const mark=(x,y,z,rgb,txt,dist,arrow)=>{if(isUp(x)!==fl)return;const d=Math.hypot(x-PRED.x,y-PRED.y);if(d<2.2)return;
+    const p=projPt(x,y,(isUp(x)?FH:0)+z),on=p&&p.x>30&&p.x<CW-30&&p.y>70&&p.y<CH-60;
+    if(on){ctx.fillStyle=`rgba(${rgb},.9)`;ctx.font="700 13px Inter,sans-serif";ctx.textAlign='center';ctx.fillText(txt,p.x,p.y+5);
+      if(dist){ctx.font="600 11px Inter,sans-serif";ctx.fillText(Math.round(d)+'m',p.x,p.y+22);}}
+    else if(arrow)chevron(relAng(x,y,PRED,myAng),rgb,0.55,13,Math.min(CW,CH)*0.2*0.9);};
+  F.w.forEach(w=>{if(!w.done)mark(w.x,w.y,1.3,'250,199,117',`☺ ${w.g.filter(v=>v===0).length}/9`,role==='hider',role==='hider'&&!F.ex);});
+  if(F.ex)mark(F.ex[0],F.ex[1],1,'150,255,200','⇧',true,true);
+}
+function facesMinimap(ox,oy,x0,ts,fl){
+  const F=M&&M.faces;if(!F)return;
+  F.w.forEach(w=>{if(isUp(w.x)!==fl)return;ctx.fillStyle=w.done?'#97C459':'#FAC775';ctx.beginPath();ctx.arc(ox+(w.x-x0)*ts,oy+w.y*ts,ts*.6,0,7);ctx.fill();});
+  if(F.ex&&isUp(F.ex[0])===fl){const k=0.6+0.4*Math.sin(now()*6);ctx.fillStyle=`rgba(150,255,200,${k})`;ctx.beginPath();ctx.arc(ox+(F.ex[0]-x0)*ts,oy+F.ex[1]*ts,ts*.8,0,7);ctx.fill();}
+}
+function facesList(){const F=M&&M.faces;if(!F)return '';
+  return F.w.map(w=>`<span class="${w.done?'out':'on'}">${w.done?'✓ ':''}${faceRoom(w)}: ${w.done?'smiling':w.g.filter(v=>v===0).length+'/9'}</span>`).join('');}
+function facesGoal(role,me){
+  const F=M&&M.faces;if(!F)return '';const d=facesDone(),E=TOUCH?'Become':(SET.ctl==='tormey'?'left click':'E');
+  if(role==='hider'){
+    if(V.ph==='hide')return me.p?`Good. You're a ${PT[me.p].n}. When the hunt starts, make the faces smile: two walls of them.`:'Hide! Look at an object and become it before the hunt starts.';
+    if(F.ex)return `The faces are laughing: a way out has opened, ${riteAt(F.ex)}. Get there before the time runs out!`;
+    return `Get every face smiling on two of the three walls (${d}/2 done). Press a face with ${E}: it flips, and so do the faces above, below and beside it.${V.broke?' One more catch and you lose.':''}`;}
+  if(role==='seeker'){
+    if(V.ph==='hide')return 'Eyes shut while the hider hides. Three walls of painted faces: if two of them end up smiling, the hider can escape.';
+    if(F.ex)return `The faces are laughing: a way out has opened, ${riteAt(F.ex)}. Stop the hider reaching it!`;
+    return `Guard the face walls (${d}/2 smiling). Click a face to undo the hider's work, but every second there is a second not hunting.${V.broke?' One more tag wins.':''}`;}
+  return '';
+}
+function facesUrgent(role){const F=M&&M.faces;if(!F||!F.ex||V.ph!=='seek')return '';return role==='hider'?`Run! The way out is open, ${riteAt(F.ex)}.`:`The way out is open, ${riteAt(F.ex)}. Stop them!`;}
+function facesUse(){
+  if(!isFaces()||!M||!M.faces||!V||V.ph!=='seek'||!AIM||AIM.kind!=='fc')return false;
+  act({a:'face',w:Math.floor(AIM.i/9),i:AIM.i%9});SFX.click();return true;
+}
+SFX.giggle=(v,pan)=>{const f=600+Math.random()*300;for(let k=0;k<3;k++)tone(f+k*40,0.09,{type:'triangle',vol:.05*v,at:k*.09,pan,slide:-80});};
+SFX.laughWall=(v,pan)=>{for(let k=0;k<10;k++)tone(500+Math.random()*500,0.12,{type:'triangle',vol:.07*v,at:k*.11,pan,slide:-120});noise(1.2,{type:'bandpass',freq:1500,q:3,vol:.06*v,pan});};
+function facesMsg(m){
+  if(!V||!M||!M.faces)return;const r=myRole(),w=M.faces.w[m.w];
+  if(m.ev==='press'&&w){const [v,p]=spatial(w.x,w.y);if(v>0.05)SFX.giggle(v,p);}
+  else if(m.ev==='done'&&w){w.done=1;const [v,p]=spatial(w.x,w.y);SFX.laughWall(Math.max(0.3,v),p);
+    if(m.d<2)(r==='hider'?brief:toast)(r==='hider'?`The ${faceRoom(w)} wall is all smiles. One more wall to go.`:`The faces in the ${faceRoom(w)} are all smiling (${m.d} of 2)`,...(r==='hider'?[3.5,'#FAC775']:[]));}
+  else if(m.ev==='exit'){M.faces.ex=m.ex;SFX.doorOpen();brief(r==='hider'?`Two walls smiling: every face in the house is laughing. A way out has opened, <b>${riteAt(m.ex)}</b>. You have ${m.s} seconds!`:`The faces are laughing! A way out has opened, <b>${riteAt(m.ex)}</b>. Stop the hider reaching it!`,5,'#a8ffd0');}
+}
+
 /* ---------- shared client state ---------- */
 let V=null,RP={},screen='menu',joinTimer=null;
 function show(name){
@@ -7139,7 +7321,7 @@ function handleMsg(m){
   NET.lastHost=now();
   if(m.t==='lobby'){
     clearTimeout(joinTimer);NET.me=m.you;V=null;VOICE.roster=(m.players||[]).map(p=>p.id).filter(id=>!/^bot/.test(id));voiceAuto();voiceDial();
-    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Goal: <b>${m.obj==='rite'?'The Rite':'Candles'}</b>${m.thing?' · <b>The Thing is loose</b>':''}`;}
+    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Goal: <b>${m.obj==='rite'?'The Rite':m.obj==='faces'?'The Faces':m.obj==='faces3'?'The Faces (hard)':'Candles'}</b>${m.thing?' · <b>The Thing is loose</b>':''}`;}
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
     $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li data-pid="${esc(p.id)}"><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
@@ -7160,7 +7342,7 @@ function handleMsg(m){
     V={round:m.round,rounds:m.rounds,roles:m.roles,names:m.names,scores:m.scores,ents:{},ph:'hide',tl:CFG.hide,n:[],
       res:null,bt:CFG.battery,to:1,wob:{},taunt:null,hc:99,xc:99,yc:99,sl:[],saltAlert:null,hound:null,reveal:null,tpFx:0};
     V.seekers=Object.keys(m.roles).filter(id=>m.roles[id]==='seeker');
-    setRite(m.rt);V.rc=-1;V.thing=0;V.noteRead=false;
+    setRite(m.rt);setFaces(m.fz);V.rc=-1;V.thing=0;V.noteRead=false;
     for(const id in m.roles)if(m.roles[id]==='hider')V.hiderId=id;
     V.seekerId=V.seekers.includes(NET.me)?NET.me:V.seekers[0];
     myAng=-Math.PI/2;$('hud').style.opacity='';$('overlay').classList.remove('result');$('overlay').classList.add('hidden');show('game');showRoleCard();
@@ -7187,7 +7369,7 @@ function handleMsg(m){
     try{sfxDiff(m);}catch(e){}
     const mine=m.e[NET.me];
     V.chk=mine&&mine.length>7?mine[7]:0;
-    Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});riteSnapIn(m);V.thing=m.th||0;
+    Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});riteSnapIn(m);facesSnapIn(m);V.thing=m.th||0;
     for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp&&myRole()==='hider'){if(now()-(V.poofT||0)>0.8)SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
         if(PT[pp]&&PT[pp].cur)brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}. Odd for this room, so pick your spot. ${TOUCH?'Tap Random':'Press Q'} again for something else.`,4);
         else{brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}.`+(V.hold?'':' Stay still and blend in.'),3);
@@ -7201,9 +7383,9 @@ function handleMsg(m){
     if(V.ents[V.hiderId])Object.assign(V.ents[V.hiderId],{x:m.hp[0],y:m.hp[1]});
     (m.sps||[]).forEach((p,k)=>{const e=V.ents[V.seekers[k]];if(e)Object.assign(e,{x:p[0],y:p[1]});});
     const hn=esc(V.names[V.hiderId]),sn=esc(V.names[m.sid]),dis=PT[m.p]?` disguised as a ${PT[m.p].n}`:'',where=roomLabel(m.hr);
-    const rite=m.obj==='rite';
-    const title=m.why==='escape'?`${hn} escaped!`:m.why==='candles'?`${hn} snuffed out the candles!`:m.why==='time'?(rite?'The rite failed':'The candles still burn'):m.chase?'Caught after a chase!':'Found!';
-    const sub=rite?(m.why==='escape'?`All three relics laid and out through the door, ${fmt(m.at)} into the hunt: ${hn} wins.`
+    const rite=m.obj==='rite',faces=m.obj==='faces'||m.obj==='faces3';
+    const title=m.why==='escape'?`${hn} escaped!`:m.why==='candles'?`${hn} snuffed out the candles!`:m.why==='time'?(rite?'The rite failed':faces?'The faces still frown':'The candles still burn'):m.chase?'Caught after a chase!':'Found!';
+    const sub=faces?(m.why==='escape'?`Two walls smiling and out through the door, ${fmt(m.at)} into the hunt: ${hn} wins.`:m.why==='time'?`Time's up with ${m.fd} of 2 walls smiling. ${hn} was${dis}, in ${where}.`:`${sn} found ${hn}${dis} (${where}) after ${fmt(m.at)}, with ${m.fd} of 2 walls smiling.`):rite?(m.why==='escape'?`All three relics laid and out through the door, ${fmt(m.at)} into the hunt: ${hn} wins.`
         :m.why==='time'?`Time's up with ${m.rp} of 3 relics on the altar. ${hn} was${dis}, in ${where}.${m.walk!=null?` ${sn} was a ${m.walk} m walk away.`:''}`
         :`${sn} found ${hn}${dis} (${where}) after ${fmt(m.at)}, with ${m.rp} of 3 relics on the altar.`)
       :m.why==='candles'?`${m.lit} candles snuffed out: ${hn} wins, ${fmt(m.at)} into the hunt. Last seen ${dis?dis.slice(1)+', ':''}${where}.`
@@ -7231,6 +7413,7 @@ function handleMsg(m){
     else if(r==='seeker')toast(`${who} checked a ${PT[pr.k].n}. Not the hider.`);
     else if(r==='hider')toast(`${who} checked a ${PT[pr.k].n}. Phew.`);
   }else if(m.t==='rite'){riteMsg(m);
+  }else if(m.t==='faces'){facesMsg(m);
   }else if(m.t==='thing'){thingMsg(m);
   }else if(m.t==='strike'){
     // breath on a flame: heard only nearby
@@ -7468,6 +7651,7 @@ function guideRules(){
     <p class="gwin">You win if you catch them, or if time runs out first.</p></div>
   </div>
   <p class="glead" style="margin-top:12px">✠ <b>The Rite</b> (a goal the host can pick instead of candles): three relics, a bone, a bell and a book, sit on stone plinths. The hider carries them one at a time to the altar and presses <kbd>E</kbd> there. You can't disguise while holding one (<kbd>Q</kbd> puts it down). A torn note somewhere gives the order: lay one out of order and the bell rings through the house and it goes back to its plinth. Once all three are laid, a way out opens far away; reach it within 60 seconds to win. Seekers see the plinths, so an empty one tells them what's on the move, and they can put back a relic left lying about.</p>
+  <p class="glead">☺ <b>The Faces</b> (another goal the host can pick): three walls of nine painted faces, in three rooms. Pressing a face flips it, and the faces directly above, below and beside it. Get every face smiling on two of the walls and they all start laughing: a way out opens far away, and you have 60 seconds to reach it. Walls keep your progress. Seekers can press faces too, to undo your work, and the faces' eyes follow any seeker who comes close. Hard mode gives each face three moods: smile, blank, frown.</p>
   <p class="glead">👹 <b>The Thing</b> (the host can switch it on): a tall, thin monster walks the house and goes for any noise: footsteps, sprinting, the altar bell, and your voice on the mic. If it reaches the hider, they scream and the seekers learn the room. If it reaches a seeker, they're knocked down for a few seconds. Keep still and quiet when you hear it coming.</p>
   <p class="glead">🎙 <b>Voice chat:</b> seekers always hear each other. The hider and the seekers only hear each other when they are close, so talking gives you away, and staying quiet can win you the round.</p>`;
 }
@@ -7599,7 +7783,7 @@ const KEYMAP={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'tl
 function act(a){if(NET.host)hostAction(NET.me,a);else if(NET.hostConn)NET.hostConn.send(Object.assign({t:'act'},a));}
 function doBecome(){
   if(!V||(V.ph!=='hide'&&V.ph!=='seek'))return;
-  if(riteUse())return;
+  if(riteUse()||facesUse())return;
   if(AIM&&AIM.kind==='c'){startLight(AIM.i);return;}
   if(AIM&&AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM&&AIM.kind==='n'){toast(AIM.name);return;}
@@ -7629,7 +7813,7 @@ function doCheck(){
   if(V&&isPhantomMode()&&myRole()==='seeker'&&PRED&&phState(PRED.x,PRED.y,PRED.pz,PRED.phase)!=='floor'){if(V.ph==='seek')doDrop();return;}
   if(!V)return;if(V.ph!=='seek'){toast('Wait until the hunt starts.');return;}
   if(!AIM){toast('Get close and aim at something to check it.');return;}
-  if(riteCheck())return;
+  if(riteCheck()||facesUse())return;
   if(AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM.kind==='n'){toast(AIM.name);return;}
   if(AIM.kind==='c')return;
@@ -7798,7 +7982,7 @@ function draw3D(role,myE){
   if(V.flashW){const k=1-(T-V.flashW)/CFG.flash;if(k>0){ctx.fillStyle=`rgba(255,250,235,${Math.min(0.92,k*1.15)})`;ctx.fillRect(0,0,CW,CH);}else V.flashW=0;}
   const R=Math.min(CW,CH)*0.2,fl=isUp(PRED.x);
   if(V.screamAt&&T<V.screamAt.until&&isUp(V.screamAt.x)===fl&&role==='hider')chevron(relAng(V.screamAt.x,V.screamAt.y,PRED,myAng),'255,60,60',Math.min(1,V.screamAt.until-T),26,R*1.3);
-  if(M.rite&&(role==='hider'||V.ph==='seek'))riteMarks(fl,T,role);thingAudio(T);thingDread(T);
+  if(M.rite&&(role==='hider'||V.ph==='seek'))riteMarks(fl,T,role);if(M.faces&&(role==='hider'||V.ph==='seek'))facesMarks(fl,T,role);thingAudio(T);thingDread(T);
   if(role==='hider'&&!V.hold)candleMarks(fl,T);
   else if(role==='seeker'&&V.ph==='seek'&&!isPhantomMode())candleMarks(fl,T,true);
   // the chase: seekers get an arrow to the hider until they can hide again
@@ -7824,10 +8008,10 @@ function draw3D(role,myE){
   const te=(performance.now()-V.tpFx)/1000;if(V.tpFx&&te<0.35){ctx.fillStyle=`rgba(0,0,0,${1-te/0.35})`;ctx.fillRect(0,0,CW,CH);}
   ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(CW/2,CH/2,2.2,0,Math.PI*2);ctx.fill();
   if(V.lighting){}
-  else if(AIM&&(AIM.kind==='z'||AIM.kind==='n'||AIM.kind==='c'||AIM.kind==='r'||AIM.kind==='al')&&(V.ph==='hide'||V.ph==='seek')){
+  else if(AIM&&(AIM.kind==='z'||AIM.kind==='n'||AIM.kind==='c'||AIM.kind==='r'||AIM.kind==='al'||AIM.kind==='fc')&&(V.ph==='hide'||V.ph==='seek')){
     if(AIM.kind==='n'&&isRite())V.noteRead=true;
     const K=TOUCH?(role==='seeker'?'Tap Check':'Tap Become'):(role==='seeker'?'Click':(SET.ctl==='tormey'?'Click':'Press E'));
-    const txt=AIM.kind==='r'?(role==='hider'?(V.rc>=0?'Your hands are full':`${K}: take the ${RELN[AIM.i]}`):(M.rite.relics[AIM.i].st===2?`${K}: put the ${RELN[AIM.i]} back on its plinth`:`The ${RELN[AIM.i]}, on its plinth`))
+    const txt=AIM.kind==='fc'?(V.ph!=='seek'?'A painted face':role==='seeker'?`${K}: press a face to undo the hider's work`:`${K}: press this face`):AIM.kind==='r'?(role==='hider'?(V.rc>=0?'Your hands are full':`${K}: take the ${RELN[AIM.i]}`):(M.rite.relics[AIM.i].st===2?`${K}: put the ${RELN[AIM.i]} back on its plinth`:`The ${RELN[AIM.i]}, on its plinth`))
       :AIM.kind==='al'?(role==='hider'&&V.rc>=0?`${K}: lay the ${RELN[V.rc]} on the altar`:`The altar: ${ritePlaced()} of 3 relics laid`):AIM.kind==='n'?AIM.name:AIM.kind==='z'?`${TOUCH?(role==='seeker'?'Tap Check':'Tap Become'):(role==='seeker'?'Click':'Press E')}: press the ${AIM.name}`:(TOUCH?'Hold Become to snuff it':'Hold E to snuff it');
     ctx.font=`600 ${TOUCH?13:15}px Inter,sans-serif`;ctx.textAlign='center';const w=ctx.measureText(txt).width+24;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(CW/2-w/2,CH/2+34,w,28);ctx.fillStyle='#ffd27a';ctx.fillText(txt,CW/2,CH/2+53);
   }else if(AIM&&(V.ph==='hide'||V.ph==='seek')&&(role==='seeker'?V.ph==='seek':AIM.kind==='p')){
@@ -7858,7 +8042,7 @@ function draw3D(role,myE){
   if(rev>=0&&role==='seeker'){ctx.font="700 12px 'Chakra Petch',sans-serif";ctx.textAlign='left';const lbl='HIDER: '+roomLabel(rev).toUpperCase(),lw=ctx.measureText(lbl).width;ctx.fillStyle='#000c';ctx.fillRect(ox-6,oy-40,Math.max(mw+12,lw+12),20);ctx.fillStyle='#ff8a8a';ctx.fillText(lbl,ox,oy-26);}
   {const hp=houndPos();if(hp&&isUp(hp.x)===fl&&(role==='seeker'||SEEN[tileOf(hp.x,hp.y)])){ctx.fillStyle='#aaeaff';ctx.beginPath();ctx.arc(ox+(hp.x-x0)*ts,oy+hp.y*ts,ts*.55,0,7);ctx.fill();}}
   for(const i of (M.lifts||[])){const lx=i%M.W;if(isUp(lx)!==fl)continue;ctx.fillStyle='#8fd0e0';ctx.fillRect(ox+(lx+.5-x0)*ts-ts*.35,oy+(Math.floor(i/M.W)+.5)*ts-ts*.35,ts*.7,ts*.7);}
-  riteMinimap(ox,oy,x0,ts,fl,role);
+  riteMinimap(ox,oy,x0,ts,fl,role);facesMinimap(ox,oy,x0,ts,fl);
   for(const cd of M.candles){if(isUp(cd.x)!==fl||(isSecretTile(tileOf(cd.x,cd.y))&&!M.secretOpen))continue;ctx.fillStyle=cd.lit?'#5a5048':'#ffd27a';ctx.beginPath();ctx.arc(ox+(cd.x-x0)*ts,oy+cd.y*ts,ts*(cd.lit?.55:.4),0,7);ctx.fill();}
   if(role==='seeker'&&V.strikeAt&&T<V.strikeAt.until){const s=V.strikeAt,k=(V.strikeAt.until-T)/5,ph=(T*1.6)%1;
     if(isUp(s.x)===fl){const sx=ox+(s.x-x0)*ts,sy=oy+s.y*ts;ctx.strokeStyle=`rgba(255,200,90,${(1-ph)*Math.min(1,k*2)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,ts*(0.8+ph*3.2),0,7);ctx.stroke();
@@ -7913,6 +8097,7 @@ function targets(role){
   M.props.forEach((p,i)=>{if(isSecretTile(tileOf(p.x,p.y))&&!(M.puzzle&&M.puzzle.open))return;if(ok(p.x,p.y))out.push({kind:'p',i,name:PT[p.k].n,x:p.x,y:p.y,z:isUp(p.x)?FH:0,h:PT[p.k].h,tex:TX.prop[p.k]});});
   if(role==='seeker'){const id=V.hiderId,e=V.ents[id],r=e&&(RP[id]||e);
     if(r&&ok(r.x,r.y))out.push({kind:'h',name:e.p?PT[e.p].n:V.names[id],x:r.x,y:r.y,z:ezAt(r.x,r.y),h:e.p?PT[e.p].h:0.85,tex:e.p?TX.prop[e.p]:TX.fig.hider});}
+  if(M.faces&&V.ph==='seek')M.faces.w.forEach((w,k)=>{if(w.done)return;for(let i=0;i<9;i++){const p=facePos(w,i);if(ok(p.x,p.y))out.push({kind:'fc',i:k*9+i,name:'a painted face',x:p.x,y:p.y,z:p.z-FACE_H/2,h:FACE_H,tex:TX.face?TX.face[0]:TX.relic[0]});}});
   if(M.rite)M.rite.relics.forEach((r,i)=>{if(!((role==='hider'&&(r.st===0||r.st===2))||(role==='seeker'&&r.st===2)))return;const x=r.st===0?r.hx:r.x,y=r.st===0?r.hy:r.y;
     if(ok(x,y))out.push({kind:'r',i,name:RELN[i],x,y,z:(isUp(x)?FH:0)+(r.st===0?0.56:0.01),h:.18,tex:TX.relic[i]});});
   // to the hider, a mimicking seeker is just another object (one it could copy)
@@ -8149,7 +8334,8 @@ function roundSummary(m){
   const ck=Object.keys(st.ck).map(id=>{const [n,miss]=st.ck[id];return `${esc((V&&V.names[id])||'Seeker')}: <b>${n}</b> check${n===1?'':'s'}, ${miss} wrong`;}).join(' · ')||'no checks';
   const lay=(st.lay||[]).length?st.lay.map(([t,i,ok])=>`${RELN[i]}${ok?'':' (wrong, bell)'} <b>${fmt(t)}</b>`).join(' · '):'none';
   const th=m.obj&&CFG.thing?`<div><span>The Thing</span>found the hider ${st.th||0}×, knocked down seekers ${st.ts||0}×</div>`:'';
-  return `<div class="rsum">${m.obj==='rite'?`<div><span>Relics laid</span>${lay}</div>`:`<div><span>Candles out</span>${sn}</div>`}<div><span>Seekers</span>${ck}</div>${th}</div>`;
+  const walls=(st.walls||[]).length?st.walls.map(([t,r])=>`${M&&M.rooms[r]?THEMES[M.rooms[r].t].n:'a wall'} <b>${fmt(t)}</b>`).join(' · '):'none';
+  return `<div class="rsum">${m.obj==='faces'||m.obj==='faces3'?`<div><span>Walls smiling</span>${walls}</div>`:m.obj==='rite'?`<div><span>Relics laid</span>${lay}</div>`:`<div><span>Candles out</span>${sn}</div>`}<div><span>Seekers</span>${ck}</div>${th}</div>`;
 }
 
 /* The second voice route: direct calls through the same server the game's Route A uses. Some networks block
@@ -8273,6 +8459,7 @@ function drawMap(role,result,eyes){
   for(const i of (M.lifts||[])){const [lx,ly]=toScreen(i%M.W+.5,Math.floor(i/M.W)+.5);ctx.fillStyle='#8fd0e0';ctx.fillRect(lx-s*.3,ly-s*.3,s*.6,s*.6);ctx.fillStyle='#0c1418';ctx.font=`700 ${Math.max(8,s*.45)|0}px Inter,sans-serif`;ctx.textAlign='center';ctx.fillText('⇅',lx,ly+s*.16);}
   M.props.forEach((p,i)=>{if(isSecretTile(tileOf(p.x,p.y)))return;const t=TX.prop[p.k],h=s*Math.min(1.1,PT[p.k].h+0.35),w=h*t.width/t.height;let [px,py]=toScreen(p.x,p.y);if(V.wob[i]>T)px+=Math.sin(T*48)*s*.06;ctx.drawImage(t,px-w/2,py-h*0.8,w,h);});
   for(const cd of (M.candles||[])){if(isSecretTile(tileOf(cd.x,cd.y)))continue;const [cx2,cy2]=toScreen(cd.x,cd.y);ctx.fillStyle=cd.lit?'#4a4038':'#ffd27a';ctx.beginPath();ctx.arc(cx2,cy2,s*(cd.lit?.32:.22),0,7);ctx.fill();if(cd.lit){ctx.strokeStyle='rgba(255,210,120,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx2,cy2,s*.5,0,7);ctx.stroke();}}
+  if(M.faces)M.faces.w.forEach(w=>{const [fx,fy]=toScreen(w.x,w.y);ctx.fillStyle=w.done?'#97C459':'#FAC775';ctx.beginPath();ctx.arc(fx,fy,s*.55,0,7);ctx.fill();ctx.fillStyle='#2C2C2C';ctx.font=`700 ${Math.max(9,s*.5)|0}px sans-serif`;ctx.textAlign='center';ctx.fillText('☺',fx,fy+s*.18);});
   if(M.rite){const R=M.rite,ph=0.5+0.5*Math.sin(T*4);
     R.relics.forEach((r,i)=>{const [px,py]=toScreen(r.hx,r.hy);ctx.fillStyle='#8a847a';ctx.fillRect(px-s*.3,py-s*.3,s*.6,s*.6);if(r.st===0){ctx.drawImage(TX.relic[i],px-s*.4,py-s*.45,s*.8,s*.8*TX.relic[i].height/TX.relic[i].width);
       if(eyes){ctx.strokeStyle=`rgba(255,215,130,${0.6+0.4*ph})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,s*(0.7+0.15*ph),0,7);ctx.stroke();}}});
@@ -8499,7 +8686,7 @@ function frame(){
   setHud('hTimer',result?'<small>ROUND OVER</small>–':`<small>${V.ph==='hide'?'HIDING':'HUNT'}</small>${fmt(Math.ceil(V.tl))}`);
   // players connected to someone else's game see their ping to the host
   const pg=!NET.host&&!NET.local&&NET.rtt>0?`<span class="ping ${pingCls(NET.rtt)}">${NET.rtt} ms${NET.path==='relay'?' · relay':''}</span>`:'';
-  setHud('hRound',M.rite?`<small>ROUND ${V.round+1}/${V.rounds}</small>Relics ${ritePlaced()}/3${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${riteList(role)}</div>`:''}${pg}`:`<small>ROUND ${V.round+1}/${V.rounds}</small>Snuffed ${litCount()}/${CFG.candlesNeed}${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${candleList()}</div>`:''}${pg}`);
+  setHud('hRound',M.faces?`<small>ROUND ${V.round+1}/${V.rounds}</small>Walls ${facesDone()}/2${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${facesList()}</div>`:''}${pg}`:M.rite?`<small>ROUND ${V.round+1}/${V.rounds}</small>Relics ${ritePlaced()}/3${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${riteList(role)}</div>`:''}${pg}`:`<small>ROUND ${V.round+1}/${V.rounds}</small>Snuffed ${litCount()}/${CFG.candlesNeed}${(V.ph==='hide'||V.ph==='seek')?`<div class="cl">${candleList()}</div>`:''}${pg}`);
   {const g=goalShow(role,myE,result);setHud('hGoal',g.html);const el=$('hGoal');el.classList.toggle('gone',!g.on);el.classList.toggle('low',g.low);}setHud('hLegend',result||TOUCH?'':legendHTML(role,myE));
   $('hLegend').classList.toggle('hidden',!!result||TOUCH);
   if(0)setHud('hKeys',result?'':esc(role==='seeker'&&isPhantomMode()?'WASD move · Mouse look · Space rise (hold at the ceiling to pass up through it) · Shift sink · Click or E: check from the floor, or drop down · Esc frees mouse':role==='seeker'?R0.keys.split(' · ').filter(k=>!/^[FQ] /.test(k)||INTRO.has(k[0])).join(' · '):R0.keys));
@@ -8538,6 +8725,7 @@ function candleList(){
 // ---- the on-screen guide: one line saying what to aim for, and a box of what you can do right now ----
 function goalText(role,me){
   if(!V||!me)return '';const need=CFG.candlesNeed,left=Math.max(0,need-litCount());
+  if(M.faces&&!(role==='hider'&&V.lk>0&&!me.p)&&!(role==='seeker'&&(V.lk>0||me.p||(V.flashW&&now()-V.flashW<CFG.flash))))return facesGoal(role,me);
   if(M.rite&&!(role==='hider'&&V.lk>0&&!me.p)&&!(role==='seeker'&&(V.lk>0||me.p||(V.flashW&&now()-V.flashW<CFG.flash))))return riteGoal(role,me);
   if(role==='hider'){
     if(V.ph==='hide')return me.p?`Good. You're a ${PT[me.p].n}. When the hunt starts, go snuff the candles.`:'Hide! Look at an object and become it before the hunt starts.';
@@ -8562,7 +8750,8 @@ function legendHTML(role,me){
   let h=SET.ctl==='tormey'?`<div class="ck"><kbd>Hold right click</kbd><span><b>Walk</b></span><kbd>Mouse</kbd><span><b>Steer</b></span></div>`:`<div class="ck"><kbd>W A S D</kbd><span><b>Move</b></span><kbd>Mouse</kbd><span><b>Look</b></span></div>`;
   const TMY=SET.ctl==='tormey';
   if(role==='hider'){
-    if(M.rite){const carry=V.rc>=0;
+    if(M.faces){h+=chip(TMY?'Left click':'E','Become / press face','');h+=chip('Q','Random','');}
+    else if(M.rite){const carry=V.rc>=0;
       h+=chip(TMY?'Left click':'E',carry?'Lay on altar':'Become / take relic',carry?'at the altar':'');
       h+=chip('Q',carry?'Drop relic':'Random',carry?'then you can hide':'');}
     else{h+=chip(TMY?'Left click':'E','Become object','');
@@ -8606,6 +8795,7 @@ function voiceTalkUI(){
 const GOAL={key:'',until:0,next:0,top:false,html:''};
 function goalUrgent(role,me){
   if(!V||!me)return '';
+  if(M.faces){const u=facesUrgent(role);if(u&&!(V.lk>0))return u;}
   if(M.rite){const u=riteUrgent(role,me);if(u&&!(V.lk>0))return u;}
   if(role==='hider'){if(V.lk>0&&!me.p)return 'You were caught once! Run, or turn into something right now.';if(V.lighting)return 'Snuffing… stay next to the candle until it goes out (5 s).';return '';}
   if(role==='seeker'){if(V.flashW&&now()-V.flashW<CFG.flash)return 'Dazzled! They burst out: get after them.';if(V.lk>0)return `Chase! Tag the hider before they hide again (${Math.ceil(V.lk)}s).`;
