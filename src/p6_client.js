@@ -883,7 +883,16 @@ setInterval(async()=>{const c=NET.hostConn;if(!c||NET.host||!c.pc)return;const r
 /* ---------- playing the Phantom ---------- */
 // where its eyes are: low when crawling, just under the ceiling when hanging there
 // the monster is tall: a seeker sees the house from well above the hider's eye line
-const eyeLift=role=>role==='seeker'&&!isPhantomMode()?CFG.seekEye-CFG.EYE:0;
+// in the field the hider stands up to walk (head above the grass, so you can see where you're going)
+// and sinks down into it when you stop (hidden). Smoothed over about a third of a second
+function hiderStand(){
+  if(!isOutdoor()||!V||!PRED)return 0;const me=V.ents[NET.me],T=now();
+  if(V._stT===T)return V._st||0;const dt=Math.min(0.1,T-(V._stT||T));V._stT=T;
+  const mv=V._sp&&Math.hypot(PRED.x-V._sp[0],PRED.y-V._sp[1])>0.002;V._sp=[PRED.x,PRED.y];
+  if(mv)V._mvT=T;const want=me&&!me.p&&T-(V._mvT||0)<0.35?1:0;
+  V._st=(V._st||0)+(want-(V._st||0))*Math.min(1,dt*7);return V._st;
+}
+const eyeLift=role=>role==='seeker'&&!isPhantomMode()?CFG.seekEye-CFG.EYE:role==='hider'?hiderStand()*0.45:0;
 function camFeet(role){
   if(!(isPhantomMode()&&role==='seeker')||PRED.pz==null)return ezAt(PRED.x,PRED.y)+eyeLift(role);
   const st=phState(PRED.x,PRED.y,PRED.pz,PRED.phase);

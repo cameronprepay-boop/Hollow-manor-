@@ -178,7 +178,7 @@ function render3D(P,ang,feetZ,horOffC,role){
       if(V.ph==='seek'&&e.to&&e.bt>0&&!gh){const back=Math.atan2(P.y-r.y,P.x-r.x),off=angDiff(back,e.a);
         if(off<0.6){const hx=r.x+Math.cos(e.a)*0.3+Math.cos(e.a+1.57)*0.17,hy=r.y+Math.sin(e.a)*0.3+Math.sin(e.a+1.57)*0.17,k=1-off/0.6;
           spr.push({x:hx,y:hy,z:ezAt(r.x,r.y)+0.5-0.12*k,tex:TX.flare,hgt:0.12+0.26*k,noFog:true,add:true,alpha:Math.min(1,k*1.3)*(e.bt<CFG.battery*0.25?0.5:1)});}}}
-    else spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.fig[rl]||TX.fig.hider,hgt:0.85,name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
+    else spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.fig[rl]||TX.fig.hider,hgt:rl==='hider'&&isOutdoor()?(e.m>0?1.15:0.5):0.85,name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
   M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;
     spr.push(asPanel({x,y:p.y,z:isUp(p.x)?FH:0,tex:TX.prop[p.k],hgt:PT[p.k].h,glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n}},p.k));});
   facePanels(role,T,spr);grassSprites(T,gx,gy,ang,spr);

@@ -10,7 +10,7 @@ const inGrass=(x,y)=>{if(!isOutdoor())return false;const i=tileOf(x,y);return M.
 // host and bots: a still body in the grass can't be seen beyond arm's reach; a moving one, only fairly close
 function grassHides(target,observer){
   if(!isOutdoor()||target.m===undefined||!inGrass(target.x,target.y))return false;
-  const d=Math.hypot(target.x-observer.x,target.y-observer.y);return target.m>0?d>6:d>1.8;
+  const d=Math.hypot(target.x-observer.x,target.y-observer.y);return target.m>0?d>9:d>1.8; // walking, your head shows over the grass
 }
 // the clumps: three per grass tile, fixed for the map (the same on every device)
 function fieldGrass(){
