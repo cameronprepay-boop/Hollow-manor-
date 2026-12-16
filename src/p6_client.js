@@ -18,7 +18,7 @@ function handleMsg(m){
   NET.lastHost=now();
   if(m.t==='lobby'){
     clearTimeout(joinTimer);NET.me=m.you;V=null;VOICE.roster=(m.players||[]).map(p=>p.id).filter(id=>!/^bot/.test(id));voiceAuto();voiceDial();
-    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Goal: <b>${m.obj==='rite'?'The Rite':m.obj==='faces'?'The Faces':m.obj==='faces3'?'The Faces (hard)':'Candles'}</b>${m.thing?' · <b>The Thing is loose</b>':''}`;}
+    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Goal: <b>${m.obj==='rite'?'The Rite':m.map==='field'&&(m.obj==='faces'||m.obj==='faces3')?'Candles (no face walls outdoors)':m.obj==='faces'?'The Faces':m.obj==='faces3'?'The Faces (hard)':'Candles'}</b>${m.map==='field'?` · <b>${m.tod==='night'?'Night':'Day'}</b>`:''}${m.thing?' · <b>The Thing is loose</b>':''}`;}
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
     $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li data-pid="${esc(p.id)}"><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
@@ -379,6 +379,7 @@ for(const [id,key] of [['optSeek','seek'],['optHide','hide'],['optBat','battery'
 function setMap(k){if(!MAPS[k])return;HOSTSET.map=k;try{localStorage.setItem('hm-map',k);}catch(e){}document.querySelectorAll('.hp').forEach(b=>{b.classList.toggle('on',b.dataset.map===k);b.setAttribute('aria-pressed',b.dataset.map===k);});$('optMap').value=k;if(NET.host&&screen==='lobby')sendLobby();}
 document.querySelectorAll('.hp').forEach(b=>b.onclick=()=>setMap(b.dataset.map));$('optMap').onchange=()=>setMap($('optMap').value);setMap(HOSTSET.map);
 $('optObj').value=HOSTSET.obj;$('optObj').onchange=()=>{HOSTSET.obj=$('optObj').value;try{localStorage.setItem('hm-obj',HOSTSET.obj);}catch(e){}if(NET.host&&screen==='lobby')sendLobby();};
+$('optTod').value=HOSTSET.tod;$('optTod').onchange=()=>{HOSTSET.tod=$('optTod').value;try{localStorage.setItem('hm-tod',HOSTSET.tod);}catch(e){}if(NET.host&&screen==='lobby')sendLobby();};
 $('optThing').value=String(HOSTSET.thing);$('optThing').onchange=()=>{HOSTSET.thing=+$('optThing').value;try{localStorage.setItem('hm-thing',String(HOSTSET.thing));}catch(e){}if(NET.host&&screen==='lobby')sendLobby();};
 $('optMode').value=HOSTSET.mode;$('optMode').onchange=()=>{HOSTSET.mode=$('optMode').value;try{localStorage.setItem('hm-mode',HOSTSET.mode);}catch(e){}sendLobby();};
 $('optBots').value=HOSTSET.bots;$('optBots').onchange=()=>{HOSTSET.bots=$('optBots').value;try{localStorage.setItem('hm-bots',HOSTSET.bots);}catch(e){}};
@@ -548,7 +549,7 @@ function doCurio(){
   if(!V||(V.ph!=='hide'&&V.ph!=='seek'))return;
   // anything at all, the odd stuff included; never the same thing twice in a row
   if(isRite()&&V.rc>=0){act({a:'drop'});return;} // Q puts the relic down
-  const me=V.ents[NET.me],all=Object.keys(PT).filter(k=>!(me&&me.p===k));
+  const me=V.ents[NET.me],FIELD=['haybale','scarecrow','rock','stump','crow','churn','cart','fencepost','wheelbarrow','sheaf'],all=(isOutdoor()?FIELD:Object.keys(PT).filter(k=>!FIELD.includes(k))).filter(k=>!(me&&me.p===k));
   if(V.lighting)stopLight();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:rndOf(all)});
 }
 function doMimic(){
@@ -632,7 +633,7 @@ function draw3D(role,myE){
   if(R3.cv)R3.cv.style.transform=shk?`translate(${((Math.random()-.5)*shk*2)|0}px,${((Math.random()-.5)*shk*2)|0}px)`:'';
   // lighting for this view: seekers carry torches (yours lights your view, the others light up the rooms they point at)
   // no torches: seekers see by a soft glow that reaches a little further than the hider's
-  LT.me=role==='seeker';LT.amb=role==='seeker'?CFG.amb:CFG.hAmb;LT.ambK=role==='seeker'?0.8:0.6;LT.base=role==='seeker'?0.09:0.03;LT.R=0;LT.k=1;
+  LT.me=role==='seeker';LT.amb=role==='seeker'?CFG.amb:CFG.hAmb;LT.ambK=role==='seeker'?0.8:0.6;LT.base=role==='seeker'?0.09:0.03;LT.R=0;LT.k=1;outdoorLight(role);
   buildBeam([]);
   const feet=camFeet(role);
   if(use3D()){ctx.clearRect(0,0,CW,CH);render3Dgl(PRED,myAng,feet,pitch*CH+bob,role);}
@@ -679,7 +680,7 @@ function draw3D(role,myE){
   if(V.flashW){const k=1-(T-V.flashW)/CFG.flash;if(k>0){ctx.fillStyle=`rgba(255,250,235,${Math.min(0.92,k*1.15)})`;ctx.fillRect(0,0,CW,CH);}else V.flashW=0;}
   const R=Math.min(CW,CH)*0.2,fl=isUp(PRED.x);
   if(V.screamAt&&T<V.screamAt.until&&isUp(V.screamAt.x)===fl&&role==='hider')chevron(relAng(V.screamAt.x,V.screamAt.y,PRED,myAng),'255,60,60',Math.min(1,V.screamAt.until-T),26,R*1.3);
-  if(M.rite&&(role==='hider'||V.ph==='seek'))riteMarks(fl,T,role);if(M.faces&&(role==='hider'||V.ph==='seek'))facesMarks(fl,T,role);thingAudio(T);thingDread(T);
+  if(M.rite&&(role==='hider'||V.ph==='seek'))fieldAmbience(T);riteMarks(fl,T,role);if(M.faces&&(role==='hider'||V.ph==='seek'))facesMarks(fl,T,role);thingAudio(T);thingDread(T);
   if(role==='hider'&&!V.hold)candleMarks(fl,T);
   else if(role==='seeker'&&V.ph==='seek'&&!isPhantomMode())candleMarks(fl,T,true);
   // the chase: seekers get an arrow to the hider until they can hide again
@@ -729,7 +730,7 @@ function draw3D(role,myE){
   // minimap of the floor you are on (only places you've been, plus a revealed room)
   const x0=fl?OX:0,ts=Math.max(4,Math.min(7,Math.floor((TOUCH?150:200)/FW))),mw=FW*ts,mh=M.H*ts,ox=TOUCH?16+SAFE.l:16,oy=TOUCH?(CH<520?102:130):CH-mh-30;
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(ox-6,oy-20,mw+12,mh+26);
-  ctx.font="600 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#e8d9b8aa';ctx.fillText(fl?'UPSTAIRS':'DOWNSTAIRS',ox,oy-7);
+  ctx.font="600 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#e8d9b8aa';ctx.fillText(isOutdoor()?'THE FIELD':fl?'UPSTAIRS':'DOWNSTAIRS',ox,oy-7);
   const rev=V.reveal&&T<V.reveal.until?V.reveal.room:-1,pulse=0.5+0.5*Math.sin(T*8);
   for(let y=0;y<M.H;y++)for(let lx=0;lx<FW;lx++){
     const i=y*M.W+lx+x0;const isRev=rev>=0&&M.room[i]===rev&&!M.g[i];if(!SEEN[i]&&!isRev)continue;

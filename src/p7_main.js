@@ -63,11 +63,12 @@ function touchFrame(){
 }
 
 /* ---------- top-down map: end of round ---------- */
+const MAPW=()=>isOutdoor()?FW:M.W; // outdoors there's only the one level to show
 function drawMap(role,result,eyes){
   const s=cam.s,T=now();
   ctx.fillStyle='#050608';ctx.fillRect(0,0,CW,CH);initTextures();
   for(let y=0;y<M.H;y++)for(let x=0;x<M.W;x++){
-    const lx=isUp(x)?x-OX:x;if(lx<0||lx>=FW)continue;
+    const lx=isUp(x)?x-OX:x;if(lx<0||lx>=FW||(isOutdoor()&&isUp(x)))continue;
     const [sx,sy]=toScreen(x,y),ti=y*M.W+x,ob=M.ob[ti],low=M.lowH[ti];
     const base=M.room[ti]>=0?THEMES[M.rooms[M.room[ti]].t].f:'#2a1e15';
     if((M.g[ti]&&!ob)||(isSecretTile(ti)&&ti!==M.secret)){ctx.fillStyle=M.sp[ti]===2?'#2a3550':M.sp[ti]===1?'#6a3a1a':'#160f0a';ctx.fillRect(sx,sy,s+.5,s+.5);ctx.fillStyle='#2e2016';ctx.fillRect(sx,sy,s+.5,Math.max(2,s*.1));continue;}
@@ -80,7 +81,7 @@ function drawMap(role,result,eyes){
     else if(low){ctx.fillStyle='rgba(122,31,36,.8)';ctx.fillRect(sx+s*.1,sy,s*.8,s);ctx.fillStyle='rgba(255,220,160,.35)';ctx.fillRect(sx+s*.1,sy+s*.8,s*.8,s*.12);}
   }
   ctx.font=`700 ${Math.max(11,s*.6)}px 'Chakra Petch',sans-serif`;ctx.textAlign='center';ctx.fillStyle='#e8d9b8bb';
-  {const [a]=toScreen(FW/2,0),[b]=toScreen(OX+FW/2,0),yy=toScreen(0,0)[1]-s*.35;ctx.fillText('DOWNSTAIRS',a,yy);ctx.fillText('UPSTAIRS',b,yy);}
+  {const [a]=toScreen(FW/2,0),[b]=toScreen(OX+FW/2,0),yy=toScreen(0,0)[1]-s*.35;if(isOutdoor())ctx.fillText('THE FIELD',a,yy);else{ctx.fillText('DOWNSTAIRS',a,yy);ctx.fillText('UPSTAIRS',b,yy);}}
   ctx.font=`600 ${Math.max(9,s*.4)}px 'Chakra Petch',sans-serif`;ctx.fillStyle='#ffffff55';
   M.rooms.forEach(r=>{if((THEMES[r.t].secret&&!(M.puzzle&&M.puzzle.open))||r.t==='passage')return;const [rx,ry]=toScreen(r.x,r.t==='hall'||r.t==='dayroom'||r.t==='reception'?14:r.t==='landing'||r.t==='upperhall'?7.5:r.y);ctx.fillText(THEMES[r.t].n.toUpperCase(),rx,ry);});
   for(const [x,y] of M.chand){const [cx,cy]=toScreen(x,y);ctx.fillStyle='rgba(255,210,120,.5)';ctx.beginPath();ctx.arc(cx,cy,s*.25,0,7);ctx.fill();}
@@ -293,15 +294,15 @@ function frame(){
     const fx=Math.floor(PRED.x),fy=Math.floor(PRED.y);
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=fx+dx,ty=fy+dy;if(tx>=0&&ty>=0&&tx<M.W&&ty<M.H)SEEN[ty*M.W+tx]=1;}
   }
-  else if(result&&CW>820){cam.s=Math.min((CW-420)/(M.W+1),(CH-120)/(M.H+2));cam.x=M.W/2+200/cam.s;cam.y=M.H/2;}
-  else if(TOUCH){cam.s=Math.min((CW-150)/(M.W+0.6),(CH-80)/(M.H+2));cam.x=M.W/2+50/cam.s;cam.y=M.H/2-6/cam.s;}
-  else{cam.s=Math.min(CW/(M.W+1),(CH-170)/(M.H+2));cam.x=M.W/2;cam.y=M.H/2+4/cam.s;}
+  else if(result&&CW>820){cam.s=Math.min((CW-420)/(MAPW()+1),(CH-120)/(M.H+2));cam.x=MAPW()/2+200/cam.s;cam.y=M.H/2;}
+  else if(TOUCH){cam.s=Math.min((CW-150)/(MAPW()+0.6),(CH-80)/(M.H+2));cam.x=MAPW()/2+50/cam.s;cam.y=M.H/2-6/cam.s;}
+  else{cam.s=Math.min(CW/(MAPW()+1),(CH-170)/(M.H+2));cam.x=MAPW()/2;cam.y=M.H/2+4/cam.s;}
   sendInput();
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(inside){if(role==='seeker'&&V.ph==='hide'){
       // eyes shut: plan the hunt on the house map (the hider isn't on it)
-      if(TOUCH){cam.s=Math.min((CW-40)/(M.W+0.6),(CH-185)/(M.H+2));cam.x=M.W/2;cam.y=M.H/2-(CH<520?62:30)/cam.s;}
-      else{cam.s=Math.min(CW/(M.W+1),(CH-230)/(M.H+2));cam.x=M.W/2;cam.y=M.H/2-20/cam.s;}
+      if(TOUCH){cam.s=Math.min((CW-40)/(MAPW()+0.6),(CH-185)/(M.H+2));cam.x=MAPW()/2;cam.y=M.H/2-(CH<520?62:30)/cam.s;}
+      else{cam.s=Math.min(CW/(MAPW()+1),(CH-230)/(M.H+2));cam.x=MAPW()/2;cam.y=M.H/2-20/cam.s;}
       drawMap(role,false,true);}
     else if(PRED)draw3D(role,myE);}
   else if(V.jump&&now()-V.jump.start<1.75)drawJump(now()-V.jump.start);

@@ -4,8 +4,8 @@ function sendSnap(msg){msg.q=H.game.tc;if(H.game.tc%3!==2)for(const c of NET.con
 function hostBroadcast(msg){for(const c of NET.conns.values())c.send(msg);handleMsg(msg);}
 function sendLobby(){
   const players=H.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,rt:p.rt||0,via:p.via||''}));
-  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing});
-  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing});pubUpdate();
+  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing,tod:HOSTSET.tod});
+  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing,tod:HOSTSET.tod});pubUpdate();
 }
 function onClientConn(c){
   c.pid=null;
@@ -57,17 +57,18 @@ function removePlayer(pid){
 let BOTSKILL='normal';try{BOTSKILL=localStorage.getItem('hm-bots')||'normal';}catch(e){}
 let MODE0='classic';try{MODE0=localStorage.getItem('hm-mode')||'classic';}catch(e){}if(MODE0==='mimic'||MODE0==='phantom')MODE0='classic'; // Phantom is paused for now
 let MAP0='manor';try{MAP0=localStorage.getItem('hm-map')||'manor';}catch(e){}if(!MAPS[MAP0])MAP0='manor';
-let OBJ0='candles',THING0=0;try{OBJ0=['rite','faces','faces3'].includes(localStorage.getItem('hm-obj'))?localStorage.getItem('hm-obj'):'candles';THING0=localStorage.getItem('hm-thing')==='1'?1:0;}catch(e){}
-const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0,obj:OBJ0,thing:THING0};
+let OBJ0='candles',THING0=0,TOD0='day';try{TOD0=localStorage.getItem('hm-tod')==='night'?'night':'day';}catch(e){}
+try{OBJ0=['rite','faces','faces3'].includes(localStorage.getItem('hm-obj'))?localStorage.getItem('hm-obj'):'candles';THING0=localStorage.getItem('hm-thing')==='1'?1:0;}catch(e){}
+const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0,obj:OBJ0,thing:THING0,tod:TOD0};
 function startGame(){
-  Object.assign(CFG,HOSTSET);
+  Object.assign(CFG,HOSTSET);if(MAPS[CFG.map]&&MAPS[CFG.map].outdoor&&isFaces())CFG.obj='candles'; // no walls for the faces outdoors
   const order=H.players.map(p=>p.id);
   setTimeout(pubUpdate,50);
   H.game={order,round:0,rounds:order.length,scores:Object.fromEntries(order.map(id=>[id,0])),names:Object.fromEntries(H.players.map(p=>[p.id,p.name]))};
   startRound();
 }
 // the round message only carries the furniture; the house itself is the same on every device
-const rndMsg=()=>{const g=H.game;return {t:'rnd',props:g.props,cn:g.candles,cl:M.candles.map(c=>c.lit),pz:g.puzzle,rt:riteInfo(),fz:facesInfo(),roles:g.roles,round:g.round,rounds:g.rounds,names:g.names,scores:g.scores,set:HOSTSET};};
+const rndMsg=()=>{const g=H.game;return {t:'rnd',props:g.props,cn:g.candles,cl:M.candles.map(c=>c.lit),pz:g.puzzle,rt:riteInfo(),fz:facesInfo(),roles:g.roles,round:g.round,rounds:g.rounds,names:g.names,scores:g.scores,set:Object.assign({},HOSTSET,{obj:CFG.obj})};};
 function startRound(){
   // one hider, everyone else seeks (up to two seekers); the hider role rotates each round
   const g=H.game,t=now(),n=g.order.length;

@@ -114,6 +114,27 @@ const FUN1=['#############################',
 '#NNNN#PPP#XXXXXXXXX#YYY#ZZZZ#',
 '#NNNN#PPP#XXXXXXXXX#mYY#ZZZZ#',
 '#############################'];
+// The Field: the fourth map, and the first outdoors. One open level of tall feather grass under the sky,
+// ringed by trees, with five standing stones (a candle burns in the hollow of each), dry-stone walls and an old well.
+// Extra legend: q standing stone, v dry-stone wall (low), z the old well (low). The upper level is all solid: unused.
+const FLD0=['#############################',
+'#NNNNNNNNNNNNNNNNNNNNNNNNNNN#',
+'#NNNNNNNNNN##NNNNNNNNNNNNNNN#',
+'#NNNNNqNNNN#NNNNNNNNNNNqNNNN#',
+'#NNNNNNNNNNNNNNNNNNNNNNNNNNN#',
+'#WWWWWWWWWCCCCCCCCCEEEEEEEEE#',
+'#WWWWWWWWWCCCCCCCCCvEzEEEE#E#',
+'#W##WWWWWWCCCCCCCCCvEEEEEE#E#',
+'#WWWWWWWWWCCCCqCCCCEEEEEEEEE#',
+'#WvvvWvvvWCCCCCCCCCvEEEEEEEE#',
+'#WWWWWWWWWCCCCCCCCCvvvEvvvEv#',
+'#WWWWWWWWWCCCCCCCCCEEEEEEEEE#',
+'#WWWWqWWWWPPPPPPPPPEEEEEEEEE#',
+'#WWWWWWWWWPPPPPPP##EEEEEqEEE#',
+'#WWWWWWWWWPPPPPPPP#EEEEEEEEE#',
+'#WWWWWWWWWPPPPPPPPPEEEEEEEEE#',
+'#############################'];
+const FLD1=Array(17).fill('#############################');
 const FW=29,OX=31; // the upstairs floor is stored to the right of the ground floor in one shared grid, but drawn directly above it
 const FH=1.5; // floor-to-floor height: the stairs climb exactly this much
 const THEMES={
@@ -142,6 +163,12 @@ const THEMES={
   records:{n:'Records Room',w:['#4a3d2a','#5c4c34'],p:'stripe',f:'#3a2c1e',ft:1,props:['filing','filing','filing','books','books','books','typewriter','chair','lamp','clock']},
   chapel:{n:'Chapel',w:['#3a3050','#4a3e64'],p:'damask',f:'#3a2a1c',ft:5,props:['pew','pew','pew','pew','candelabra','candelabra','vase','plant','piano']},
   cells:{n:'Padded Cells',w:['#cfc7b0','#b8af96'],p:'pad',f:'#5a5448',ft:9,props:['stool','bucket','doll','teddy','chair','mop']},
+  // the Field (outdoors: no windows, no pictures, a hedge of trees for walls)
+  meadow:{n:'North Meadow',sealed:1,w:['#1e3418','#2c4a22'],p:'hedge',f:'#4e6e2a',ft:11,props:['haybale','haybale','rock','rock','stump','crow','sheaf','sheaf','fencepost','fencepost','scarecrow']},
+  westfield:{n:'West Field',sealed:1,w:['#1e3418','#2c4a22'],p:'hedge',f:'#4e6e2a',ft:11,props:['haybale','haybale','haybale','rock','stump','stump','churn','cart','crow','sheaf','fencepost']},
+  stonecircle:{n:'Stone Circle',sealed:1,w:['#1e3418','#2c4a22'],p:'hedge',f:'#4e6e2a',ft:11,props:['rock','rock','rock','crow','crow','stump','sheaf']},
+  eastfield:{n:'East Field',sealed:1,w:['#1e3418','#2c4a22'],p:'hedge',f:'#4e6e2a',ft:11,props:['haybale','haybale','churn','churn','wheelbarrow','rock','stump','fencepost','fencepost','sheaf','crow']},
+  southtrack:{n:'Scarecrow Row',sealed:1,w:['#1e3418','#2c4a22'],p:'hedge',f:'#6a5a3a',ft:11,props:['scarecrow','scarecrow','scarecrow','scarecrow','haybale','cart','fencepost','fencepost','crow']},
   // the Funeral Home
   chapelrest:{n:'Chapel of Rest',w:['#2a1a2e','#3a2440'],p:'damask',f:'#2e2018',ft:1,props:['pew','pew','pew','pew','casket','casket','candelabra','candelabra','wreath','wreath','lilies','lilies']},
   reception:{n:'Reception',w:['#2e2226','#40303a'],p:'damask',f:'#3a2a1c',ft:0,props:['armchair','armchair','chair','chair','chair','clock','lilies','lilies','vase','wreath','plant','table','lamp']},
@@ -178,6 +205,11 @@ const MAPS={
     candles:{pair:[[OX_+26.5,11.5],[OX_+26.5,14.5]],always:[[14.5,2.5],[1.5,8.5]],
       other:[[7.5,6.5],[22.5,3.5],[25.5,13.5],[OX_+14.5,14.5],[OX_+5.5,5.5],[4.5,13.5],[OX_+22.5,4.5],[OX_+26.5,2.5]]}}
 };
+MAPS.field={name:'The Field',F:[FLD0,FLD1],outdoor:1,
+  rooms:[['N','meadow'],['C','stonecircle'],['W','westfield'],['E','eastfield'],['P','southtrack']],
+  chand:[],lamp:'chand',walls:'thick',rugs:[[0,14,12,14,15,12],[0,13,11,15,11,12],[0,12,10,16,10,12]],nCandles:5,
+  candles:{always:[[6.5,4.5],[23.5,4.5],[14.5,9.5],[5.5,11.5],[24.5,12.5]],pair:[],other:[]},
+  altar:[14.5,6.5],exits:[[14.5,15.5],[1.5,1.5],[27.5,1.5],[1.5,15.5],[27.5,15.5]]};
 MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
   rooms:[['R','corridor'],['HS','reception'],['C','chapelrest'],['K','showroom'],['AT','ulanding'],['V','viewing'],['W','viewing2'],['B','embalming'],['G','crematorium'],
     ['L','parlour'],['N','ubed'],['U','bathroom'],['P','closet'],['X','workshop'],['F','flowers'],['M','mourning'],['Y','bodystore'],['Z','records']],
@@ -191,10 +223,10 @@ MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
 Object.assign(MAPS.manor,{altar:[2.5,13.5],exits:[[27.5,1.5],[OX_+26.5,15.5],[OX_+1.5,1.5],[27.5,15.5]]});
 Object.assign(MAPS.asylum,{altar:[OX_+14.5,13.5],exits:[[26.5,15.5],[3.5,1.5],[OX_+5.5,1.5],[OX_+20.5,15.5]]});
 const curMap=()=>MAPS[(typeof CFG!=='undefined'&&CFG.map)]||MAPS.manor;
-const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot','slab','drawers'];
-const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal',e:'cot',j:'slab',y:'drawers'};
-const LOWH={pedestal:.55,table:.42,island:.5,bed:.55,toybox:.55,banister:.55,railing:.55,cot:.5,slab:.5};
-const LOWTOP={cot:'#d7d9cf',slab:'#a8aca8',pedestal:'#cfc8b8',table:'#e8e0d0',island:'#7a6a5a',bed:'#7a2a36',toybox:'#8a5a2e',banister:'#4a2c17',railing:'#4a2c17',stair:'#7a1f24'};
+const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot','slab','drawers','stone','drywall','well'];
+const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal',e:'cot',j:'slab',y:'drawers',q:'stone',v:'drywall',z:'well'};
+const LOWH={pedestal:.55,table:.42,island:.5,bed:.55,toybox:.55,banister:.55,railing:.55,cot:.5,slab:.5,drywall:.6,well:.7};
+const LOWTOP={cot:'#d7d9cf',slab:'#a8aca8',drywall:'#7a786e',well:'#1a1a18',pedestal:'#cfc8b8',table:'#e8e0d0',island:'#7a6a5a',bed:'#7a2a36',toybox:'#8a5a2e',banister:'#4a2c17',railing:'#4a2c17',stair:'#7a1f24'};
 // n: name, h: height (1 = door height), s: sprite size, wall: usually stands against a wall
 const PT={
   chair:{n:'chair',h:.6,s:[32,48]},armchair:{n:'armchair',h:.62,s:[48,44]},table:{n:'side table',h:.48,s:[56,36]},
@@ -215,6 +247,9 @@ const PT={
   pew:{n:'pew',h:.5,s:[64,36]},trolley:{n:'trolley',h:.55,s:[44,40]},mop:{n:'mop and bucket',h:.72,s:[28,54]},
   // the Funeral Home's
   casket:{n:'casket',h:.6,s:[64,36]},shroud:{n:'body under a sheet',h:.5,s:[64,30]},urn:{n:'urn',h:.36,s:[22,32]},wreath:{n:'funeral wreath',h:.9,s:[36,60]},
+  haybale:{n:'hay bale',h:.62,s:[56,40]},scarecrow:{n:'scarecrow',h:1.3,s:[44,92]},rock:{n:'rock',h:.42,s:[44,30]},stump:{n:'tree stump',h:.4,s:[40,30]},
+  crow:{n:'dead crow',h:.18,s:[30,18]},churn:{n:'milk churn',h:.5,s:[22,40]},cart:{n:'broken cart',h:.62,s:[62,42]},fencepost:{n:'fence post',h:.8,s:[16,52]},
+  wheelbarrow:{n:'wheelbarrow',h:.45,s:[50,30]},sheaf:{n:'wheat sheaf',h:.7,s:[30,48]},
   lilies:{n:'vase of lilies',h:.62,s:[28,48]},mirror:{n:'covered mirror',h:1,s:[30,62],wall:1},jar:{n:'specimen jars',h:.3,s:[30,28]}
 };
 const CURIO=Object.keys(PT).filter(k=>PT[k].cur);
@@ -228,7 +263,7 @@ function openSecret(m){if(!m||m.secretOpen||m.secret<0)return;const st=m.rooms.f
   m.secretOpen=true;m.ver=(m.ver||0)+1;buildLight(m);}
 // height of the stair tread at row y (12 steps of a third of a tile each, rising from y=10 up to the landing at y=6)
 const stairH=y=>y>=10?0:y<6?FH:Math.ceil((10-y)*3-1e-6)*FH/12;
-const roomLabel=ri=>{const r=M&&M.rooms[ri];return r?`${r.fl?'Upstairs':'Downstairs'} · ${THEMES[r.t].n}`:'';};
+const roomLabel=ri=>{const r=M&&M.rooms[ri];return r?(M.outdoor?THEMES[r.t].n:`${r.fl?'Upstairs':'Downstairs'} · ${THEMES[r.t].n}`):'';};
 // the fixed layout: identical on every device, so only the furniture has to be sent over the network
 function buildMansion(){
   const W=OX+FW,H=FLOOR0.length,N=W*H;
@@ -272,7 +307,7 @@ function buildMansion(){
   for(const i of lifts){const x=i%W,y=Math.floor(i/W),j=y*W+(isUp(x)?x-OX:x+OX);if(!lifts.includes(j))continue;
     const out=[j+W,j-W,j+1,j-1].find(n=>!g[n]&&!lifts.includes(n)&&!hole[n]&&!stair[n]);if(out!=null)links.set(i,out);}
   for(let i=0;i<N;i++)if(ob[i]===OBK.indexOf('pedestal')+1)busts.push([i%W+.5,Math.floor(i/W)+.5]);
-  return {W,H,OX,g,ob,room,ft,sp,lowH,stair,hole,doors,rooms,chand,secret,secrets,busts,links,lifts,map:CFG.map||'manor',lamp:MP.lamp,walls:MP.walls,spawn:{x:14.5,y:13.5}};
+  return {W,H,OX,g,ob,room,ft,sp,lowH,stair,hole,doors,rooms,chand,secret,secrets,busts,links,lifts,map:CFG.map||'manor',lamp:MP.lamp,walls:MP.walls,outdoor:!!MP.outdoor,spawn:{x:14.5,y:13.5}};
 }
 // furniture is shuffled every round by the host
 function placeProps(m){
@@ -298,7 +333,7 @@ function placeProps(m){
   });
   // a few curiosities, each in a random room where it doesn't belong
   const open=m.rooms.map((r,ri)=>ri).filter(ri=>!THEMES[m.rooms[ri].t].secret&&slots[ri]);
-  for(const k of shuffle(CURIO.slice()).slice(0,CFG.curiosities)){
+  for(const k of (m.outdoor?[]:shuffle(CURIO.slice()).slice(0,CFG.curiosities))){ // no bathtubs in the field
     const ri=open[Math.random()*open.length|0],sl=slots[ri];
     const tile=(PT[k].wall?sl.wallT:sl.midT).find(t=>!sl.used.has(t.y*W+t.x))||sl.wallT.concat(sl.midT).find(t=>!sl.used.has(t.y*W+t.x));if(!tile)continue;
     sl.used.add(tile.y*W+tile.x);let px=tile.x+.5,py=tile.y+.5;if(tile.wd.length){px+=tile.wd[0][0]*.2;py+=tile.wd[0][1]*.2;}
@@ -373,7 +408,7 @@ function visPoly(x,y,a,n=200){
   return pts;
 }
 // how high your feet are, in absolute terms (0 = ground floor, FH = upstairs)
-const inWell=(x,y)=>x>=12&&x<17&&y>=5&&y<10;
+const inWell=(x,y)=>!(M&&M.outdoor)&&x>=12&&x<17&&y>=5&&y<10;
 const ezAt=(x,y)=>{if(isUp(x))return FH;if(!inWell(x,y))return 0;const r=Math.max(0,Math.min(1,(10-y)/4));return Math.min(FH,r*FH+Math.min(1,(10-y)*3)*FH/24);};
 const toGround=x=>isUp(x)?x-OX:x;
 // the staircase is one continuous climb. Near the top, where the stairs meet the landing,
@@ -385,21 +420,22 @@ function stairJump(P){
   if(M&&M.links&&M.links.size){const i=tileOf(P.x,P.y),to=M.links.get(i),me=P===PRED,last=me?LIFTT:P.lt||0,was=me?LIFTIN:P.li;
     if(me)LIFTIN=to!=null;else P.li=to!=null; // only stepping into it starts a ride, never standing in it
     if(to!=null&&!was&&now()-last>1.8){P.x=to%M.W+.5;P.y=Math.floor(to/M.W)+.5;if(me)LIFTT=now();else P.lt=now();return 'lift';}}
+  if(M&&M.outdoor)return false; // no stairs outdoors
   if(!isUp(P.x)&&P.x>=12&&P.x<17&&P.y>=5&&P.y<6){P.x+=OX;return 'up';} // only from the top of the stairs, never from the hall behind them
   if(isUp(P.x)&&P.x>=OX+12&&P.x<OX+17&&P.y>=6&&P.y<10){P.x-=OX;return 'down';}
   return null;
 }
 // distance between two positions that knows the stair top is one place stored twice (ground grid / upstairs grid)
-const nearWell=p=>{const x=toGround(p.x);return x>=11.4&&x<17.6&&p.y>=4.8&&p.y<7.4;};
+const nearWell=p=>{if(M&&M.outdoor)return false;const x=toGround(p.x);return x>=11.4&&x<17.6&&p.y>=4.8&&p.y<7.4;};
 const nearLift=p=>!!(M&&M.lifts&&M.lifts.some(i=>Math.hypot(toGround(i%M.W+.5)-toGround(p.x),Math.floor(i/M.W)+.5-p.y)<2.2));
 const flatDist=(a,b)=>isUp(a.x)===isUp(b.x)?Math.hypot(a.x-b.x,a.y-b.y):((nearWell(a)&&nearWell(b))||(nearLift(a)&&nearLift(b))?Math.hypot(toGround(a.x)-toGround(b.x),a.y-b.y):1e9);
-const inArrival=(x,y)=>(x>=OX+11.6&&x<OX+17.4&&y>=5.2&&y<6.05)||(x>=11.6&&x<17.4&&y>=5.95&&y<6.8);
+const inArrival=(x,y)=>!(M&&M.outdoor)&&(x>=OX+11.6&&x<OX+17.4&&y>=5.2&&y<6.05)||(x>=11.6&&x<17.4&&y>=5.95&&y<6.8);
 // 3D distance (people on the stairs and on the landing can be right next to each other)
 const dist3=(a,b)=>Math.hypot(toGround(a.x)-toGround(b.x),a.y-b.y,(ezAt(a.x,a.y)-ezAt(b.x,b.y))*1.6);
 // path-finding that knows about the staircase
 function bfsPath(a,b){
   const W=M.W,N=W*M.H,prev=new Int32Array(N).fill(-1),q=[a];prev[a]=a;
-  const link=i=>{const x=i%W,y=Math.floor(i/W);if(y===5&&x>=12&&x<17)return i+OX;if(y===5&&x>=OX+12&&x<OX+17)return i-OX;const l=M.links&&M.links.get(i);return l!=null?l:-1;};
+  const link=i=>{const x=i%W,y=Math.floor(i/W);if(!M.outdoor&&y===5&&x>=12&&x<17)return i+OX;if(y===5&&x>=OX+12&&x<OX+17)return i-OX;const l=M.links&&M.links.get(i);return l!=null?l:-1;};
   for(let k=0;k<q.length;k++){const c=q[k];if(c===b)break;
     for(const n of [c+1,c-1,c+W,c-W,link(c)])if(n>=0&&n<N&&!M.g[n]&&!M.hole[n]&&prev[n]<0){prev[n]=c;q.push(n);}}
   if(prev[b]<0)return null;const out=[];for(let c=b;;c=prev[c]){out.push([c%W+.5,Math.floor(c/W)+.5]);if(c===a)break;}return out.reverse();

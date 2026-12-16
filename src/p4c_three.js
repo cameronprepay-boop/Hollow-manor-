@@ -51,7 +51,7 @@ function r3Build(){
   const world=new T3.Group();R3.world=world;scene.add(world);R3.forM=M;R3.solid=[];R3.aimables=[];
   const B={},W=M.W,H=M.H,lm=M.lm,F2=2*FH;
   const bucket=(key,mk)=>B[key]||(B[key]={mk,p:[],u:[],c:[],n:[]});
-  const L=i=>{const v=Math.min(1,(i>=0&&lm[i]||0)*0.95+0.035);return v;};
+  const L=i=>{if(M.outdoor)return isNight()?Math.max(0.16,(i>=0&&lm[i]||0)*0.95):0.95;const v=Math.min(1,(i>=0&&lm[i]||0)*0.95+0.035);return v;};
   // a quad from 4 corners (counter-clockwise seen from the front), uv rect and light at each corner
   function quad(key,mk,a,b,c,d,uv,l,n){const q=bucket(key,mk);const [u0,v0,u1,v1]=uv;
     for(const [P,U] of [[a,[u0,v0]],[b,[u1,v0]],[c,[u1,v1]],[a,[u0,v0]],[c,[u1,v1]],[d,[u0,v1]]]){q.p.push(P[0],P[1],P[2]);q.u.push(U[0],U[1]);q.c.push(l,l,l);q.n.push(n[0],n[1],n[2]);}}
@@ -76,7 +76,7 @@ function r3Build(){
       if(!(lvl===0&&M.stair[i])){const ft=M.ft[i];
         quad('f'+ft,()=>bakedMat({map:texFromPixels(TX.floor[ft],'f'+ft)}),[X,y0,Z+1],[X+1,y0,Z+1],[X+1,y0,Z],[X,y0,Z],[0,0,1,1],L(i),[0,1,0]);}
       const ceilY=y0+FH,holeAbove=lvl===0&&M.hole[i+OX];
-      if(!holeAbove)quad('c',()=>bakedMat({map:texFromPixels(TX.ceil,'c'),color:0xbbbbbb}),[X,ceilY,Z],[X+1,ceilY,Z],[X+1,ceilY,Z+1],[X,ceilY,Z+1],[0,0,1,1],L(i)*0.8,[0,-1,0]);
+      if(!holeAbove&&!M.outdoor)quad('c',()=>bakedMat({map:texFromPixels(TX.ceil,'c'),color:0xbbbbbb}),[X,ceilY,Z],[X+1,ceilY,Z],[X+1,ceilY,Z+1],[X,ceilY,Z+1],[0,0,1,1],L(i)*0.8,[0,-1,0]);
       // doorway lintel
       if(doorAt[i]>=0){const r=roomNear(i),tex=wallTexFor(r>=0?r:1,0),key='l'+(tex._id||(tex._id=Math.random().toString(36).slice(2)));
         for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*W+x+dx+off;if(!isWall(j))wallFace(key,wallMat(tex),X+.5+dx*.5,Z+.5+dy*.5,dx,dy,y0+CFG.DOORH,y0+FH,L(j),0.69,1);}
@@ -95,7 +95,7 @@ function r3Build(){
         quad('t'+kind,()=>bakedMat({color:new T3.Color(LOWTOP[kind])}),[X,y0+h,Z+1],[X+1,y0+h,Z+1],[X+1,y0+h,Z],[X,y0+h,Z],[0,0,1,1],L(i),[0,1,0]);}
     }}
   // the grand staircase: 12 solid treads with red runners
-  for(let k=1;k<=12;k++){const z0=10-k/3,z1=z0+1/3,h=k*FH/12,li=Math.floor(z0)*W+14,l=L(li);
+  if(!M.outdoor)for(let k=1;k<=12;k++){const z0=10-k/3,z1=z0+1/3,h=k*FH/12,li=Math.floor(z0)*W+14,l=L(li);
     quad('st',()=>bakedMat({map:texFromPixels(TX.floor[6],'f6')}),[12,h,z1],[17,h,z1],[17,h,z0],[12,h,z0],[0,0,5,1/3],l,[0,1,0]);
     wallFace('sr',()=>bakedMat({map:texFromCanvas(TX.ob.stair)}),14.5,z1,0,1,h-FH/12,h,l,0,1,2.5);
     for(const dx of [-1,1])quad('ss',()=>bakedMat({map:texFromCanvas(TX.ob.stringer)}),...(dx<0?[[12,0,z0],[12,0,z1],[12,h,z1],[12,h,z0]]:[[17,0,z1],[17,0,z0],[17,h,z0],[17,h,z1]]),[0,0,1,1],l*0.8,[dx,0,0]);}
@@ -104,6 +104,7 @@ function r3Build(){
     g.setAttribute('position',new T3.Float32BufferAttribute(q.p,3));g.setAttribute('uv',new T3.Float32BufferAttribute(q.u,2));
     g.setAttribute('color',new T3.Float32BufferAttribute(q.c,3));g.setAttribute('normal',new T3.Float32BufferAttribute(q.n,3));
     const mesh=new T3.Mesh(g,q.mk());mesh.castShadow=!/^[fc]/.test(k);mesh.receiveShadow=true;world.add(mesh);R3.solid.push(mesh);}
+  R3.gU=null;r3Grass(world);
 }
 // light baked into the vertices only changes when a candle is lit: rebuild then
 let R3_LIT=-1;
@@ -130,7 +131,9 @@ function r3Panel(key,tex){
 }
 function render3Dgl(P,ang,feetZ,horOffC,role){
   initTextures();r3Init();AIM=null;R3.used=true;
-  const T=now(),T3=THREE;FLK=0.95+0.05*Math.sin(T*13)*Math.sin(T*7.3);
+  const T=now(),T3=THREE;FLK=0.95+0.05*Math.sin(T*13)*Math.sin(T*7.3);if(isOutdoor()&&!isNight())FLK=1;
+  // outdoors: sky colour and a long haze by day, a short dark one by night
+  {const f=R3.scene.fog,o=isOutdoor(),n=isNight(),c=o?(n?0x080b16:0xbfd4e2):0x020304;f.color.setHex(c);f.near=o?(n?5:14):8;f.far=o?(n?17:44):19;R3.ren.setClearColor(o?(n?0x070a14:0x8ab6dc):0x020304,1);}
   const lit=M.candles?litCount():0;
   if(R3.forM!==M||lit!==R3_LIT||R3.ver!==M.ver){R3_LIT=lit;R3.ver=M.ver;r3Build();}
   // size
@@ -198,6 +201,7 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
     put('hm',TX.mist,hp.x,hp.y,ezAt(hp.x,hp.y)-0.02,.3,{trans:true,raw:true,alpha:.65});}}
   for(const di of (V.sl||[])){const d=M.doors[di];if(d)put('s'+di,TX.salt,d.x+.5,d.y+.5,(isUp(d.x)?FH:0)+0.005,.07,{noFog:true});}
   for(const key in R3.spr)if(!seen.has(key))R3.spr[key].visible=false;
+  r3GrassTick(T);
   ren.render(R3.scene,cam);
   // what you're aiming at: the first thing the centre of the screen hits
   {const ray=R3.ray;ray.setFromCamera(new T3.Vector2(0,0),cam);ray.far=CFG.reach+0.4;

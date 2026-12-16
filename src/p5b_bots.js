@@ -40,7 +40,7 @@ function botWalk(b,e,dt,speed,t){
   else b.stuckT=0;
   e.m=2;e.lu=t;return true;
 }
-const sees=(a,b2,range)=>{if(isUp(a.x)!==isUp(b2.x))return false;const d=Math.hypot(b2.x-a.x,b2.y-a.y);if(d>range)return false;
+const sees=(a,b2,range)=>{if(isUp(a.x)!==isUp(b2.x))return false;if(grassHides(b2,a))return false;const d=Math.hypot(b2.x-a.x,b2.y-a.y);if(d>range)return false;
   const ang=Math.atan2(b2.y-a.y,b2.x-a.x),off=Math.abs(Math.atan2(Math.sin(ang-a.a),Math.cos(ang-a.a)));if(off>1.0&&d>1.6)return false;
   return castRay(a.x,a.y,ang,d)>=d-0.3;};
 function botTick(g,t){

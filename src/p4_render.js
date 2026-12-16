@@ -48,13 +48,13 @@ const FOVV={normal:{v:40,max:.84},wide:{v:48,max:.95},widest:{v:56,max:1.1}};
 function viewPlane(){const o=FOVV[SET.fov]||FOVV[TOUCH?'wide':'normal'],v=o.v*Math.PI/360;return Math.min(o.max,Math.max(0.66,(CW/2)/Math.min((CW/2)/0.66,(CH/2)/Math.tan(v))));}
 function render3D(P,ang,feetZ,horOffC,role){
   initTextures();AIM=null;
-  const T=now();FLK=0.95+0.05*Math.sin(T*13)*Math.sin(T*7.3);
+  const T=now();FLK=0.95+0.05*Math.sin(T*13)*Math.sin(T*7.3);if(isOutdoor()&&!isNight())FLK=1;
   const W=Math.max(160,Math.min(QW,CW)|0),Hh=Math.max(90,Math.round(W*CH/CW)),SC=CW/W;
   if(!RB||RB.width!==W||RB.height!==Hh){RB=document.createElement('canvas');RB.width=W;RB.height=Hh;RBX=RB.getContext('2d');RBI=RBX.createImageData(W,Hh);R32=new Uint32Array(RBI.data.buffer);}
-  const buf=R32;buf.fill(DARK);
+  const buf=R32;if(isOutdoor())fillSky(buf,W,Hh,Hh/2+horOffC/SC,ang,viewPlane());else buf.fill(DARK);
   const hor=Hh/2+horOffC/SC,cols=W,cc=Math.floor(cols/2);
   const PL=viewPlane(),VS=Hh*0.66/PL,dirX=Math.cos(ang),dirY=Math.sin(ang),plX=-dirY*PL,plY=dirX*PL,E=CFG.EYE+feetZ,F2=2*FH,MW=M.W,MH=M.H;
-  const gx=toGround(P.x),gy=P.y,maxD=16,lm=M.lm,bmA=LT.beam,hole=M.hole,ftA=M.ft,FT=TX.floor,CT=TX.ceil;
+  const gx=toGround(P.x),gy=P.y,maxD=isOutdoor()?32:16,lm=M.lm,bmA=LT.beam,hole=M.hole,ftA=M.ft,FT=TX.floor,CT=TX.ceil;
   const BM=i=>bmA?bmA[i]:0;
   if(SEGN.length<cols){SEGN=new Int16Array(cols);SEG=new Float32Array(cols*MAXS*4);}
   const Yz=(z,t)=>{const v=hor+(E-z)*VS/Math.max(0.01,t);return v<-1e5?-1e5:v>1e5?1e5:v;};
@@ -127,6 +127,7 @@ function render3D(P,ang,feetZ,horOffC,role){
   // one slice of a tile column along the ray, nearest things first
   function slice(gi,ta,tb,u,side,p0,p1,stairTop){
     const sd=side?0.82:1,hl=hole[gi+OX];
+    if(M.outdoor){pieces(0,gi,ta,tb,u,sd,p0,stairTop);flat(0,ta,tb,0,1);return;} // outdoors: the ground, and sky above
     if(E>FH){
       if(!hl)pieces(1,gi,ta,tb,u,sd,p1,-1);
       flat(F2,ta,tb,0,1);if(!hl)flat(FH,ta,tb,0,1);if(!OPEN.length)return;
@@ -180,7 +181,9 @@ function render3D(P,ang,feetZ,horOffC,role){
     else spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.fig[rl]||TX.fig.hider,hgt:0.85,name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
   M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;
     spr.push(asPanel({x,y:p.y,z:isUp(p.x)?FH:0,tex:TX.prop[p.k],hgt:PT[p.k].h,glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n}},p.k));});
-  facePanels(role,T,spr);
+  facePanels(role,T,spr);grassSprites(T,gx,gy,ang,spr);
+  // beyond the grass that's drawn clump by clump, anything standing in grass shows only above it
+  if(isOutdoor())for(const o of spr){if(o.grass||o.panel)continue;if(Math.hypot(o.x-gx,o.y-gy)>GRASS_R-0.3&&inGrass(o.x,o.y))o.clipZ=GRASS_H;}
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);
       spr.push({x:b[0],y:b[1],z:(isUp(b[0])?FH:0)+0.55,tex:(on?TX.bustLit:TX.bust)[s],hgt:.5,glow:on,aim:{kind:'z',i,name:`bust marked with a ${SYMN[s]}`}});});
     if(pz.note)spr.push({x:pz.note[0],y:pz.note[1],z:isUp(pz.note[0])?FH:0,tex:TX.note,hgt:.55,aim:{kind:'n',name:noteText()}});}}
@@ -219,11 +222,12 @@ function render3D(P,ang,feetZ,horOffC,role){
     if(left>W||left+sw<0||bottom<0||top>Hh)return;
     const lit=light(o.ty,Math.max(-1,Math.min(1,o.tx/o.ty)),lmAt(o.x,o.y),bmA?bmA[tileOf(o.x,o.y)]:0);
     const lv=o.noFog||o.glow?10:Math.round(lit*10);if(lv<=0&&!o.over)return;
+    const vb=o.clipZ!=null?Math.min(bottom,hor+(E-(o.z||0)-o.clipZ)*unit):bottom;if(vb<=top)return;
     const px=texPx(o.tex,lv),ov=o.over?texPx(o.over,10):null,ky=th/sh,al=o.alpha==null?1:o.alpha;
     let any=false,mid=false;
     for(let cI=Math.max(0,Math.floor(left));cI<=Math.min(cols-1,Math.floor(left+sw));cI++){
       const tx=Math.floor((cI+0.5-left)/sw*tw);if(tx<0||tx>=tw)continue;
-      let vis=[top,bottom];
+      let vis=[top,vb];
       for(let s=0,n=SEGN[cI];s<n&&vis.length;s++){const j=(cI*MAXS+s)*4,p=SEG[j],q=SEG[j+1],dep=SEG[j+2],zp=SEG[j+3];
         let a,b;
         if(zp===-99){if(dep>=o.ty-0.02)continue;a=p;b=q;}

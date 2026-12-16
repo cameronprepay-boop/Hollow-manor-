@@ -11,7 +11,7 @@ const RELN=['bone','bell','book'];
 const isRite=()=>CFG.obj==='rite';
 const riteNoteText=()=>M&&M.rite?`A torn note: "Lay them on the altar in this order: the ${M.rite.order.map(k=>RELN[k]).join(', then the ')}."`:'';
 const riteRoom=(x,y)=>{const ri=roomAt(x,y);return ri>=0?THEMES[M.rooms[ri].t].n:'?';};
-const riteAt=p=>`${isUp(p[0])?'upstairs':'downstairs'}, ${riteRoom(p[0],p[1])}`;
+const riteAt=p=>M&&M.outdoor?riteRoom(p[0],p[1]):`${isUp(p[0])?'upstairs':'downstairs'}, ${riteRoom(p[0],p[1])}`;
 const ritePlaced=()=>M&&M.rite?M.rite.relics.filter(r=>r.st===3).length:0;
 // host: where the relics start (three rooms, at least one on the other floor from the altar)
 function placeRite(m,taken){
@@ -92,7 +92,7 @@ function thingStart(g,t){
 }
 // can it see this person? A disguised hider keeping still, or a mimicking seeker, is just furniture to it
 function thingSees(T,e,role){
-  if(isUp(e.x)!==isUp(T.x))return false;if(e.p&&(role==='seeker'||!(e.m>0)))return false;
+  if(isUp(e.x)!==isUp(T.x))return false;if(e.p&&(role==='seeker'||!(e.m>0)))return false;if(grassHides(e,T))return false;
   const d=Math.hypot(e.x-T.x,e.y-T.y);if(d>TH.sight)return false;const ang=Math.atan2(e.y-T.y,e.x-T.x);
   if(d>2.5&&Math.abs(Math.atan2(Math.sin(ang-T.a),Math.cos(ang-T.a)))>1.3)return false;
   return castRay(T.x,T.y,ang,d)>=d-0.3;
@@ -114,7 +114,7 @@ function thingTick(g,t){
     for(const id in g.ents){const e=g.ents[id],inp=H.inputs[id]||{};if(inp.vo&&!isBot(id))hear(e.x,e.y,TH.voice,1.4);if(t<e.su&&e.m>0)hear(e.x,e.y,TH.hear,1.1);}
     if(g.clue&&t-g.clue.t<0.5&&g.clue.kind==='bell')hear(g.clue.x,g.clue.y,40,3);
     if(src&&(T.mode!=='hunt'||t-(T.heardT||0)>0.8)){T.heardT=t;T.mode='hunt';botPath(b,T,src.x,src.y);}}
-  const sp=T.mode==='chase'?TH.chase:T.mode==='hunt'?TH.hunt:TH.walk;
+  const sp=(T.mode==='chase'?TH.chase:T.mode==='hunt'?TH.hunt:TH.walk)*(isOutdoor()?1.1:1); // the crawler is quicker through the grass
   if(!botWalk(b,T,dt,sp,t)){
     if(T.mode==='hunt'){T.mode='linger';T.until=t+1.5+Math.random()*2;}
     else if(T.mode!=='chase'&&t>=T.until){T.mode='wander';T.until=t+2+Math.random()*3;const w=walkable(),same=w.filter(i=>isUp(i%M.W)===isUp(T.x)),pool=Math.random()<0.75&&same.length?same:w,i=rndOf(pool);botPath(b,T,i%M.W+.5,Math.floor(i/M.W)+.5);}
@@ -215,7 +215,9 @@ function extraSprites(role,T){
       else if(r.st===1&&V){const h=V.ents[V.hiderId],p=h&&(V.hiderId===NET.me?PRED:(RP[V.hiderId]||h));if(p&&V.hiderId!==NET.me)out.push({k:'rl'+i,tex:TX.relic[i],x:p.x,y:p.y,z:ezAt(p.x,p.y)+0.42,hgt:.16,opt:{glow:true}});}});
     out.push({k:'alt',tex:TX.altar,x:R.al[0],y:R.al[1],z:z(R.al[0]),hgt:.5,opt:{aim:hider&&carrying?{kind:'al',name:'the altar'}:{kind:'al',name:'the altar'}}});
     if(R.ex)out.push({k:'exd',tex:TX.exitDoor,x:R.ex[0],y:R.ex[1],z:z(R.ex[0]),hgt:1.15,opt:{noFog:true,add:true,alpha:0.75+0.25*Math.sin(T*3)}});}
-  const th=V&&V.thing;if(th){const ch=th[3]===2,fr=th[4]&&Math.floor(T*(ch?6:th[3]?4:2.6))%2?1:0,z=ezAt(th[0],th[1]);
+  const th=V&&V.thing;if(th&&isOutdoor()){if(!TX.crawl)mkFieldTex();const fr=th[4]&&Math.floor(T*(th[3]===2?10:6))%2?1:0,tw=th[3]===2?(Math.random()-.5)*0.06:0;
+    out.push({k:'thing',tex:TX.crawl[fr],x:th[0]+tw,y:th[1],z:ezAt(th[0],th[1]),hgt:0.42,opt:{}});}
+  else if(th){const ch=th[3]===2,fr=th[4]&&Math.floor(T*(ch?6:th[3]?4:2.6))%2?1:0,z=ezAt(th[0],th[1]);
     // charging: it rears up taller, twitches, and its face burns red
     const tw=ch?(Math.random()-.5)*0.09:Math.sin(T*1.7)*0.01,h=ch?1.66:1.5,tx=th[0]+Math.cos(th[2]+1.57)*tw,ty=th[1]+Math.sin(th[2]+1.57)*tw;
     out.push({k:'thing',tex:TX.thing[fr],x:tx,y:ty,z,hgt:h,opt:{}});
@@ -304,7 +306,7 @@ function riteMsg(m){
 }
 function thingMsg(m){
   if(!V)return;const r=myRole();
-  if(m.ev==='roar'){const [v,p]=spatial(m.x,m.y);SFX.roar(Math.max(0.25,v),p);if(PRED&&isUp(m.x)===isUp(PRED.x)){V.shake=now()+0.7;V.shakeK=0.6*v;buzz([60,40,60]);}}
+  if(m.ev==='roar'){const [v,p]=spatial(m.x,m.y);(isOutdoor()?SFX.shriek:SFX.roar)(Math.max(0.25,v),p);if(PRED&&isUp(m.x)===isUp(PRED.x)){V.shake=now()+0.7;V.shakeK=0.6*v;buzz([60,40,60]);}}
   if(m.ev==='hider'){const [v,p]=spatial(m.x,m.y);SFX.roar(Math.max(0.5,v),p);scream(Math.max(0.45,v),p,false);
     if(r==='hider'){buzz([100,50,200]);V.shake=now()+0.8;V.shakeK=1;V.thingHit=now();brief('The Thing tore you out of hiding! You screamed: the seekers know where you are. Run!',4.5,'#ff8a8a');}
     else{toast(`A scream! The Thing found the hider · ${roomLabel(m.room)}`);V.reveal={room:m.room,until:now()+5};}}
@@ -329,7 +331,7 @@ function thingDread(T){
 function thingAudio(T){
   const th=V&&V.thing;if(!th||!PRED||!th[4])return;if(T-(V.thStep||0)<(th[3]?0.5:0.8))return;V.thStep=T;
   if(isUp(th[0])!==isUp(PRED.x))return;const d=Math.hypot(th[0]-PRED.x,th[1]-PRED.y);if(d>16)return;
-  const v=Math.max(0.08,1-d/16),p=Math.sin(relAng(th[0],th[1],PRED,myAng))*0.8;SFX.stomp(v*0.8,p);
+  const v=Math.max(0.08,1-d/16),p=Math.sin(relAng(th[0],th[1],PRED,myAng))*0.8;if(isOutdoor())SFX.rustle(v,p);else SFX.stomp(v*0.8,p);
   if(Math.random()<0.35)noise(0.6,{type:'bandpass',freq:th[3]?320:220,q:2,vol:.12*v,pan:p,at:.1});
   if(d<5){V.shake=T+0.1;V.shakeK=0.2*(1-d/5);}
 }

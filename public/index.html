@@ -276,7 +276,7 @@ body.ears .screen{padding-bottom:120px}
 @media(max-height:500px){.ear{width:92px;height:92px}.ear span{font-size:13px}.ear:hover{width:104px;height:104px}}
 @media(prefers-reduced-motion:reduce){.ear{transition:none}}
 /* house picker: two plaques; the chosen one is lit */
-.housepick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 12px}
+.housepick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
 .screen .hp{min-height:0;padding:9px 10px;text-align:left;font:400 18px 'IM Fell English',Georgia,serif;color:#cdbf9f;border:1px solid var(--line);background:#140f0c;border-radius:10px;line-height:1.1}
 .screen .hp small{display:block;font:500 11.5px Inter,sans-serif;color:var(--dim);margin-top:3px}
 .screen .hp.on{color:#f3e6c9;border-color:var(--flame);box-shadow:inset 0 0 0 1px #f0a93b66,0 0 18px #f0a93b26;background:#24190f}
@@ -293,7 +293,7 @@ body.ears .screen{padding-bottom:120px}
   <h1 class="logo">Hollow Manor</h1>
   <p class="tag">Hide-and-seek horror in a two-storey haunted mansion, for 2–3 players on their own phones or computers. The hider sneaks around as the furniture, snuffing out candles. The seekers hunt them through the dark.</p>
   <label>Your name<input id="name" maxlength="12" placeholder="e.g. Cameron" autocomplete="off"></label>
-  <div class="housepick" role="group" aria-label="House"><button type="button" class="hp on" data-map="manor" aria-pressed="true">Hollow Manor<small>The original mansion</small></button><button type="button" class="hp" data-map="asylum" aria-pressed="false">The Asylum<small>Shortcuts, stone walls, a dumbwaiter</small></button><button type="button" class="hp" data-map="funeral" aria-pressed="false">The Funeral Home<small>Caskets, bodies, a crematorium</small></button></div>
+  <div class="housepick" role="group" aria-label="House"><button type="button" class="hp on" data-map="manor" aria-pressed="true">Hollow Manor<small>The original mansion</small></button><button type="button" class="hp" data-map="asylum" aria-pressed="false">The Asylum<small>Shortcuts, stone walls, a dumbwaiter</small></button><button type="button" class="hp" data-map="funeral" aria-pressed="false">The Funeral Home<small>Caskets, bodies, a crematorium</small></button><button type="button" class="hp" data-map="field" aria-pressed="false">The Field<small>Tall grass, standing stones, open sky</small></button></div>
   <button id="btnCreate" class="primary">Create game</button>
   <div class="row two"><button id="btnFind">Find a public game</button><button id="btnSolo">Play solo vs bots</button></div>
   <div class="or">or join a friend's game</div>
@@ -319,7 +319,8 @@ body.ears .screen{padding-bottom:120px}
     <label>Hunt length<select id="optSeek"><option value="90">1:30</option><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option></select></label>
     <label>Hiding time<select id="optHide"><option value="15">15 s</option><option value="25">25 s</option><option value="35">35 s</option></select></label>
     <label class="check2">List publicly<input type="checkbox" id="optPublic"></label>
-    <label>House<select id="optMap"><option value="manor">Hollow Manor</option><option value="asylum">The Asylum</option><option value="funeral">The Funeral Home</option></select></label>
+    <label>House<select id="optMap"><option value="manor">Hollow Manor</option><option value="asylum">The Asylum</option><option value="funeral">The Funeral Home</option><option value="field">The Field (outdoors)</option></select></label>
+    <label>Time of day (The Field)<select id="optTod"><option value="day">Day</option><option value="night">Night</option></select></label>
     <label>Goal<select id="optObj"><option value="candles">Candles</option><option value="rite">The Rite (relics, then escape)</option><option value="faces">The Faces (make them smile, then escape)</option><option value="faces3">The Faces, hard (three moods)</option></select></label>
     <label>The Thing<select id="optThing"><option value="0">Off</option><option value="1">On: a monster that hunts noise</option></select></label>
     <label>Mode<select id="optMode"><option value="classic">Classic</option><option value="phantom" disabled>Phantom (paused)</option></select></label>
@@ -4656,7 +4657,7 @@ const FAST=/[?&]fast\b/.test(location.search);
 // game rules (the host can change hide/seek/torch battery in the lobby; they are sent to everyone each round)
 const CFG={hide:25,seek:180,result:10,battery:100,drain:0.3,missCost:15,candles:4,candlesNeed:4,lightTime:5,voiceR:9,strikeR:9,screamCd:15,screamR:6,saltCd:20,saltMax:3,reach:3,taunt1:15,tauntEvery:25,wobCd:6,
   houndFirst:30,houndCd:45,houndSpeed:5,howl:4,revealFirst:30,revealCd:45,revealDur:4,
-  cloakFirst:15,cloakCd:35,cloakDur:5,seekPower:'mimic',obj:'candles',thing:0,riteEsc:60,mimicCd:30,mimicMax:40,rotR:3,flash:1.1,chaseLock:6,chaseStun:2,chaseRun:4,curiosities:4,
+  cloakFirst:15,cloakCd:35,cloakDur:5,seekPower:'mimic',obj:'candles',thing:0,riteEsc:60,tod:'day',mimicCd:30,mimicMax:40,rotR:3,flash:1.1,chaseLock:6,chaseStun:2,chaseRun:4,curiosities:4,
   hSpeed:3.8,sneak:1.8,sSpeed:3.6,R:0.28,tag:0.62,doorT:4,doorCd:3,maxClosed:2,pingCd:1.2,pingDur:3,
   torch:8,amb:4.6,hAmb:3.2,sprintMul:1.6,sprint:{seeker:5,hider:3.5},sprintCd:{seeker:15,hider:12},M:2,
   WH:1.5,EYE:0.5,seekEye:0.94,STEP:0.18,DOORH:1.05};
@@ -4911,6 +4912,27 @@ const FUN1=['#############################',
 '#NNNN#PPP#XXXXXXXXX#YYY#ZZZZ#',
 '#NNNN#PPP#XXXXXXXXX#mYY#ZZZZ#',
 '#############################'];
+// The Field: the fourth map, and the first outdoors. One open level of tall feather grass under the sky,
+// ringed by trees, with five standing stones (a candle burns in the hollow of each), dry-stone walls and an old well.
+// Extra legend: q standing stone, v dry-stone wall (low), z the old well (low). The upper level is all solid: unused.
+const FLD0=['#############################',
+'#NNNNNNNNNNNNNNNNNNNNNNNNNNN#',
+'#NNNNNNNNNN##NNNNNNNNNNNNNNN#',
+'#NNNNNqNNNN#NNNNNNNNNNNqNNNN#',
+'#NNNNNNNNNNNNNNNNNNNNNNNNNNN#',
+'#WWWWWWWWWCCCCCCCCCEEEEEEEEE#',
+'#WWWWWWWWWCCCCCCCCCvEzEEEE#E#',
+'#W##WWWWWWCCCCCCCCCvEEEEEE#E#',
+'#WWWWWWWWWCCCCqCCCCEEEEEEEEE#',
+'#WvvvWvvvWCCCCCCCCCvEEEEEEEE#',
+'#WWWWWWWWWCCCCCCCCCvvvEvvvEv#',
+'#WWWWWWWWWCCCCCCCCCEEEEEEEEE#',
+'#WWWWqWWWWPPPPPPPPPEEEEEEEEE#',
+'#WWWWWWWWWPPPPPPP##EEEEEqEEE#',
+'#WWWWWWWWWPPPPPPPP#EEEEEEEEE#',
+'#WWWWWWWWWPPPPPPPPPEEEEEEEEE#',
+'#############################'];
+const FLD1=Array(17).fill('#############################');
 const FW=29,OX=31; // the upstairs floor is stored to the right of the ground floor in one shared grid, but drawn directly above it
 const FH=1.5; // floor-to-floor height: the stairs climb exactly this much
 const THEMES={
@@ -4939,6 +4961,12 @@ const THEMES={
   records:{n:'Records Room',w:['#4a3d2a','#5c4c34'],p:'stripe',f:'#3a2c1e',ft:1,props:['filing','filing','filing','books','books','books','typewriter','chair','lamp','clock']},
   chapel:{n:'Chapel',w:['#3a3050','#4a3e64'],p:'damask',f:'#3a2a1c',ft:5,props:['pew','pew','pew','pew','candelabra','candelabra','vase','plant','piano']},
   cells:{n:'Padded Cells',w:['#cfc7b0','#b8af96'],p:'pad',f:'#5a5448',ft:9,props:['stool','bucket','doll','teddy','chair','mop']},
+  // the Field (outdoors: no windows, no pictures, a hedge of trees for walls)
+  meadow:{n:'North Meadow',sealed:1,w:['#1e3418','#2c4a22'],p:'hedge',f:'#4e6e2a',ft:11,props:['haybale','haybale','rock','rock','stump','crow','sheaf','sheaf','fencepost','fencepost','scarecrow']},
+  westfield:{n:'West Field',sealed:1,w:['#1e3418','#2c4a22'],p:'hedge',f:'#4e6e2a',ft:11,props:['haybale','haybale','haybale','rock','stump','stump','churn','cart','crow','sheaf','fencepost']},
+  stonecircle:{n:'Stone Circle',sealed:1,w:['#1e3418','#2c4a22'],p:'hedge',f:'#4e6e2a',ft:11,props:['rock','rock','rock','crow','crow','stump','sheaf']},
+  eastfield:{n:'East Field',sealed:1,w:['#1e3418','#2c4a22'],p:'hedge',f:'#4e6e2a',ft:11,props:['haybale','haybale','churn','churn','wheelbarrow','rock','stump','fencepost','fencepost','sheaf','crow']},
+  southtrack:{n:'Scarecrow Row',sealed:1,w:['#1e3418','#2c4a22'],p:'hedge',f:'#6a5a3a',ft:11,props:['scarecrow','scarecrow','scarecrow','scarecrow','haybale','cart','fencepost','fencepost','crow']},
   // the Funeral Home
   chapelrest:{n:'Chapel of Rest',w:['#2a1a2e','#3a2440'],p:'damask',f:'#2e2018',ft:1,props:['pew','pew','pew','pew','casket','casket','candelabra','candelabra','wreath','wreath','lilies','lilies']},
   reception:{n:'Reception',w:['#2e2226','#40303a'],p:'damask',f:'#3a2a1c',ft:0,props:['armchair','armchair','chair','chair','chair','clock','lilies','lilies','vase','wreath','plant','table','lamp']},
@@ -4975,6 +5003,11 @@ const MAPS={
     candles:{pair:[[OX_+26.5,11.5],[OX_+26.5,14.5]],always:[[14.5,2.5],[1.5,8.5]],
       other:[[7.5,6.5],[22.5,3.5],[25.5,13.5],[OX_+14.5,14.5],[OX_+5.5,5.5],[4.5,13.5],[OX_+22.5,4.5],[OX_+26.5,2.5]]}}
 };
+MAPS.field={name:'The Field',F:[FLD0,FLD1],outdoor:1,
+  rooms:[['N','meadow'],['C','stonecircle'],['W','westfield'],['E','eastfield'],['P','southtrack']],
+  chand:[],lamp:'chand',walls:'thick',rugs:[[0,14,12,14,15,12],[0,13,11,15,11,12],[0,12,10,16,10,12]],nCandles:5,
+  candles:{always:[[6.5,4.5],[23.5,4.5],[14.5,9.5],[5.5,11.5],[24.5,12.5]],pair:[],other:[]},
+  altar:[14.5,6.5],exits:[[14.5,15.5],[1.5,1.5],[27.5,1.5],[1.5,15.5],[27.5,15.5]]};
 MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
   rooms:[['R','corridor'],['HS','reception'],['C','chapelrest'],['K','showroom'],['AT','ulanding'],['V','viewing'],['W','viewing2'],['B','embalming'],['G','crematorium'],
     ['L','parlour'],['N','ubed'],['U','bathroom'],['P','closet'],['X','workshop'],['F','flowers'],['M','mourning'],['Y','bodystore'],['Z','records']],
@@ -4988,10 +5021,10 @@ MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
 Object.assign(MAPS.manor,{altar:[2.5,13.5],exits:[[27.5,1.5],[OX_+26.5,15.5],[OX_+1.5,1.5],[27.5,15.5]]});
 Object.assign(MAPS.asylum,{altar:[OX_+14.5,13.5],exits:[[26.5,15.5],[3.5,1.5],[OX_+5.5,1.5],[OX_+20.5,15.5]]});
 const curMap=()=>MAPS[(typeof CFG!=='undefined'&&CFG.map)]||MAPS.manor;
-const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot','slab','drawers'];
-const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal',e:'cot',j:'slab',y:'drawers'};
-const LOWH={pedestal:.55,table:.42,island:.5,bed:.55,toybox:.55,banister:.55,railing:.55,cot:.5,slab:.5};
-const LOWTOP={cot:'#d7d9cf',slab:'#a8aca8',pedestal:'#cfc8b8',table:'#e8e0d0',island:'#7a6a5a',bed:'#7a2a36',toybox:'#8a5a2e',banister:'#4a2c17',railing:'#4a2c17',stair:'#7a1f24'};
+const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot','slab','drawers','stone','drywall','well'];
+const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal',e:'cot',j:'slab',y:'drawers',q:'stone',v:'drywall',z:'well'};
+const LOWH={pedestal:.55,table:.42,island:.5,bed:.55,toybox:.55,banister:.55,railing:.55,cot:.5,slab:.5,drywall:.6,well:.7};
+const LOWTOP={cot:'#d7d9cf',slab:'#a8aca8',drywall:'#7a786e',well:'#1a1a18',pedestal:'#cfc8b8',table:'#e8e0d0',island:'#7a6a5a',bed:'#7a2a36',toybox:'#8a5a2e',banister:'#4a2c17',railing:'#4a2c17',stair:'#7a1f24'};
 // n: name, h: height (1 = door height), s: sprite size, wall: usually stands against a wall
 const PT={
   chair:{n:'chair',h:.6,s:[32,48]},armchair:{n:'armchair',h:.62,s:[48,44]},table:{n:'side table',h:.48,s:[56,36]},
@@ -5012,6 +5045,9 @@ const PT={
   pew:{n:'pew',h:.5,s:[64,36]},trolley:{n:'trolley',h:.55,s:[44,40]},mop:{n:'mop and bucket',h:.72,s:[28,54]},
   // the Funeral Home's
   casket:{n:'casket',h:.6,s:[64,36]},shroud:{n:'body under a sheet',h:.5,s:[64,30]},urn:{n:'urn',h:.36,s:[22,32]},wreath:{n:'funeral wreath',h:.9,s:[36,60]},
+  haybale:{n:'hay bale',h:.62,s:[56,40]},scarecrow:{n:'scarecrow',h:1.3,s:[44,92]},rock:{n:'rock',h:.42,s:[44,30]},stump:{n:'tree stump',h:.4,s:[40,30]},
+  crow:{n:'dead crow',h:.18,s:[30,18]},churn:{n:'milk churn',h:.5,s:[22,40]},cart:{n:'broken cart',h:.62,s:[62,42]},fencepost:{n:'fence post',h:.8,s:[16,52]},
+  wheelbarrow:{n:'wheelbarrow',h:.45,s:[50,30]},sheaf:{n:'wheat sheaf',h:.7,s:[30,48]},
   lilies:{n:'vase of lilies',h:.62,s:[28,48]},mirror:{n:'covered mirror',h:1,s:[30,62],wall:1},jar:{n:'specimen jars',h:.3,s:[30,28]}
 };
 const CURIO=Object.keys(PT).filter(k=>PT[k].cur);
@@ -5025,7 +5061,7 @@ function openSecret(m){if(!m||m.secretOpen||m.secret<0)return;const st=m.rooms.f
   m.secretOpen=true;m.ver=(m.ver||0)+1;buildLight(m);}
 // height of the stair tread at row y (12 steps of a third of a tile each, rising from y=10 up to the landing at y=6)
 const stairH=y=>y>=10?0:y<6?FH:Math.ceil((10-y)*3-1e-6)*FH/12;
-const roomLabel=ri=>{const r=M&&M.rooms[ri];return r?`${r.fl?'Upstairs':'Downstairs'} · ${THEMES[r.t].n}`:'';};
+const roomLabel=ri=>{const r=M&&M.rooms[ri];return r?(M.outdoor?THEMES[r.t].n:`${r.fl?'Upstairs':'Downstairs'} · ${THEMES[r.t].n}`):'';};
 // the fixed layout: identical on every device, so only the furniture has to be sent over the network
 function buildMansion(){
   const W=OX+FW,H=FLOOR0.length,N=W*H;
@@ -5069,7 +5105,7 @@ function buildMansion(){
   for(const i of lifts){const x=i%W,y=Math.floor(i/W),j=y*W+(isUp(x)?x-OX:x+OX);if(!lifts.includes(j))continue;
     const out=[j+W,j-W,j+1,j-1].find(n=>!g[n]&&!lifts.includes(n)&&!hole[n]&&!stair[n]);if(out!=null)links.set(i,out);}
   for(let i=0;i<N;i++)if(ob[i]===OBK.indexOf('pedestal')+1)busts.push([i%W+.5,Math.floor(i/W)+.5]);
-  return {W,H,OX,g,ob,room,ft,sp,lowH,stair,hole,doors,rooms,chand,secret,secrets,busts,links,lifts,map:CFG.map||'manor',lamp:MP.lamp,walls:MP.walls,spawn:{x:14.5,y:13.5}};
+  return {W,H,OX,g,ob,room,ft,sp,lowH,stair,hole,doors,rooms,chand,secret,secrets,busts,links,lifts,map:CFG.map||'manor',lamp:MP.lamp,walls:MP.walls,outdoor:!!MP.outdoor,spawn:{x:14.5,y:13.5}};
 }
 // furniture is shuffled every round by the host
 function placeProps(m){
@@ -5095,7 +5131,7 @@ function placeProps(m){
   });
   // a few curiosities, each in a random room where it doesn't belong
   const open=m.rooms.map((r,ri)=>ri).filter(ri=>!THEMES[m.rooms[ri].t].secret&&slots[ri]);
-  for(const k of shuffle(CURIO.slice()).slice(0,CFG.curiosities)){
+  for(const k of (m.outdoor?[]:shuffle(CURIO.slice()).slice(0,CFG.curiosities))){ // no bathtubs in the field
     const ri=open[Math.random()*open.length|0],sl=slots[ri];
     const tile=(PT[k].wall?sl.wallT:sl.midT).find(t=>!sl.used.has(t.y*W+t.x))||sl.wallT.concat(sl.midT).find(t=>!sl.used.has(t.y*W+t.x));if(!tile)continue;
     sl.used.add(tile.y*W+tile.x);let px=tile.x+.5,py=tile.y+.5;if(tile.wd.length){px+=tile.wd[0][0]*.2;py+=tile.wd[0][1]*.2;}
@@ -5170,7 +5206,7 @@ function visPoly(x,y,a,n=200){
   return pts;
 }
 // how high your feet are, in absolute terms (0 = ground floor, FH = upstairs)
-const inWell=(x,y)=>x>=12&&x<17&&y>=5&&y<10;
+const inWell=(x,y)=>!(M&&M.outdoor)&&x>=12&&x<17&&y>=5&&y<10;
 const ezAt=(x,y)=>{if(isUp(x))return FH;if(!inWell(x,y))return 0;const r=Math.max(0,Math.min(1,(10-y)/4));return Math.min(FH,r*FH+Math.min(1,(10-y)*3)*FH/24);};
 const toGround=x=>isUp(x)?x-OX:x;
 // the staircase is one continuous climb. Near the top, where the stairs meet the landing,
@@ -5182,21 +5218,22 @@ function stairJump(P){
   if(M&&M.links&&M.links.size){const i=tileOf(P.x,P.y),to=M.links.get(i),me=P===PRED,last=me?LIFTT:P.lt||0,was=me?LIFTIN:P.li;
     if(me)LIFTIN=to!=null;else P.li=to!=null; // only stepping into it starts a ride, never standing in it
     if(to!=null&&!was&&now()-last>1.8){P.x=to%M.W+.5;P.y=Math.floor(to/M.W)+.5;if(me)LIFTT=now();else P.lt=now();return 'lift';}}
+  if(M&&M.outdoor)return false; // no stairs outdoors
   if(!isUp(P.x)&&P.x>=12&&P.x<17&&P.y>=5&&P.y<6){P.x+=OX;return 'up';} // only from the top of the stairs, never from the hall behind them
   if(isUp(P.x)&&P.x>=OX+12&&P.x<OX+17&&P.y>=6&&P.y<10){P.x-=OX;return 'down';}
   return null;
 }
 // distance between two positions that knows the stair top is one place stored twice (ground grid / upstairs grid)
-const nearWell=p=>{const x=toGround(p.x);return x>=11.4&&x<17.6&&p.y>=4.8&&p.y<7.4;};
+const nearWell=p=>{if(M&&M.outdoor)return false;const x=toGround(p.x);return x>=11.4&&x<17.6&&p.y>=4.8&&p.y<7.4;};
 const nearLift=p=>!!(M&&M.lifts&&M.lifts.some(i=>Math.hypot(toGround(i%M.W+.5)-toGround(p.x),Math.floor(i/M.W)+.5-p.y)<2.2));
 const flatDist=(a,b)=>isUp(a.x)===isUp(b.x)?Math.hypot(a.x-b.x,a.y-b.y):((nearWell(a)&&nearWell(b))||(nearLift(a)&&nearLift(b))?Math.hypot(toGround(a.x)-toGround(b.x),a.y-b.y):1e9);
-const inArrival=(x,y)=>(x>=OX+11.6&&x<OX+17.4&&y>=5.2&&y<6.05)||(x>=11.6&&x<17.4&&y>=5.95&&y<6.8);
+const inArrival=(x,y)=>!(M&&M.outdoor)&&(x>=OX+11.6&&x<OX+17.4&&y>=5.2&&y<6.05)||(x>=11.6&&x<17.4&&y>=5.95&&y<6.8);
 // 3D distance (people on the stairs and on the landing can be right next to each other)
 const dist3=(a,b)=>Math.hypot(toGround(a.x)-toGround(b.x),a.y-b.y,(ezAt(a.x,a.y)-ezAt(b.x,b.y))*1.6);
 // path-finding that knows about the staircase
 function bfsPath(a,b){
   const W=M.W,N=W*M.H,prev=new Int32Array(N).fill(-1),q=[a];prev[a]=a;
-  const link=i=>{const x=i%W,y=Math.floor(i/W);if(y===5&&x>=12&&x<17)return i+OX;if(y===5&&x>=OX+12&&x<OX+17)return i-OX;const l=M.links&&M.links.get(i);return l!=null?l:-1;};
+  const link=i=>{const x=i%W,y=Math.floor(i/W);if(!M.outdoor&&y===5&&x>=12&&x<17)return i+OX;if(y===5&&x>=OX+12&&x<OX+17)return i-OX;const l=M.links&&M.links.get(i);return l!=null?l:-1;};
   for(let k=0;k<q.length;k++){const c=q[k];if(c===b)break;
     for(const n of [c+1,c-1,c+W,c-W,link(c)])if(n>=0&&n<N&&!M.g[n]&&!M.hole[n]&&prev[n]<0){prev[n]=c;q.push(n);}}
   if(prev[b]<0)return null;const out=[];for(let c=b;;c=prev[c]){out.push([c%W+.5,Math.floor(c/W)+.5]);if(c===a)break;}return out.reverse();
@@ -5369,6 +5406,23 @@ const PD={
   filing:x=>{x.fillStyle='#5a6058';x.fillRect(2,2,26,52);x.fillStyle='#6e756c';for(let i=0;i<4;i++){x.fillRect(4,4+i*12.5,22,11);x.fillStyle='#c8c0a0';x.fillRect(12,8+i*12.5,6,2);x.fillStyle='#6e756c';}
     x.fillStyle='rgba(0,0,0,.25)';x.fillRect(2,52,26,2);x.fillStyle='#e8e0c8';x.fillRect(20,16,5,3);},
   stool:x=>{x.fillStyle='#6b4a2a';x.fillRect(3,4,18,5);x.fillStyle='#4a3018';x.fillRect(5,9,3,17);x.fillRect(16,9,3,17);x.fillRect(5,18,14,2);},
+  // the Field
+  haybale:x=>{x.fillStyle='#b8943e';x.beginPath();x.moveTo(4,10);x.lineTo(52,10);x.lineTo(54,38);x.lineTo(2,38);x.closePath();x.fill();x.fillStyle='#d4ae52';x.fillRect(4,8,48,6);
+    x.strokeStyle='rgba(120,90,30,.6)';x.lineWidth=1;for(let i=0;i<26;i++){x.beginPath();const xx=4+Math.random()*48;x.moveTo(xx,12);x.lineTo(xx+(Math.random()-.5)*6,38);x.stroke();}x.fillStyle='#6a4a1e';x.fillRect(16,8,2,30);x.fillRect(38,8,2,30);},
+  scarecrow:x=>{x.fillStyle='#4a3420';x.fillRect(20,20,4,72);x.fillRect(2,30,40,3);x.fillStyle='#5a3a2a';x.beginPath();x.moveTo(8,30);x.lineTo(36,30);x.lineTo(32,62);x.lineTo(12,62);x.closePath();x.fill();
+    x.fillStyle='#d4b060';for(const [a,b] of [[2,30],[40,30],[14,62],[28,62]])for(let k=0;k<4;k++)x.fillRect(a+k*1.2,b,1,4+k%2*3);
+    x.fillStyle='#c8b48a';x.beginPath();x.arc(22,16,8,0,7);x.fill();x.fillStyle='#1a1008';x.fillRect(18,13,2.5,2.5);x.fillRect(24,13,2.5,2.5);x.fillRect(18,19,9,1.2);
+    x.fillStyle='#2a1e14';x.beginPath();x.moveTo(10,10);x.lineTo(34,10);x.lineTo(28,2);x.lineTo(16,2);x.closePath();x.fill();x.fillRect(8,9,28,3);},
+  rock:x=>{x.fillStyle='#6e6c64';x.beginPath();x.moveTo(3,28);x.quadraticCurveTo(2,10,16,6);x.quadraticCurveTo(30,2,40,14);x.quadraticCurveTo(44,24,41,28);x.closePath();x.fill();x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.ellipse(18,11,8,3,-.3,0,7);x.fill();x.fillStyle='rgba(60,90,40,.6)';x.fillRect(8,24,20,3);},
+  stump:x=>{x.fillStyle='#4a3420';x.fillRect(8,8,24,20);x.fillStyle='#8a6a40';x.beginPath();x.ellipse(20,8,12,4,0,0,7);x.fill();x.strokeStyle='#6a4a28';x.beginPath();x.ellipse(20,8,6,2,0,0,7);x.stroke();x.fillStyle='#3a2818';x.fillRect(4,24,8,4);x.fillRect(28,24,9,4);},
+  crow:x=>{x.fillStyle='#14121a';x.beginPath();x.ellipse(15,11,11,5,0.15,0,7);x.fill();x.beginPath();x.moveTo(24,9);x.lineTo(30,8);x.lineTo(25,12);x.fill();x.fillStyle='#2a2832';x.beginPath();x.moveTo(6,10);x.lineTo(1,4);x.lineTo(10,8);x.fill();x.strokeStyle='#4a4038';x.beginPath();x.moveTo(13,15);x.lineTo(12,17);x.moveTo(17,15);x.lineTo(18,17);x.stroke();},
+  churn:x=>{const g=x.createLinearGradient(3,0,19,0);g.addColorStop(0,'#7a7e80');g.addColorStop(.5,'#c8cccc');g.addColorStop(1,'#6a6e70');x.fillStyle=g;x.fillRect(3,14,16,25);x.beginPath();x.moveTo(3,14);x.lineTo(7,6);x.lineTo(15,6);x.lineTo(19,14);x.fill();x.fillRect(6,1,10,6);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(3,24,16,2);x.fillRect(3,34,16,2);},
+  cart:x=>{x.fillStyle='#5a4028';x.fillRect(4,10,46,16);x.fillStyle='#6e5034';x.fillRect(4,10,46,4);x.strokeStyle='#3a2818';x.lineWidth=3;x.beginPath();x.arc(14,30,10,0,7);x.stroke();x.lineWidth=1.5;for(let a=0;a<6;a++){x.beginPath();x.moveTo(14,30);x.lineTo(14+Math.cos(a)*10,30+Math.sin(a)*10);x.stroke();}
+    x.fillStyle='#4a3420';x.save();x.translate(46,30);x.rotate(.5);x.fillRect(-10,-2,20,4);x.restore();x.fillRect(48,16,14,3);},
+  fencepost:x=>{x.fillStyle='#5a4630';x.fillRect(4,4,8,48);x.fillStyle='#6e5a40';x.fillRect(4,4,3,48);x.beginPath();x.moveTo(4,4);x.lineTo(8,0);x.lineTo(12,4);x.fill();x.strokeStyle='#7a7a74';x.lineWidth=1;x.beginPath();x.moveTo(0,16);x.lineTo(16,15);x.moveTo(0,30);x.lineTo(16,31);x.stroke();},
+  wheelbarrow:x=>{x.fillStyle='#4e5a3e';x.beginPath();x.moveTo(2,6);x.lineTo(38,6);x.lineTo(32,20);x.lineTo(8,20);x.closePath();x.fill();x.fillStyle='rgba(0,0,0,.2)';x.fillRect(4,8,32,3);x.strokeStyle='#2a2018';x.lineWidth=3;x.beginPath();x.arc(10,23,6,0,7);x.stroke();x.fillStyle='#5a4028';x.fillRect(32,8,18,2.5);x.fillRect(28,18,2,10);},
+  sheaf:x=>{x.strokeStyle='#c8a450';x.lineWidth=1.3;for(let k=0;k<16;k++){const a=-.5+k/15;x.beginPath();x.moveTo(15,30);x.lineTo(15+Math.sin(a)*13,8-Math.cos(a)*4);x.stroke();x.beginPath();x.moveTo(15,30);x.lineTo(15+Math.sin(a)*8,47);x.stroke();}
+    x.fillStyle='#e0bc60';for(let k=0;k<16;k++){const a=-.5+k/15;x.beginPath();x.ellipse(15+Math.sin(a)*13,6-Math.cos(a)*4,1.6,4,a,0,7);x.fill();}x.fillStyle='#8a6a2a';x.fillRect(10,28,10,4);},
   // the Funeral Home
   casket:x=>{x.fillStyle='#2a1a10';x.fillRect(6,22,4,12);x.fillRect(54,22,4,12);x.fillRect(6,28,52,3);
     x.fillStyle='#4a2614';x.beginPath();x.moveTo(2,10);x.lineTo(62,10);x.lineTo(60,24);x.lineTo(4,24);x.closePath();x.fill();
@@ -5482,6 +5536,10 @@ function mkWall(t,variant){
   else if(T.p==='damask'){x.fillStyle=b;for(let yy=8;yy<60;yy+=12)for(let xx=((yy/12|0)%2)?8:0;xx<64;xx+=16){x.beginPath();x.moveTo(xx+4,yy);x.lineTo(xx+8,yy+4);x.lineTo(xx+4,yy+8);x.lineTo(xx,yy+4);x.fill();}}
   else if(T.p==='asy'){x.fillStyle=b;x.fillRect(0,50,64,46);x.fillStyle='rgba(0,0,0,.2)';for(let yy=50;yy<96;yy+=8){x.fillRect(0,yy,64,1);for(let xx=(yy/8%2)*4;xx<64;xx+=8)x.fillRect(xx,yy,1,8);}
     x.fillStyle='#2a2a22';x.fillRect(0,48,64,3);for(let i=0;i<5;i++){x.fillStyle=`rgba(60,50,20,${.1+Math.random()*.12})`;x.fillRect(Math.random()*60|0,8+Math.random()*30|0,2+Math.random()*3|0,10+Math.random()*30|0);}}
+  else if(T.p==='hedge'){x.fillStyle='#152a12';x.fillRect(0,0,64,96);
+    for(let i=0;i<5;i++){const tx=(i*13+(variant||0)*5)%60+2;x.fillStyle=i%2?'#3a2a1a':'#2e2014';x.fillRect(tx,46,4+i%2*2,50);}
+    for(let k=0;k<240;k++){const yy=Math.random()*70,xx=Math.random()*64,r=2+Math.random()*4;x.fillStyle=['#1e3a18','#28481e','#2e5222','#183014','#335a26'][k%5];x.beginPath();x.arc(xx,yy,r,0,7);x.fill();}
+    x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,70,64,26);for(let k=0;k<30;k++){x.fillStyle='#2a4a1c';x.fillRect(Math.random()*64,84+Math.random()*12,1.5,-4-Math.random()*8);}}
   else if(T.p==='pad'){x.fillStyle=b;for(let yy=0;yy<96;yy+=16)for(let xx=(yy/16%2)*8;xx<64;xx+=16){x.beginPath();x.arc(xx,yy,1.6,0,7);x.fill();}
     x.strokeStyle='rgba(0,0,0,.1)';x.lineWidth=1;for(let yy=0;yy<96;yy+=16)for(let xx=(yy/16%2)*8;xx<64;xx+=16){x.beginPath();x.moveTo(xx-8,yy+8);x.lineTo(xx,yy);x.lineTo(xx+8,yy+8);x.stroke();}}
   else{x.fillStyle=b;for(let yy=0;yy<96;yy+=8)for(let xx=0;xx<64;xx+=8)if(((xx+yy)/8)%2)x.fillRect(xx,yy,8,8);
@@ -5489,7 +5547,7 @@ function mkWall(t,variant){
   if(variant===4){ // thin wooden partition: boards you can hear through
     x.fillStyle='#5e4a32';x.fillRect(0,0,64,96);for(let i=0;i<64;i+=8){x.fillStyle=i%16?'#6b553a':'#57442d';x.fillRect(i,0,7,96);x.fillStyle='rgba(0,0,0,.45)';x.fillRect(i+7,0,1,96);}
     x.fillStyle='rgba(255,240,200,.06)';for(let i=0;i<64;i+=8)x.fillRect(i,0,1,96);x.fillStyle='#3e2e1c';x.fillRect(0,46,64,4);x.fillStyle='rgba(0,0,0,.2)';x.fillRect(0,88,64,8);
-  }else if(T.p!=='tile'&&T.p!=='asy'&&T.p!=='pad'){x.fillStyle='#2a1a10';x.fillRect(0,64,64,32);x.fillStyle='#4a2f1b';x.fillRect(0,62,64,3);
+  }else if(T.p!=='tile'&&T.p!=='asy'&&T.p!=='pad'&&T.p!=='hedge'){x.fillStyle='#2a1a10';x.fillRect(0,64,64,32);x.fillStyle='#4a2f1b';x.fillRect(0,62,64,3);
     x.strokeStyle='#45301c';x.lineWidth=1;for(let i=2;i<64;i+=16)x.strokeRect(i+.5,69.5,12,21);}
   x.fillStyle='#2e1d12';x.fillRect(0,0,64,5);x.fillStyle='#5a3d24';x.fillRect(0,4,64,2);
   if(variant===2){ // moonlit window
@@ -5535,6 +5593,16 @@ const OBDRAW={
   railing:x=>{x.fillStyle='#4a2c17';x.fillRect(0,0,64,5);x.fillRect(0,28,64,4);for(let i=3;i<64;i+=8){x.fillStyle='#5a3a20';x.fillRect(i,5,3,23);}},
   cot:x=>{x.fillStyle='#5a5c58';x.fillRect(0,0,64,32);x.fillStyle='#d7d9cf';x.fillRect(2,0,60,16);x.fillStyle='#c4c6bc';x.fillRect(2,12,60,4);x.fillStyle='#e8e9e0';x.fillRect(4,1,14,8);
     x.fillStyle='#3a3c38';x.fillRect(0,16,64,3);for(let i=4;i<64;i+=10)x.fillRect(i,19,2,13);x.fillStyle='rgba(120,90,40,.25)';x.fillRect(30,6,12,5);},
+  stone:x=>{x.fillStyle='#1a2a14';x.fillRect(0,0,64,96);const g=x.createLinearGradient(6,0,58,0);g.addColorStop(0,'#5e5c54');g.addColorStop(.45,'#8a877c');g.addColorStop(1,'#4a4842');x.fillStyle=g;
+    x.beginPath();x.moveTo(8,96);x.lineTo(5,40);x.quadraticCurveTo(10,4,32,2);x.quadraticCurveTo(56,6,58,38);x.lineTo(56,96);x.closePath();x.fill();
+    x.strokeStyle='rgba(30,28,24,.55)';x.lineWidth=1.6;x.beginPath();x.arc(32,30,9,0,6);x.stroke();x.beginPath();x.arc(32,30,5,0,5);x.stroke();
+    x.fillStyle='rgba(40,60,30,.45)';for(let k=0;k<40;k++)x.fillRect(6+Math.random()*50,50+Math.random()*44,2,2);
+    x.fillStyle='#14100c';x.beginPath();x.moveTo(22,92);x.lineTo(22,66);x.quadraticCurveTo(32,56,42,66);x.lineTo(42,92);x.closePath();x.fill(); // the hollow
+    x.fillStyle='rgba(255,170,80,.18)';x.fillRect(24,70,16,22);grime(x,64,96,160,.2);},
+  drywall:x=>{x.fillStyle='#2a3a1e';x.fillRect(0,0,64,32);for(let r=0;r<4;r++)for(let k=0;k<6;k++){const w=9+((r*7+k*5)%6),xx=k*11+(r%2)*5-3,yy=r*8;x.fillStyle=['#7a786e','#6a685e','#8a887c','#5e5c52'][(r+k)%4];x.beginPath();x.ellipse(xx+w/2,yy+4,w/2,3.6,0,0,7);x.fill();}
+    x.fillStyle='rgba(60,90,40,.5)';for(let k=0;k<20;k++)x.fillRect(Math.random()*64,Math.random()*32,2,1);},
+  well:x=>{x.fillStyle='#2a3a1e';x.fillRect(0,0,64,32);for(let r=0;r<4;r++)for(let k=0;k<7;k++){x.fillStyle=['#6e6c62','#5a584e','#7e7c70'][(r+k)%3];x.fillRect(k*9+(r%2)*4,r*8,8,7);}
+    x.fillStyle='rgba(0,0,0,.3)';for(let r=0;r<4;r++)x.fillRect(0,r*8+7,64,1);},
   slab:x=>{x.fillStyle='#4a4e4a';x.fillRect(0,0,64,32);x.fillStyle='#b8bcb8';x.fillRect(0,0,64,18);x.fillStyle='#9a9e9a';x.fillRect(0,14,64,4);
     x.fillStyle='#d0d4d0';x.fillRect(2,1,60,2);x.fillStyle='#5a5e5a';x.beginPath();x.arc(32,9,2,0,7);x.fill();x.fillStyle='rgba(90,30,30,.3)';x.fillRect(20,6,10,4);
     x.fillStyle='#3a3c3a';for(let i=4;i<64;i+=14)x.fillRect(i,18,3,14);},
@@ -5553,6 +5621,9 @@ function floorTex(k){
   else if(k===8){for(let yy=0;yy<32;yy+=8)for(let xx=0;xx<32;xx+=8){x.fillStyle=((xx+yy)/8)%2?'#3e4a3a':'#8a8a70';x.fillRect(xx,yy,8,8);}grime(x,32,32,70,.22);}
   else if(k===9){x.fillStyle='#8a8470';x.fillRect(0,0,32,32);x.fillStyle='#7a7462';for(let i=0;i<32;i+=8)for(let j=(i/8%2)*4;j<32;j+=8)x.fillRect(j,i,2,2);grime(x,32,32,30,.12);}
   else if(k===10){x.fillStyle='#14110e';x.fillRect(0,0,32,32);x.fillStyle='#4a4540';x.fillRect(0,0,32,3);x.fillRect(0,29,32,3);x.fillRect(0,0,3,32);x.fillRect(29,0,3,32);for(let i=6;i<28;i+=5)x.fillRect(i,3,1.5,26);x.fillStyle='#8a7a40';x.fillRect(14,14,4,4);}
+  else if(k===11){x.fillStyle='#3e5a22';x.fillRect(0,0,32,32);for(let i=0;i<90;i++){x.fillStyle=['#4e6e2a','#35501c','#5a7a30','#2e4618'][i%4];x.fillRect(Math.random()*32|0,Math.random()*32|0,1,2+Math.random()*3|0);}}
+  else if(k===12){x.fillStyle='#6a5438';x.fillRect(0,0,32,32);for(let i=0;i<60;i++){x.fillStyle=['#5a4630','#7a6244','#4e3c28'][i%3];x.fillRect(Math.random()*32|0,Math.random()*32|0,1+Math.random()*2|0,1);}
+    x.fillStyle='rgba(0,0,0,.12)';x.fillRect(9,0,3,32);x.fillRect(21,0,3,32);}
   else if(k===6){x.fillStyle='#7a1f24';x.fillRect(0,0,32,32);x.fillStyle='#5a1418';for(let i=0;i<32;i+=8)x.fillRect(0,i,32,2);}
   else{x.fillStyle='#050403';x.fillRect(0,0,32,32);}
   return new Uint32Array(x.getImageData(0,0,32,32).data.buffer);
@@ -5612,7 +5683,7 @@ TX.shade=mkShade();TX.shadeEyes=mkShadeEyes();
   x.fillStyle='#1a3a4a';x.fillRect(38,8,2,2);TX.hound=c;
   [c,x]=mkCanvas(48,40);x.strokeStyle='#b8902e';x.lineWidth=2;x.beginPath();x.moveTo(24,0);x.lineTo(24,14);x.stroke();x.beginPath();x.ellipse(24,22,20,6,0,0,Math.PI);x.stroke();
   x.fillStyle='#b8902e';x.fillRect(20,14,8,10);for(const a of [6,15,24,33,42]){x.fillStyle='#efe6cf';x.fillRect(a-1.5,14,3,8);x.fillStyle='#ffd27a';x.beginPath();x.ellipse(a,11,2,3.5,0,0,7);x.fill();}TX.chand=c;
-  TX.floor=[0,1,2,3,4,5,6,7,8,9,10].map(floorTex);TX.ceil=ceilTex();
+  TX.floor=[0,1,2,3,4,5,6,7,8,9,10,11,12].map(floorTex);TX.ceil=ceilTex();
   mkRiteTex();
 }
 
@@ -5692,13 +5763,13 @@ const FOVV={normal:{v:40,max:.84},wide:{v:48,max:.95},widest:{v:56,max:1.1}};
 function viewPlane(){const o=FOVV[SET.fov]||FOVV[TOUCH?'wide':'normal'],v=o.v*Math.PI/360;return Math.min(o.max,Math.max(0.66,(CW/2)/Math.min((CW/2)/0.66,(CH/2)/Math.tan(v))));}
 function render3D(P,ang,feetZ,horOffC,role){
   initTextures();AIM=null;
-  const T=now();FLK=0.95+0.05*Math.sin(T*13)*Math.sin(T*7.3);
+  const T=now();FLK=0.95+0.05*Math.sin(T*13)*Math.sin(T*7.3);if(isOutdoor()&&!isNight())FLK=1;
   const W=Math.max(160,Math.min(QW,CW)|0),Hh=Math.max(90,Math.round(W*CH/CW)),SC=CW/W;
   if(!RB||RB.width!==W||RB.height!==Hh){RB=document.createElement('canvas');RB.width=W;RB.height=Hh;RBX=RB.getContext('2d');RBI=RBX.createImageData(W,Hh);R32=new Uint32Array(RBI.data.buffer);}
-  const buf=R32;buf.fill(DARK);
+  const buf=R32;if(isOutdoor())fillSky(buf,W,Hh,Hh/2+horOffC/SC,ang,viewPlane());else buf.fill(DARK);
   const hor=Hh/2+horOffC/SC,cols=W,cc=Math.floor(cols/2);
   const PL=viewPlane(),VS=Hh*0.66/PL,dirX=Math.cos(ang),dirY=Math.sin(ang),plX=-dirY*PL,plY=dirX*PL,E=CFG.EYE+feetZ,F2=2*FH,MW=M.W,MH=M.H;
-  const gx=toGround(P.x),gy=P.y,maxD=16,lm=M.lm,bmA=LT.beam,hole=M.hole,ftA=M.ft,FT=TX.floor,CT=TX.ceil;
+  const gx=toGround(P.x),gy=P.y,maxD=isOutdoor()?32:16,lm=M.lm,bmA=LT.beam,hole=M.hole,ftA=M.ft,FT=TX.floor,CT=TX.ceil;
   const BM=i=>bmA?bmA[i]:0;
   if(SEGN.length<cols){SEGN=new Int16Array(cols);SEG=new Float32Array(cols*MAXS*4);}
   const Yz=(z,t)=>{const v=hor+(E-z)*VS/Math.max(0.01,t);return v<-1e5?-1e5:v>1e5?1e5:v;};
@@ -5771,6 +5842,7 @@ function render3D(P,ang,feetZ,horOffC,role){
   // one slice of a tile column along the ray, nearest things first
   function slice(gi,ta,tb,u,side,p0,p1,stairTop){
     const sd=side?0.82:1,hl=hole[gi+OX];
+    if(M.outdoor){pieces(0,gi,ta,tb,u,sd,p0,stairTop);flat(0,ta,tb,0,1);return;} // outdoors: the ground, and sky above
     if(E>FH){
       if(!hl)pieces(1,gi,ta,tb,u,sd,p1,-1);
       flat(F2,ta,tb,0,1);if(!hl)flat(FH,ta,tb,0,1);if(!OPEN.length)return;
@@ -5824,7 +5896,9 @@ function render3D(P,ang,feetZ,horOffC,role){
     else spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.fig[rl]||TX.fig.hider,hgt:0.85,name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
   M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;
     spr.push(asPanel({x,y:p.y,z:isUp(p.x)?FH:0,tex:TX.prop[p.k],hgt:PT[p.k].h,glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n}},p.k));});
-  facePanels(role,T,spr);
+  facePanels(role,T,spr);grassSprites(T,gx,gy,ang,spr);
+  // beyond the grass that's drawn clump by clump, anything standing in grass shows only above it
+  if(isOutdoor())for(const o of spr){if(o.grass||o.panel)continue;if(Math.hypot(o.x-gx,o.y-gy)>GRASS_R-0.3&&inGrass(o.x,o.y))o.clipZ=GRASS_H;}
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);
       spr.push({x:b[0],y:b[1],z:(isUp(b[0])?FH:0)+0.55,tex:(on?TX.bustLit:TX.bust)[s],hgt:.5,glow:on,aim:{kind:'z',i,name:`bust marked with a ${SYMN[s]}`}});});
     if(pz.note)spr.push({x:pz.note[0],y:pz.note[1],z:isUp(pz.note[0])?FH:0,tex:TX.note,hgt:.55,aim:{kind:'n',name:noteText()}});}}
@@ -5863,11 +5937,12 @@ function render3D(P,ang,feetZ,horOffC,role){
     if(left>W||left+sw<0||bottom<0||top>Hh)return;
     const lit=light(o.ty,Math.max(-1,Math.min(1,o.tx/o.ty)),lmAt(o.x,o.y),bmA?bmA[tileOf(o.x,o.y)]:0);
     const lv=o.noFog||o.glow?10:Math.round(lit*10);if(lv<=0&&!o.over)return;
+    const vb=o.clipZ!=null?Math.min(bottom,hor+(E-(o.z||0)-o.clipZ)*unit):bottom;if(vb<=top)return;
     const px=texPx(o.tex,lv),ov=o.over?texPx(o.over,10):null,ky=th/sh,al=o.alpha==null?1:o.alpha;
     let any=false,mid=false;
     for(let cI=Math.max(0,Math.floor(left));cI<=Math.min(cols-1,Math.floor(left+sw));cI++){
       const tx=Math.floor((cI+0.5-left)/sw*tw);if(tx<0||tx>=tw)continue;
-      let vis=[top,bottom];
+      let vis=[top,vb];
       for(let s=0,n=SEGN[cI];s<n&&vis.length;s++){const j=(cI*MAXS+s)*4,p=SEG[j],q=SEG[j+1],dep=SEG[j+2],zp=SEG[j+3];
         let a,b;
         if(zp===-99){if(dep>=o.ty-0.02)continue;a=p;b=q;}
@@ -5961,7 +6036,7 @@ function r3Build(){
   const world=new T3.Group();R3.world=world;scene.add(world);R3.forM=M;R3.solid=[];R3.aimables=[];
   const B={},W=M.W,H=M.H,lm=M.lm,F2=2*FH;
   const bucket=(key,mk)=>B[key]||(B[key]={mk,p:[],u:[],c:[],n:[]});
-  const L=i=>{const v=Math.min(1,(i>=0&&lm[i]||0)*0.95+0.035);return v;};
+  const L=i=>{if(M.outdoor)return isNight()?Math.max(0.16,(i>=0&&lm[i]||0)*0.95):0.95;const v=Math.min(1,(i>=0&&lm[i]||0)*0.95+0.035);return v;};
   // a quad from 4 corners (counter-clockwise seen from the front), uv rect and light at each corner
   function quad(key,mk,a,b,c,d,uv,l,n){const q=bucket(key,mk);const [u0,v0,u1,v1]=uv;
     for(const [P,U] of [[a,[u0,v0]],[b,[u1,v0]],[c,[u1,v1]],[a,[u0,v0]],[c,[u1,v1]],[d,[u0,v1]]]){q.p.push(P[0],P[1],P[2]);q.u.push(U[0],U[1]);q.c.push(l,l,l);q.n.push(n[0],n[1],n[2]);}}
@@ -5986,7 +6061,7 @@ function r3Build(){
       if(!(lvl===0&&M.stair[i])){const ft=M.ft[i];
         quad('f'+ft,()=>bakedMat({map:texFromPixels(TX.floor[ft],'f'+ft)}),[X,y0,Z+1],[X+1,y0,Z+1],[X+1,y0,Z],[X,y0,Z],[0,0,1,1],L(i),[0,1,0]);}
       const ceilY=y0+FH,holeAbove=lvl===0&&M.hole[i+OX];
-      if(!holeAbove)quad('c',()=>bakedMat({map:texFromPixels(TX.ceil,'c'),color:0xbbbbbb}),[X,ceilY,Z],[X+1,ceilY,Z],[X+1,ceilY,Z+1],[X,ceilY,Z+1],[0,0,1,1],L(i)*0.8,[0,-1,0]);
+      if(!holeAbove&&!M.outdoor)quad('c',()=>bakedMat({map:texFromPixels(TX.ceil,'c'),color:0xbbbbbb}),[X,ceilY,Z],[X+1,ceilY,Z],[X+1,ceilY,Z+1],[X,ceilY,Z+1],[0,0,1,1],L(i)*0.8,[0,-1,0]);
       // doorway lintel
       if(doorAt[i]>=0){const r=roomNear(i),tex=wallTexFor(r>=0?r:1,0),key='l'+(tex._id||(tex._id=Math.random().toString(36).slice(2)));
         for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*W+x+dx+off;if(!isWall(j))wallFace(key,wallMat(tex),X+.5+dx*.5,Z+.5+dy*.5,dx,dy,y0+CFG.DOORH,y0+FH,L(j),0.69,1);}
@@ -6005,7 +6080,7 @@ function r3Build(){
         quad('t'+kind,()=>bakedMat({color:new T3.Color(LOWTOP[kind])}),[X,y0+h,Z+1],[X+1,y0+h,Z+1],[X+1,y0+h,Z],[X,y0+h,Z],[0,0,1,1],L(i),[0,1,0]);}
     }}
   // the grand staircase: 12 solid treads with red runners
-  for(let k=1;k<=12;k++){const z0=10-k/3,z1=z0+1/3,h=k*FH/12,li=Math.floor(z0)*W+14,l=L(li);
+  if(!M.outdoor)for(let k=1;k<=12;k++){const z0=10-k/3,z1=z0+1/3,h=k*FH/12,li=Math.floor(z0)*W+14,l=L(li);
     quad('st',()=>bakedMat({map:texFromPixels(TX.floor[6],'f6')}),[12,h,z1],[17,h,z1],[17,h,z0],[12,h,z0],[0,0,5,1/3],l,[0,1,0]);
     wallFace('sr',()=>bakedMat({map:texFromCanvas(TX.ob.stair)}),14.5,z1,0,1,h-FH/12,h,l,0,1,2.5);
     for(const dx of [-1,1])quad('ss',()=>bakedMat({map:texFromCanvas(TX.ob.stringer)}),...(dx<0?[[12,0,z0],[12,0,z1],[12,h,z1],[12,h,z0]]:[[17,0,z1],[17,0,z0],[17,h,z0],[17,h,z1]]),[0,0,1,1],l*0.8,[dx,0,0]);}
@@ -6014,6 +6089,7 @@ function r3Build(){
     g.setAttribute('position',new T3.Float32BufferAttribute(q.p,3));g.setAttribute('uv',new T3.Float32BufferAttribute(q.u,2));
     g.setAttribute('color',new T3.Float32BufferAttribute(q.c,3));g.setAttribute('normal',new T3.Float32BufferAttribute(q.n,3));
     const mesh=new T3.Mesh(g,q.mk());mesh.castShadow=!/^[fc]/.test(k);mesh.receiveShadow=true;world.add(mesh);R3.solid.push(mesh);}
+  R3.gU=null;r3Grass(world);
 }
 // light baked into the vertices only changes when a candle is lit: rebuild then
 let R3_LIT=-1;
@@ -6040,7 +6116,9 @@ function r3Panel(key,tex){
 }
 function render3Dgl(P,ang,feetZ,horOffC,role){
   initTextures();r3Init();AIM=null;R3.used=true;
-  const T=now(),T3=THREE;FLK=0.95+0.05*Math.sin(T*13)*Math.sin(T*7.3);
+  const T=now(),T3=THREE;FLK=0.95+0.05*Math.sin(T*13)*Math.sin(T*7.3);if(isOutdoor()&&!isNight())FLK=1;
+  // outdoors: sky colour and a long haze by day, a short dark one by night
+  {const f=R3.scene.fog,o=isOutdoor(),n=isNight(),c=o?(n?0x080b16:0xbfd4e2):0x020304;f.color.setHex(c);f.near=o?(n?5:14):8;f.far=o?(n?17:44):19;R3.ren.setClearColor(o?(n?0x070a14:0x8ab6dc):0x020304,1);}
   const lit=M.candles?litCount():0;
   if(R3.forM!==M||lit!==R3_LIT||R3.ver!==M.ver){R3_LIT=lit;R3.ver=M.ver;r3Build();}
   // size
@@ -6108,6 +6186,7 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
     put('hm',TX.mist,hp.x,hp.y,ezAt(hp.x,hp.y)-0.02,.3,{trans:true,raw:true,alpha:.65});}}
   for(const di of (V.sl||[])){const d=M.doors[di];if(d)put('s'+di,TX.salt,d.x+.5,d.y+.5,(isUp(d.x)?FH:0)+0.005,.07,{noFog:true});}
   for(const key in R3.spr)if(!seen.has(key))R3.spr[key].visible=false;
+  r3GrassTick(T);
   ren.render(R3.scene,cam);
   // what you're aiming at: the first thing the centre of the screen hits
   {const ray=R3.ray;ray.setFromCamera(new T3.Vector2(0,0),cam);ray.far=CFG.reach+0.4;
@@ -6336,8 +6415,8 @@ function sendSnap(msg){msg.q=H.game.tc;if(H.game.tc%3!==2)for(const c of NET.con
 function hostBroadcast(msg){for(const c of NET.conns.values())c.send(msg);handleMsg(msg);}
 function sendLobby(){
   const players=H.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,rt:p.rt||0,via:p.via||''}));
-  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing});
-  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing});pubUpdate();
+  for(const c of NET.conns.values())c.send({t:'lobby',code:NET.code,players,you:c.pid,local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing,tod:HOSTSET.tod});
+  handleMsg({t:'lobby',code:NET.code,players,you:'host',local:NET.local,mode:HOSTSET.mode,map:HOSTSET.map,obj:HOSTSET.obj,thing:HOSTSET.thing,tod:HOSTSET.tod});pubUpdate();
 }
 function onClientConn(c){
   c.pid=null;
@@ -6389,17 +6468,18 @@ function removePlayer(pid){
 let BOTSKILL='normal';try{BOTSKILL=localStorage.getItem('hm-bots')||'normal';}catch(e){}
 let MODE0='classic';try{MODE0=localStorage.getItem('hm-mode')||'classic';}catch(e){}if(MODE0==='mimic'||MODE0==='phantom')MODE0='classic'; // Phantom is paused for now
 let MAP0='manor';try{MAP0=localStorage.getItem('hm-map')||'manor';}catch(e){}if(!MAPS[MAP0])MAP0='manor';
-let OBJ0='candles',THING0=0;try{OBJ0=['rite','faces','faces3'].includes(localStorage.getItem('hm-obj'))?localStorage.getItem('hm-obj'):'candles';THING0=localStorage.getItem('hm-thing')==='1'?1:0;}catch(e){}
-const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0,obj:OBJ0,thing:THING0};
+let OBJ0='candles',THING0=0,TOD0='day';try{TOD0=localStorage.getItem('hm-tod')==='night'?'night':'day';}catch(e){}
+try{OBJ0=['rite','faces','faces3'].includes(localStorage.getItem('hm-obj'))?localStorage.getItem('hm-obj'):'candles';THING0=localStorage.getItem('hm-thing')==='1'?1:0;}catch(e){}
+const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0,obj:OBJ0,thing:THING0,tod:TOD0};
 function startGame(){
-  Object.assign(CFG,HOSTSET);
+  Object.assign(CFG,HOSTSET);if(MAPS[CFG.map]&&MAPS[CFG.map].outdoor&&isFaces())CFG.obj='candles'; // no walls for the faces outdoors
   const order=H.players.map(p=>p.id);
   setTimeout(pubUpdate,50);
   H.game={order,round:0,rounds:order.length,scores:Object.fromEntries(order.map(id=>[id,0])),names:Object.fromEntries(H.players.map(p=>[p.id,p.name]))};
   startRound();
 }
 // the round message only carries the furniture; the house itself is the same on every device
-const rndMsg=()=>{const g=H.game;return {t:'rnd',props:g.props,cn:g.candles,cl:M.candles.map(c=>c.lit),pz:g.puzzle,rt:riteInfo(),fz:facesInfo(),roles:g.roles,round:g.round,rounds:g.rounds,names:g.names,scores:g.scores,set:HOSTSET};};
+const rndMsg=()=>{const g=H.game;return {t:'rnd',props:g.props,cn:g.candles,cl:M.candles.map(c=>c.lit),pz:g.puzzle,rt:riteInfo(),fz:facesInfo(),roles:g.roles,round:g.round,rounds:g.rounds,names:g.names,scores:g.scores,set:Object.assign({},HOSTSET,{obj:CFG.obj})};};
 function startRound(){
   // one hider, everyone else seeks (up to two seekers); the hider role rotates each round
   const g=H.game,t=now(),n=g.order.length;
@@ -6642,7 +6722,7 @@ function botWalk(b,e,dt,speed,t){
   else b.stuckT=0;
   e.m=2;e.lu=t;return true;
 }
-const sees=(a,b2,range)=>{if(isUp(a.x)!==isUp(b2.x))return false;const d=Math.hypot(b2.x-a.x,b2.y-a.y);if(d>range)return false;
+const sees=(a,b2,range)=>{if(isUp(a.x)!==isUp(b2.x))return false;if(grassHides(b2,a))return false;const d=Math.hypot(b2.x-a.x,b2.y-a.y);if(d>range)return false;
   const ang=Math.atan2(b2.y-a.y,b2.x-a.x),off=Math.abs(Math.atan2(Math.sin(ang-a.a),Math.cos(ang-a.a)));if(off>1.0&&d>1.6)return false;
   return castRay(a.x,a.y,ang,d)>=d-0.3;};
 function botTick(g,t){
@@ -6841,7 +6921,7 @@ const RELN=['bone','bell','book'];
 const isRite=()=>CFG.obj==='rite';
 const riteNoteText=()=>M&&M.rite?`A torn note: "Lay them on the altar in this order: the ${M.rite.order.map(k=>RELN[k]).join(', then the ')}."`:'';
 const riteRoom=(x,y)=>{const ri=roomAt(x,y);return ri>=0?THEMES[M.rooms[ri].t].n:'?';};
-const riteAt=p=>`${isUp(p[0])?'upstairs':'downstairs'}, ${riteRoom(p[0],p[1])}`;
+const riteAt=p=>M&&M.outdoor?riteRoom(p[0],p[1]):`${isUp(p[0])?'upstairs':'downstairs'}, ${riteRoom(p[0],p[1])}`;
 const ritePlaced=()=>M&&M.rite?M.rite.relics.filter(r=>r.st===3).length:0;
 // host: where the relics start (three rooms, at least one on the other floor from the altar)
 function placeRite(m,taken){
@@ -6922,7 +7002,7 @@ function thingStart(g,t){
 }
 // can it see this person? A disguised hider keeping still, or a mimicking seeker, is just furniture to it
 function thingSees(T,e,role){
-  if(isUp(e.x)!==isUp(T.x))return false;if(e.p&&(role==='seeker'||!(e.m>0)))return false;
+  if(isUp(e.x)!==isUp(T.x))return false;if(e.p&&(role==='seeker'||!(e.m>0)))return false;if(grassHides(e,T))return false;
   const d=Math.hypot(e.x-T.x,e.y-T.y);if(d>TH.sight)return false;const ang=Math.atan2(e.y-T.y,e.x-T.x);
   if(d>2.5&&Math.abs(Math.atan2(Math.sin(ang-T.a),Math.cos(ang-T.a)))>1.3)return false;
   return castRay(T.x,T.y,ang,d)>=d-0.3;
@@ -6944,7 +7024,7 @@ function thingTick(g,t){
     for(const id in g.ents){const e=g.ents[id],inp=H.inputs[id]||{};if(inp.vo&&!isBot(id))hear(e.x,e.y,TH.voice,1.4);if(t<e.su&&e.m>0)hear(e.x,e.y,TH.hear,1.1);}
     if(g.clue&&t-g.clue.t<0.5&&g.clue.kind==='bell')hear(g.clue.x,g.clue.y,40,3);
     if(src&&(T.mode!=='hunt'||t-(T.heardT||0)>0.8)){T.heardT=t;T.mode='hunt';botPath(b,T,src.x,src.y);}}
-  const sp=T.mode==='chase'?TH.chase:T.mode==='hunt'?TH.hunt:TH.walk;
+  const sp=(T.mode==='chase'?TH.chase:T.mode==='hunt'?TH.hunt:TH.walk)*(isOutdoor()?1.1:1); // the crawler is quicker through the grass
   if(!botWalk(b,T,dt,sp,t)){
     if(T.mode==='hunt'){T.mode='linger';T.until=t+1.5+Math.random()*2;}
     else if(T.mode!=='chase'&&t>=T.until){T.mode='wander';T.until=t+2+Math.random()*3;const w=walkable(),same=w.filter(i=>isUp(i%M.W)===isUp(T.x)),pool=Math.random()<0.75&&same.length?same:w,i=rndOf(pool);botPath(b,T,i%M.W+.5,Math.floor(i/M.W)+.5);}
@@ -7045,7 +7125,9 @@ function extraSprites(role,T){
       else if(r.st===1&&V){const h=V.ents[V.hiderId],p=h&&(V.hiderId===NET.me?PRED:(RP[V.hiderId]||h));if(p&&V.hiderId!==NET.me)out.push({k:'rl'+i,tex:TX.relic[i],x:p.x,y:p.y,z:ezAt(p.x,p.y)+0.42,hgt:.16,opt:{glow:true}});}});
     out.push({k:'alt',tex:TX.altar,x:R.al[0],y:R.al[1],z:z(R.al[0]),hgt:.5,opt:{aim:hider&&carrying?{kind:'al',name:'the altar'}:{kind:'al',name:'the altar'}}});
     if(R.ex)out.push({k:'exd',tex:TX.exitDoor,x:R.ex[0],y:R.ex[1],z:z(R.ex[0]),hgt:1.15,opt:{noFog:true,add:true,alpha:0.75+0.25*Math.sin(T*3)}});}
-  const th=V&&V.thing;if(th){const ch=th[3]===2,fr=th[4]&&Math.floor(T*(ch?6:th[3]?4:2.6))%2?1:0,z=ezAt(th[0],th[1]);
+  const th=V&&V.thing;if(th&&isOutdoor()){if(!TX.crawl)mkFieldTex();const fr=th[4]&&Math.floor(T*(th[3]===2?10:6))%2?1:0,tw=th[3]===2?(Math.random()-.5)*0.06:0;
+    out.push({k:'thing',tex:TX.crawl[fr],x:th[0]+tw,y:th[1],z:ezAt(th[0],th[1]),hgt:0.42,opt:{}});}
+  else if(th){const ch=th[3]===2,fr=th[4]&&Math.floor(T*(ch?6:th[3]?4:2.6))%2?1:0,z=ezAt(th[0],th[1]);
     // charging: it rears up taller, twitches, and its face burns red
     const tw=ch?(Math.random()-.5)*0.09:Math.sin(T*1.7)*0.01,h=ch?1.66:1.5,tx=th[0]+Math.cos(th[2]+1.57)*tw,ty=th[1]+Math.sin(th[2]+1.57)*tw;
     out.push({k:'thing',tex:TX.thing[fr],x:tx,y:ty,z,hgt:h,opt:{}});
@@ -7134,7 +7216,7 @@ function riteMsg(m){
 }
 function thingMsg(m){
   if(!V)return;const r=myRole();
-  if(m.ev==='roar'){const [v,p]=spatial(m.x,m.y);SFX.roar(Math.max(0.25,v),p);if(PRED&&isUp(m.x)===isUp(PRED.x)){V.shake=now()+0.7;V.shakeK=0.6*v;buzz([60,40,60]);}}
+  if(m.ev==='roar'){const [v,p]=spatial(m.x,m.y);(isOutdoor()?SFX.shriek:SFX.roar)(Math.max(0.25,v),p);if(PRED&&isUp(m.x)===isUp(PRED.x)){V.shake=now()+0.7;V.shakeK=0.6*v;buzz([60,40,60]);}}
   if(m.ev==='hider'){const [v,p]=spatial(m.x,m.y);SFX.roar(Math.max(0.5,v),p);scream(Math.max(0.45,v),p,false);
     if(r==='hider'){buzz([100,50,200]);V.shake=now()+0.8;V.shakeK=1;V.thingHit=now();brief('The Thing tore you out of hiding! You screamed: the seekers know where you are. Run!',4.5,'#ff8a8a');}
     else{toast(`A scream! The Thing found the hider · ${roomLabel(m.room)}`);V.reveal={room:m.room,until:now()+5};}}
@@ -7159,7 +7241,7 @@ function thingDread(T){
 function thingAudio(T){
   const th=V&&V.thing;if(!th||!PRED||!th[4])return;if(T-(V.thStep||0)<(th[3]?0.5:0.8))return;V.thStep=T;
   if(isUp(th[0])!==isUp(PRED.x))return;const d=Math.hypot(th[0]-PRED.x,th[1]-PRED.y);if(d>16)return;
-  const v=Math.max(0.08,1-d/16),p=Math.sin(relAng(th[0],th[1],PRED,myAng))*0.8;SFX.stomp(v*0.8,p);
+  const v=Math.max(0.08,1-d/16),p=Math.sin(relAng(th[0],th[1],PRED,myAng))*0.8;if(isOutdoor())SFX.rustle(v,p);else SFX.stomp(v*0.8,p);
   if(Math.random()<0.35)noise(0.6,{type:'bandpass',freq:th[3]?320:220,q:2,vol:.12*v,pan:p,at:.1});
   if(d<5){V.shake=T+0.1;V.shakeK=0.2*(1-d/5);}
 }
@@ -7367,6 +7449,115 @@ function facesMsg(m){
   else if(m.ev==='exit'){M.faces.ex=m.ex;SFX.doorOpen();brief(r==='hider'?`Two walls smiling: every face in the house is laughing. A way out has opened, <b>${riteAt(m.ex)}</b>. You have ${m.s} seconds!`:`The faces are laughing! A way out has opened, <b>${riteAt(m.ex)}</b>. Stop the hider reaching it!`,5,'#a8ffd0');}
 }
 
+/* ---------- Outdoors: the Field ----------
+   An outdoor map has no ceiling and no upper level: sky above, daylight or moonlight. Tall feather grass covers it.
+   The grass sways in the wind and parts around anyone (or anything) moving through it. Standing still in it hides you:
+   from a distance only what's above the grass shows. Day or night is the host's choice. The Thing becomes a crawler
+   that moves low through the grass: mostly you see the grass part as it comes. */
+const isOutdoor=()=>!!(M&&M.outdoor);
+const isNight=()=>CFG.tod==='night';
+const GRASS_H=0.78,GRASS_R=7.5; // grass height; classic mode draws each clump within this range, and trims beyond it
+const inGrass=(x,y)=>{if(!isOutdoor())return false;const i=tileOf(x,y);return M.ft[i]===11&&!M.g[i];};
+// host and bots: a still body in the grass can't be seen beyond arm's reach; a moving one, only fairly close
+function grassHides(target,observer){
+  if(!isOutdoor()||target.m===undefined||!inGrass(target.x,target.y))return false;
+  const d=Math.hypot(target.x-observer.x,target.y-observer.y);return target.m>0?d>6:d>1.8;
+}
+// the clumps: three per grass tile, fixed for the map (the same on every device)
+function fieldGrass(){
+  if(M._grass)return M._grass;const out=[];let s=1234567;const rnd=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};
+  for(let y=0;y<M.H;y++)for(let x=0;x<FW;x++){const i=y*M.W+x;const v1=rnd(),v2=rnd(),v3=rnd(),v4=rnd();if(M.g[i]||M.ft[i]!==11)continue;
+    for(let k=0;k<3;k++){const gx=x+0.18+((k*0.33+v1*0.3)%1)*0.64,gy=y+0.18+((k*0.41+v2*0.37)%1)*0.64;
+      if((M.candles||[]).some(c=>Math.hypot(c.x-gx,c.y-gy)<0.45))continue;
+      out.push({x:gx,y:gy,h:GRASS_H*(0.82+0.36*((v3+k*0.29)%1)),r:((v4+k*0.37)%1)*Math.PI,v:(k+x+y)%3,i});}}
+  return M._grass=out;
+}
+function mkFieldTex(){
+  // feather grass: thin blades and long soft seed plumes
+  TX.grass=[0,1,2].map(v=>{const [c,x]=mkCanvas(56,64);x.lineCap='round';
+    for(let k=0;k<22;k++){const bx=6+Math.random()*44,lean=(Math.random()-.5)*14,top=4+Math.random()*16;x.strokeStyle=['#5a7a2e','#6e8a36','#4a6a26','#7a9440'][k%4];x.lineWidth=1.3;
+      x.beginPath();x.moveTo(bx,64);x.quadraticCurveTo(bx+lean*0.3,40,bx+lean,top);x.stroke();
+      if(k%2===0){x.strokeStyle=v===2?'rgba(240,226,190,.85)':'rgba(226,214,170,.8)';x.lineWidth=2.4;x.beginPath();x.moveTo(bx+lean,top);x.quadraticCurveTo(bx+lean*1.3,top-6,bx+lean*1.6+(Math.random()-.5)*4,top-12+Math.random()*4);x.stroke();}}
+    return c;});
+  // the crawler: long and low, too many limbs, a pale face turned up
+  TX.crawl=[0,1].map(f=>{const [c,x]=mkCanvas(96,40);const sw=f?4:-4;x.strokeStyle='#121014';x.lineCap='round';x.lineWidth=3;
+    for(let k=0;k<4;k++){const bx=22+k*16;x.beginPath();x.moveTo(bx,24);x.lineTo(bx-6+(k%2?sw:-sw),14);x.lineTo(bx-12+(k%2?sw:-sw),38);x.stroke();x.beginPath();x.moveTo(bx,26);x.lineTo(bx+4-(k%2?sw:-sw),16);x.lineTo(bx+8-(k%2?sw:-sw),38);x.stroke();}
+    x.fillStyle='#1a1618';x.beginPath();x.ellipse(50,26,34,7,0,0,7);x.fill();x.strokeStyle='#3a3236';x.lineWidth=1;for(let k=0;k<8;k++){x.beginPath();x.moveTo(24+k*7,21);x.lineTo(26+k*7,31);x.stroke();}
+    x.fillStyle='#d6cdbf';x.beginPath();x.ellipse(86,20,7,9,0.3,0,7);x.fill();x.fillStyle='rgba(0,0,0,.6)';x.beginPath();x.ellipse(84,17,1.8,2.4,0,0,7);x.ellipse(89,18,1.8,2.4,0,0,7);x.fill();
+    x.fillStyle='#1a0406';x.beginPath();x.ellipse(87,24,2.6,4,0.3,0,7);x.fill();return c;});
+}
+// who's moving through the grass right now (for the parting): [x, y, strength]
+function grassMovers(){
+  const out=[];if(!V)return out;
+  // you: moving if you've moved since last frame
+  const meMv=PRED&&V._gp&&Math.hypot(PRED.x-V._gp[0],PRED.y-V._gp[1])>0.003;if(PRED)V._gp=[PRED.x,PRED.y];
+  for(const id in V.ents){const e=id===NET.me?null:(RP[id]||V.ents[id]),m=V.ents[id];if(id===NET.me){if(meMv)out.push([PRED.x,PRED.y,1]);continue;}
+    if(e&&m.m>0)out.push([e.x,e.y,m.m>1?1.2:1]);}
+  if(V.thing&&V.thing[4])out.push([V.thing[0],V.thing[1],1.4]);
+  return out.slice(0,6);
+}
+// classic mode: each clump within range as a small sprite, swaying, pushed aside by movers
+function grassSprites(T,gx,gy,ang,out){
+  if(!isOutdoor())return;if(!TX.grass)mkFieldTex();const mv=grassMovers(),ca=Math.cos(ang),sa=Math.sin(ang),wind=Math.sin(T*0.6)*0.5+0.5;
+  for(const c of fieldGrass()){const dx=c.x-gx,dy=c.y-gy;if(dx*dx+dy*dy>GRASS_R*GRASS_R||dx*ca+dy*sa<-0.6)continue;
+    let ox=Math.sin(T*1.7+c.x*0.9+c.y*0.6)*0.05*(0.6+wind),oy=Math.cos(T*1.3+c.x*0.5+c.y*0.8)*0.035;
+    for(const [mx,my,k] of mv){const ddx=c.x-mx,ddy=c.y-my,d=Math.hypot(ddx,ddy);if(d<0.95&&d>0.001){ox+=ddx/d*(0.95-d)*0.5*k;oy+=ddy/d*(0.95-d)*0.5*k;}}
+    out.push({x:c.x+ox,y:c.y+oy,z:0,tex:TX.grass[c.v],hgt:c.h,grass:1});}
+}
+// 3D: one mesh of crossed blades over the whole field, swaying and parting in the shader
+function r3Grass(world){
+  if(!isOutdoor())return;if(!TX.grass)mkFieldTex();const T3=THREE,p=[],u=[],c=[],n=[],a=[];
+  const L=i=>isNight()?Math.max(0.16,(M.lm[i]||0)*0.95):0.95;
+  for(const g of fieldGrass()){const l=L(g.i),w=g.h*0.75;
+    for(const rot of [g.r,g.r+Math.PI/2]){const rx=Math.cos(rot)*w/2,rz=Math.sin(rot)*w/2;
+      const A=[g.x-rx,0,g.y-rz],B=[g.x+rx,0,g.y+rz],C=[g.x+rx,g.h,g.y+rz],D=[g.x-rx,g.h,g.y-rz];
+      for(const [P,U,hh] of [[A,[0,0],0],[B,[1,0],0],[C,[1,1],1],[A,[0,0],0],[C,[1,1],1],[D,[0,1],1]]){p.push(...P);u.push(...U);c.push(l,l,l);n.push(0,1,0);a.push(hh);}}}
+  const geo=new T3.BufferGeometry();geo.setAttribute('position',new T3.Float32BufferAttribute(p,3));geo.setAttribute('uv',new T3.Float32BufferAttribute(u,2));
+  geo.setAttribute('color',new T3.Float32BufferAttribute(c,3));geo.setAttribute('normal',new T3.Float32BufferAttribute(n,3));geo.setAttribute('aH',new T3.Float32BufferAttribute(a,1));
+  const mat=bakedMat({map:texFromCanvas(TX.grass[0]),alphaTest:0.5,side:T3.DoubleSide});
+  R3.gU={uTime:{value:0},uMov:{value:[0,1,2,3,4,5].map(()=>new T3.Vector3(0,0,0))}};
+  const prev=mat.onBeforeCompile;mat.onBeforeCompile=sh=>{prev(sh);sh.uniforms.uTime=R3.gU.uTime;sh.uniforms.uMov=R3.gU.uMov;
+    sh.vertexShader='attribute float aH;\nuniform float uTime;\nuniform vec3 uMov[6];\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vec2 gp=position.xz;
+      transformed.x+=sin(uTime*1.7+gp.x*0.9+gp.y*0.6)*0.06*aH;
+      transformed.z+=cos(uTime*1.3+gp.x*0.5+gp.y*0.8)*0.04*aH;
+      for(int k=0;k<6;k++){vec2 d=gp-uMov[k].xy;float dd=length(d);
+        if(uMov[k].z>0.0&&dd<0.95){transformed.xz+=normalize(d+vec2(0.0012))*(0.95-dd)*0.55*aH*uMov[k].z;transformed.y-=(0.95-dd)*0.22*aH*uMov[k].z;}}`);};
+  mat.customProgramCacheKey=()=>'grass';
+  const mesh=new T3.Mesh(geo,mat);mesh.receiveShadow=true;world.add(mesh);
+}
+function r3GrassTick(T){
+  if(!R3.gU)return;R3.gU.uTime.value=T;const mv=grassMovers();
+  R3.gU.uMov.value.forEach((v,k)=>{const m=mv[k];if(m)v.set(toGround(m[0]),m[1],m[2]);else v.set(0,0,0);});
+}
+// the sky for classic mode: a gradient above, and at night stars and a moon that stay put as you turn
+function fillSky(buf,W,Hh,hor,ang,PL){
+  const night=isNight(),top=night?[4,6,14]:[96,150,206],bot=night?[20,26,44]:[214,230,238];
+  for(let y=0;y<Hh;y++){const k=Math.max(0,Math.min(1,y/Math.max(1,hor)));const r=top[0]+(bot[0]-top[0])*k,g=top[1]+(bot[1]-top[1])*k,b=top[2]+(bot[2]-top[2])*k;
+    buf.fill((0xff000000|(b<<16)|(g<<8)|r)>>>0,y*W,(y+1)*W);}
+  if(!night)return;
+  if(!fillSky.st){fillSky.st=[];let s=99;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};for(let k=0;k<140;k++)fillSky.st.push([rnd()*Math.PI*2,0.08+rnd()*0.9,0.5+rnd()*0.5]);}
+  const sky=(az,el,cb)=>{let d=az-ang;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)>1.2)return;const sx=W/2*(1+Math.tan(d)/PL),sy=hor-Math.tan(el)*Hh*0.66/PL;cb(sx|0,sy|0);};
+  for(const [az,el,b] of fillSky.st)sky(az,el,(x,y)=>{if(x>=0&&x<W&&y>=0&&y<Hh){const v=(180*b)|0;buf[y*W+x]=(0xff000000|(v<<16)|(v<<8)|v)>>>0;}});
+  sky(0.8,0.5,(x,y)=>{const R=Math.max(3,Hh*0.035)|0;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(dx*dx+dy*dy>R*R)continue;const xx=x+dx,yy=y+dy;if(xx>=0&&xx<W&&yy>=0&&yy<Hh)buf[yy*W+xx]=0xffd8e4ec;}});
+}
+// the light outdoors: broad daylight, or moonlight with the stone candles glowing
+function outdoorLight(role){
+  if(!isOutdoor())return;
+  if(isNight()){LT.base=role==='seeker'?0.15:0.11;}else{LT.base=0.9;FLK=1;}
+}
+// the crawler's sounds: rustling through the grass, and a shriek instead of a roar
+SFX.rustle=(v,pan)=>noise(0.25,{type:'highpass',freq:2200,vol:.16*v,pan});
+SFX.shriek=(v,pan)=>{tone(880,0.9,{type:'sawtooth',vol:.18*v,slide:-500,att:.03,pan});tone(1320,0.7,{type:'square',vol:.07*v,slide:-700,att:.02,pan});noise(0.9,{type:'bandpass',freq:3000,to:900,q:2,vol:.35*v,pan});};
+// birds by day, crickets by night
+function fieldAmbience(T){
+  if(!isOutdoor()||!V||(V.ph!=='seek'&&V.ph!=='hide'))return;if(T<(V.ambT||0))return;V.ambT=T+(isNight()?0.9+Math.random()*1.4:5+Math.random()*9);
+  const pan=(Math.random()-.5)*1.6;
+  if(isNight()){for(let k=0;k<3;k++)tone(4200+Math.random()*300,0.04,{type:'sine',vol:.025,at:k*0.07,pan});}
+  else{const f=Math.random()<0.5;if(f){noise(0.22,{type:'bandpass',freq:900,q:3,vol:.12,pan});noise(0.22,{type:'bandpass',freq:900,q:3,vol:.1,at:.3,pan});}
+    else for(let k=0;k<4;k++)tone(2400+Math.random()*900,0.08,{type:'sine',vol:.03,at:k*0.11,slide:400,pan});}
+}
+
 /* ---------- shared client state ---------- */
 let V=null,RP={},screen='menu',joinTimer=null;
 function show(name){
@@ -7387,7 +7578,7 @@ function handleMsg(m){
   NET.lastHost=now();
   if(m.t==='lobby'){
     clearTimeout(joinTimer);NET.me=m.you;V=null;VOICE.roster=(m.players||[]).map(p=>p.id).filter(id=>!/^bot/.test(id));voiceAuto();voiceDial();
-    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Goal: <b>${m.obj==='rite'?'The Rite':m.obj==='faces'?'The Faces':m.obj==='faces3'?'The Faces (hard)':'Candles'}</b>${m.thing?' · <b>The Thing is loose</b>':''}`;}
+    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Goal: <b>${m.obj==='rite'?'The Rite':m.map==='field'&&(m.obj==='faces'||m.obj==='faces3')?'Candles (no face walls outdoors)':m.obj==='faces'?'The Faces':m.obj==='faces3'?'The Faces (hard)':'Candles'}</b>${m.map==='field'?` · <b>${m.tod==='night'?'Night':'Day'}</b>`:''}${m.thing?' · <b>The Thing is loose</b>':''}`;}
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
     $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li data-pid="${esc(p.id)}"><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
@@ -7748,6 +7939,7 @@ for(const [id,key] of [['optSeek','seek'],['optHide','hide'],['optBat','battery'
 function setMap(k){if(!MAPS[k])return;HOSTSET.map=k;try{localStorage.setItem('hm-map',k);}catch(e){}document.querySelectorAll('.hp').forEach(b=>{b.classList.toggle('on',b.dataset.map===k);b.setAttribute('aria-pressed',b.dataset.map===k);});$('optMap').value=k;if(NET.host&&screen==='lobby')sendLobby();}
 document.querySelectorAll('.hp').forEach(b=>b.onclick=()=>setMap(b.dataset.map));$('optMap').onchange=()=>setMap($('optMap').value);setMap(HOSTSET.map);
 $('optObj').value=HOSTSET.obj;$('optObj').onchange=()=>{HOSTSET.obj=$('optObj').value;try{localStorage.setItem('hm-obj',HOSTSET.obj);}catch(e){}if(NET.host&&screen==='lobby')sendLobby();};
+$('optTod').value=HOSTSET.tod;$('optTod').onchange=()=>{HOSTSET.tod=$('optTod').value;try{localStorage.setItem('hm-tod',HOSTSET.tod);}catch(e){}if(NET.host&&screen==='lobby')sendLobby();};
 $('optThing').value=String(HOSTSET.thing);$('optThing').onchange=()=>{HOSTSET.thing=+$('optThing').value;try{localStorage.setItem('hm-thing',String(HOSTSET.thing));}catch(e){}if(NET.host&&screen==='lobby')sendLobby();};
 $('optMode').value=HOSTSET.mode;$('optMode').onchange=()=>{HOSTSET.mode=$('optMode').value;try{localStorage.setItem('hm-mode',HOSTSET.mode);}catch(e){}sendLobby();};
 $('optBots').value=HOSTSET.bots;$('optBots').onchange=()=>{HOSTSET.bots=$('optBots').value;try{localStorage.setItem('hm-bots',HOSTSET.bots);}catch(e){}};
@@ -7917,7 +8109,7 @@ function doCurio(){
   if(!V||(V.ph!=='hide'&&V.ph!=='seek'))return;
   // anything at all, the odd stuff included; never the same thing twice in a row
   if(isRite()&&V.rc>=0){act({a:'drop'});return;} // Q puts the relic down
-  const me=V.ents[NET.me],all=Object.keys(PT).filter(k=>!(me&&me.p===k));
+  const me=V.ents[NET.me],FIELD=['haybale','scarecrow','rock','stump','crow','churn','cart','fencepost','wheelbarrow','sheaf'],all=(isOutdoor()?FIELD:Object.keys(PT).filter(k=>!FIELD.includes(k))).filter(k=>!(me&&me.p===k));
   if(V.lighting)stopLight();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:rndOf(all)});
 }
 function doMimic(){
@@ -8001,7 +8193,7 @@ function draw3D(role,myE){
   if(R3.cv)R3.cv.style.transform=shk?`translate(${((Math.random()-.5)*shk*2)|0}px,${((Math.random()-.5)*shk*2)|0}px)`:'';
   // lighting for this view: seekers carry torches (yours lights your view, the others light up the rooms they point at)
   // no torches: seekers see by a soft glow that reaches a little further than the hider's
-  LT.me=role==='seeker';LT.amb=role==='seeker'?CFG.amb:CFG.hAmb;LT.ambK=role==='seeker'?0.8:0.6;LT.base=role==='seeker'?0.09:0.03;LT.R=0;LT.k=1;
+  LT.me=role==='seeker';LT.amb=role==='seeker'?CFG.amb:CFG.hAmb;LT.ambK=role==='seeker'?0.8:0.6;LT.base=role==='seeker'?0.09:0.03;LT.R=0;LT.k=1;outdoorLight(role);
   buildBeam([]);
   const feet=camFeet(role);
   if(use3D()){ctx.clearRect(0,0,CW,CH);render3Dgl(PRED,myAng,feet,pitch*CH+bob,role);}
@@ -8048,7 +8240,7 @@ function draw3D(role,myE){
   if(V.flashW){const k=1-(T-V.flashW)/CFG.flash;if(k>0){ctx.fillStyle=`rgba(255,250,235,${Math.min(0.92,k*1.15)})`;ctx.fillRect(0,0,CW,CH);}else V.flashW=0;}
   const R=Math.min(CW,CH)*0.2,fl=isUp(PRED.x);
   if(V.screamAt&&T<V.screamAt.until&&isUp(V.screamAt.x)===fl&&role==='hider')chevron(relAng(V.screamAt.x,V.screamAt.y,PRED,myAng),'255,60,60',Math.min(1,V.screamAt.until-T),26,R*1.3);
-  if(M.rite&&(role==='hider'||V.ph==='seek'))riteMarks(fl,T,role);if(M.faces&&(role==='hider'||V.ph==='seek'))facesMarks(fl,T,role);thingAudio(T);thingDread(T);
+  if(M.rite&&(role==='hider'||V.ph==='seek'))fieldAmbience(T);riteMarks(fl,T,role);if(M.faces&&(role==='hider'||V.ph==='seek'))facesMarks(fl,T,role);thingAudio(T);thingDread(T);
   if(role==='hider'&&!V.hold)candleMarks(fl,T);
   else if(role==='seeker'&&V.ph==='seek'&&!isPhantomMode())candleMarks(fl,T,true);
   // the chase: seekers get an arrow to the hider until they can hide again
@@ -8098,7 +8290,7 @@ function draw3D(role,myE){
   // minimap of the floor you are on (only places you've been, plus a revealed room)
   const x0=fl?OX:0,ts=Math.max(4,Math.min(7,Math.floor((TOUCH?150:200)/FW))),mw=FW*ts,mh=M.H*ts,ox=TOUCH?16+SAFE.l:16,oy=TOUCH?(CH<520?102:130):CH-mh-30;
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(ox-6,oy-20,mw+12,mh+26);
-  ctx.font="600 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#e8d9b8aa';ctx.fillText(fl?'UPSTAIRS':'DOWNSTAIRS',ox,oy-7);
+  ctx.font="600 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#e8d9b8aa';ctx.fillText(isOutdoor()?'THE FIELD':fl?'UPSTAIRS':'DOWNSTAIRS',ox,oy-7);
   const rev=V.reveal&&T<V.reveal.until?V.reveal.room:-1,pulse=0.5+0.5*Math.sin(T*8);
   for(let y=0;y<M.H;y++)for(let lx=0;lx<FW;lx++){
     const i=y*M.W+lx+x0;const isRev=rev>=0&&M.room[i]===rev&&!M.g[i];if(!SEEN[i]&&!isRev)continue;
@@ -8501,11 +8693,12 @@ function touchFrame(){
 }
 
 /* ---------- top-down map: end of round ---------- */
+const MAPW=()=>isOutdoor()?FW:M.W; // outdoors there's only the one level to show
 function drawMap(role,result,eyes){
   const s=cam.s,T=now();
   ctx.fillStyle='#050608';ctx.fillRect(0,0,CW,CH);initTextures();
   for(let y=0;y<M.H;y++)for(let x=0;x<M.W;x++){
-    const lx=isUp(x)?x-OX:x;if(lx<0||lx>=FW)continue;
+    const lx=isUp(x)?x-OX:x;if(lx<0||lx>=FW||(isOutdoor()&&isUp(x)))continue;
     const [sx,sy]=toScreen(x,y),ti=y*M.W+x,ob=M.ob[ti],low=M.lowH[ti];
     const base=M.room[ti]>=0?THEMES[M.rooms[M.room[ti]].t].f:'#2a1e15';
     if((M.g[ti]&&!ob)||(isSecretTile(ti)&&ti!==M.secret)){ctx.fillStyle=M.sp[ti]===2?'#2a3550':M.sp[ti]===1?'#6a3a1a':'#160f0a';ctx.fillRect(sx,sy,s+.5,s+.5);ctx.fillStyle='#2e2016';ctx.fillRect(sx,sy,s+.5,Math.max(2,s*.1));continue;}
@@ -8518,7 +8711,7 @@ function drawMap(role,result,eyes){
     else if(low){ctx.fillStyle='rgba(122,31,36,.8)';ctx.fillRect(sx+s*.1,sy,s*.8,s);ctx.fillStyle='rgba(255,220,160,.35)';ctx.fillRect(sx+s*.1,sy+s*.8,s*.8,s*.12);}
   }
   ctx.font=`700 ${Math.max(11,s*.6)}px 'Chakra Petch',sans-serif`;ctx.textAlign='center';ctx.fillStyle='#e8d9b8bb';
-  {const [a]=toScreen(FW/2,0),[b]=toScreen(OX+FW/2,0),yy=toScreen(0,0)[1]-s*.35;ctx.fillText('DOWNSTAIRS',a,yy);ctx.fillText('UPSTAIRS',b,yy);}
+  {const [a]=toScreen(FW/2,0),[b]=toScreen(OX+FW/2,0),yy=toScreen(0,0)[1]-s*.35;if(isOutdoor())ctx.fillText('THE FIELD',a,yy);else{ctx.fillText('DOWNSTAIRS',a,yy);ctx.fillText('UPSTAIRS',b,yy);}}
   ctx.font=`600 ${Math.max(9,s*.4)}px 'Chakra Petch',sans-serif`;ctx.fillStyle='#ffffff55';
   M.rooms.forEach(r=>{if((THEMES[r.t].secret&&!(M.puzzle&&M.puzzle.open))||r.t==='passage')return;const [rx,ry]=toScreen(r.x,r.t==='hall'||r.t==='dayroom'||r.t==='reception'?14:r.t==='landing'||r.t==='upperhall'?7.5:r.y);ctx.fillText(THEMES[r.t].n.toUpperCase(),rx,ry);});
   for(const [x,y] of M.chand){const [cx,cy]=toScreen(x,y);ctx.fillStyle='rgba(255,210,120,.5)';ctx.beginPath();ctx.arc(cx,cy,s*.25,0,7);ctx.fill();}
@@ -8731,15 +8924,15 @@ function frame(){
     const fx=Math.floor(PRED.x),fy=Math.floor(PRED.y);
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=fx+dx,ty=fy+dy;if(tx>=0&&ty>=0&&tx<M.W&&ty<M.H)SEEN[ty*M.W+tx]=1;}
   }
-  else if(result&&CW>820){cam.s=Math.min((CW-420)/(M.W+1),(CH-120)/(M.H+2));cam.x=M.W/2+200/cam.s;cam.y=M.H/2;}
-  else if(TOUCH){cam.s=Math.min((CW-150)/(M.W+0.6),(CH-80)/(M.H+2));cam.x=M.W/2+50/cam.s;cam.y=M.H/2-6/cam.s;}
-  else{cam.s=Math.min(CW/(M.W+1),(CH-170)/(M.H+2));cam.x=M.W/2;cam.y=M.H/2+4/cam.s;}
+  else if(result&&CW>820){cam.s=Math.min((CW-420)/(MAPW()+1),(CH-120)/(M.H+2));cam.x=MAPW()/2+200/cam.s;cam.y=M.H/2;}
+  else if(TOUCH){cam.s=Math.min((CW-150)/(MAPW()+0.6),(CH-80)/(M.H+2));cam.x=MAPW()/2+50/cam.s;cam.y=M.H/2-6/cam.s;}
+  else{cam.s=Math.min(CW/(MAPW()+1),(CH-170)/(M.H+2));cam.x=MAPW()/2;cam.y=M.H/2+4/cam.s;}
   sendInput();
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if(inside){if(role==='seeker'&&V.ph==='hide'){
       // eyes shut: plan the hunt on the house map (the hider isn't on it)
-      if(TOUCH){cam.s=Math.min((CW-40)/(M.W+0.6),(CH-185)/(M.H+2));cam.x=M.W/2;cam.y=M.H/2-(CH<520?62:30)/cam.s;}
-      else{cam.s=Math.min(CW/(M.W+1),(CH-230)/(M.H+2));cam.x=M.W/2;cam.y=M.H/2-20/cam.s;}
+      if(TOUCH){cam.s=Math.min((CW-40)/(MAPW()+0.6),(CH-185)/(M.H+2));cam.x=MAPW()/2;cam.y=M.H/2-(CH<520?62:30)/cam.s;}
+      else{cam.s=Math.min(CW/(MAPW()+1),(CH-230)/(M.H+2));cam.x=MAPW()/2;cam.y=M.H/2-20/cam.s;}
       drawMap(role,false,true);}
     else if(PRED)draw3D(role,myE);}
   else if(V.jump&&now()-V.jump.start<1.75)drawJump(now()-V.jump.start);
