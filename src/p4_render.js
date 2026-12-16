@@ -168,8 +168,8 @@ function render3D(P,ang,feetZ,horOffC,role){
   /* sprites: people, furniture, chandeliers, the hound, on both floors */
   const spr=[];
   for(const id in V.ents){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e,rl=V.roles[id];
-    if(rl==='hider'&&e.p)spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.prop[e.p],hgt:PT[e.p].h,glow:e.p==='lamp'||e.p==='candelabra',aim:{kind:'h',name:PT[e.p].n}});
-    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);spr.push({x:r.x+mm.dx,y:r.y,z:ezAt(r.x,r.y),tex:mm.tex,hgt:PT[e.p].h,glow:e.p==='lamp'||e.p==='candelabra',aim:mm.aim});}
+    if(rl==='hider'&&e.p)spr.push(asPanel({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.prop[e.p],hgt:PT[e.p].h,glow:e.p==='lamp'||e.p==='candelabra',aim:{kind:'h',name:PT[e.p].n}},e.p));
+    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);spr.push(asPanel({x:r.x+mm.dx,y:r.y,z:ezAt(r.x,r.y),tex:mm.tex,hgt:PT[e.p].h,glow:e.p==='lamp'||e.p==='candelabra',aim:mm.aim},e.p));}
     else if(rl==='seeker'&&isPhantomMode()){for(const s of phantomSprites(e,r,T))spr.push({x:r.x,y:r.y,z:s.z,tex:s.tex,over:s.eyes,hgt:s.hgt,alpha:s.alpha||1,name:role==='hider'?null:V.names[id],col:ROLE[rl].c,aim:null});}
     else if(rl==='seeker'){if(cloakedFor(id,role))continue;const gh=ghostFor(id,role),mv=e.m>0,fr=mv&&Math.floor(T*3.6)%2?1:0,tw=mv?Math.sin(T*9.3)*0.03+(Math.sin(T*2.1)>0.93?0.06:0):Math.sin(T*1.3)*0.008;
       spr.push({x:r.x+Math.cos(e.a+1.57)*tw,y:r.y+Math.sin(e.a+1.57)*tw,z:ezAt(r.x,r.y),tex:TX.seek[fr],over:TX.seekEyes[fr],hgt:1.35,name:role==='hider'?null:V.names[id],col:ROLE[rl].c,aim:null,alpha:gh?0.3:1});
@@ -179,7 +179,8 @@ function render3D(P,ang,feetZ,horOffC,role){
           spr.push({x:hx,y:hy,z:ezAt(r.x,r.y)+0.5-0.12*k,tex:TX.flare,hgt:0.12+0.26*k,noFog:true,add:true,alpha:Math.min(1,k*1.3)*(e.bt<CFG.battery*0.25?0.5:1)});}}}
     else spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.fig[rl]||TX.fig.hider,hgt:0.85,name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
   M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;
-    spr.push({x,y:p.y,z:isUp(p.x)?FH:0,tex:TX.prop[p.k],hgt:PT[p.k].h,glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n}});});
+    spr.push(asPanel({x,y:p.y,z:isUp(p.x)?FH:0,tex:TX.prop[p.k],hgt:PT[p.k].h,glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n}},p.k));});
+  facePanels(role,T,spr);
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);
       spr.push({x:b[0],y:b[1],z:(isUp(b[0])?FH:0)+0.55,tex:(on?TX.bustLit:TX.bust)[s],hgt:.5,glow:on,aim:{kind:'z',i,name:`bust marked with a ${SYMN[s]}`}});});
     if(pz.note)spr.push({x:pz.note[0],y:pz.note[1],z:isUp(pz.note[0])?FH:0,tex:TX.note,hgt:.55,aim:{kind:'n',name:noteText()}});}}
@@ -196,7 +197,23 @@ function render3D(P,ang,feetZ,horOffC,role){
     spr.push({x:hp.x,y:hp.y,z:ezAt(hp.x,hp.y)-0.02,tex:TX.mist,hgt:.3,alpha:.6});}
   const inv=1/(plX*dirY-dirX*plY),labels=[];
   for(const o of spr){const dx=toGround(o.x)-gx,dy=o.y-gy;o.tx=inv*(dirY*dx-dirX*dy);o.ty=inv*(-plY*dx+plX*dy);}
-  spr.filter(o=>o.ty>0.15&&o.ty<maxD).sort((a,b)=>b.ty-a.ty).forEach(o=>{
+  spr.filter(o=>(o.ty>0.15||o.panel&&o.ty>-1.5)&&o.ty<maxD).sort((a,b)=>b.ty-a.ty).forEach(o=>{
+    // a panel fixed flat to a wall: drawn column by column, like a thin slice of wall
+    if(o.panel){const P0x=toGround(o.x0)-gx,P0y=o.y0-gy,Dx=o.x1-o.x0,Dy=o.y1-o.y0;if(o.nx*(-P0x)+o.ny*(-P0y)<=0)return; // seen from behind
+      const lit=light(Math.max(0.15,o.ty),Math.max(-1,Math.min(1,o.tx/Math.max(0.15,o.ty))),lmAt(o.x,o.y),bmA?bmA[tileOf(o.x,o.y)]:0);
+      const lv=o.noFog||o.glow?10:Math.round(lit*10);if(lv<=0)return;const px=texPx(o.tex,lv),tw=o.tex.width,th=o.tex.height;
+      for(let cI=0;cI<cols;cI++){const cx=2*(cI+0.5)/W-1,rdx=dirX+plX*cx,rdy=dirY+plY*cx,det=Dx*rdy-rdx*Dy;if(Math.abs(det)<1e-9)continue;
+        const t=(Dx*P0y-P0x*Dy)/det,s=(rdx*P0y-rdy*P0x)/det;if(s<0||s>=1||t<0.12||t>=maxD)continue;
+        const unit=VS/t,bottom=hor+(E-o.z)*unit,top=bottom-o.hgt*unit;if(bottom<0||top>Hh)continue;
+        const txx=Math.floor(s*tw);let vis=[top,bottom];
+        for(let q=0,n=SEGN[cI];q<n&&vis.length;q++){const j=(cI*MAXS+q)*4,p=SEG[j],qq=SEG[j+1],dep=SEG[j+2],zp=SEG[j+3];let a,b;
+          if(zp===-99){if(dep>=t-0.02)continue;a=p;b=qq;}else{if(dep>=t)continue;const yc=Yz(zp,t);if(E>zp){a=Math.max(p,yc);b=qq;}else{a=p;b=Math.min(qq,yc);}}
+          if(b<=a)continue;const nv=[];for(let m=0;m<vis.length;m+=2){const v0=vis[m],v1=vis[m+1];if(b<=v0||a>=v1){nv.push(v0,v1);continue;}if(a>v0)nv.push(v0,a);if(b<v1)nv.push(b,v1);}vis=nv;}
+        const ky=th/(bottom-top);
+        for(let m=0;m<vis.length;m+=2){const y0=Math.max(0,Math.ceil(vis[m]-0.5)),y1=Math.min(Hh,Math.ceil(vis[m+1]-0.5));
+          for(let y=y0;y<y1;y++){let v=((y+0.5-top)*ky)|0;if(v<0)v=0;else if(v>=th)v=th-1;const col=px[v*tw+txx];if(col)buf[y*W+cI]=col;}
+          if(cI===cc&&t<=CFG.reach+0.3&&Hh/2>=vis[m]&&Hh/2<vis[m+1]){const a=o.aimFn?o.aimFn(s,(Hh/2-top)/(bottom-top)):o.aim;if(a)AIM=Object.assign({d:t},a);}}}
+      return;}
     const scrX=W/2*(1+o.tx/o.ty),unit=VS/o.ty,sh=unit*o.hgt,tw=o.tex.width,th=o.tex.height,sw=sh*tw/th;
     const bottom=hor+(E-(o.z||0))*unit,top=bottom-sh,left=scrX-sw/2;
     if(left>W||left+sw<0||bottom<0||top>Hh)return;

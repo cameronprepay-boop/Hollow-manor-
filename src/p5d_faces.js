@@ -6,7 +6,7 @@
    that wall turns to follow them and the smiles drop. Hard mode: three moods (smile, blank, frown) instead of two. */
 const isFaces=()=>CFG.obj==='faces'||CFG.obj==='faces3';
 const facesN=()=>CFG.obj==='faces3'?3:2;
-const FACE_ROWS=[1.06,0.78,0.5],FACE_GAP=0.29,FACE_H=0.25;
+const BOARD_W=0.96,BOARD_Z=0.32,BOARD_M=0.05,FACE_H=0.25;
 function facePress(g9,i,n){const r=Math.floor(i/3),c=i%3;for(const [a,b] of [[r,c],[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(a>=0&&a<3&&b>=0&&b<3){const j=a*3+b;g9[j]=(g9[j]+1)%n;}}
 function faceScramble(n){for(;;){const g9=Array(9).fill(0);const k=n===3?4:3,used=new Set();while(used.size<k)used.add(Math.floor(Math.random()*9));
   // pressing face i adds one; to scramble from solved we press backwards (n-1 times) so the forward presses undo it
@@ -41,7 +41,10 @@ function setFaces(f){if(!M)return;M.faces=f?{w:f.w.map(o=>Object.assign({},o,{g:
 const facesInfo=()=>M&&M.faces?{w:M.faces.w,ex:M.faces.ex,n:M.faces.n}:null;
 const facesDone=()=>M&&M.faces?M.faces.w.filter(w=>w.done).length:0;
 const faceRoom=w=>THEMES[M.rooms[w.r].t].n;
-const facePos=(w,i)=>{const r=Math.floor(i/3),c=i%3-1;return {x:w.x-w.px*c*FACE_GAP,y:w.y-w.py*c*FACE_GAP,z:(isUp(w.x)?FH:0)+FACE_ROWS[r]};};
+// where a face sits on its board: columns left to right as you face the wall, rows top to bottom
+const faceCell=(BOARD_W-2*BOARD_M)/3;
+const facePos=(w,i)=>{const row=Math.floor(i/3),col=i%3,rx=-w.dy,ry=w.dx,off=(col-1)*faceCell;
+  return {x:w.x+w.dx*0.05+rx*off,y:w.y+w.dy*0.05+ry*off,z:(isUp(w.x)?FH:0)+BOARD_Z+BOARD_W-BOARD_M-(row+0.5)*faceCell};};
 // host action: press a face (hider: work on it; seeker: undo it)
 function facesAction(g,id,role,e,a,t){
   if(!isFaces()||!M.faces||a.a!=='face')return false;
@@ -118,13 +121,40 @@ function mkFaceTex(){
   x.fillStyle='rgba(201,162,74,.6)';x.fillRect(3,3,58,2);x.fillRect(3,59,58,2);TX.faceBoard=c;
 }
 const faceWatched=w=>{if(!V)return false;for(const id of V.seekers||[]){const e=id===NET.me?PRED:(RP[id]||V.ents[id]);if(e&&isUp(e.x)===isUp(w.x)&&Math.hypot(e.x-w.x,e.y-w.y)<4)return true;}return false;};
-function facesSprites(role,T,out){
-  const F=M&&M.faces;if(!F)return;if(!TX.face)mkFaceTex();
-  F.w.forEach((w,k)=>{const watched=faceWatched(w)&&!w.done,z0=isUp(w.x)?FH:0;
-    for(let i=0;i<9;i++){const p=facePos(w,i),v=w.g[i];
-      const tex=w.done||F.ex?TX.face[3]:watched?TX.face[4]:TX.face[F.n===3?v:(v?2:0)];
-      const bob=w.done?Math.sin(T*9+i)*0.012:0;
-      out.push({k:'fc'+k+'_'+i,tex,x:p.x,y:p.y,z:p.z-FACE_H/2+bob,hgt:FACE_H,opt:{glow:w.done,aim:w.done?null:{kind:'fc',i:k*9+i,name:'a painted face'}}});}});
+// each wall is one board, fixed flat to the wall: dark wood, a 3x3 grid, a face in every cell. Redrawn when it changes
+function faceBoardTex(w,F,watched){
+  const key=w.g.join('')+(w.done||F.ex?'L':watched?'W':'')+F.n;if(w._tex&&w._key===key)return w._tex;
+  if(!TX.face)mkFaceTex();
+  const S=216,[c,x]=w._tex?[w._tex,w._tex.getContext('2d')]:mkCanvas(S,S);x.clearRect(0,0,S,S);
+  x.fillStyle='#1a0e08';x.fillRect(0,0,S,S);x.fillStyle='#5a3a1e';x.fillRect(4,4,S-8,S-8);x.fillStyle='#24140a';x.fillRect(10,10,S-20,S-20);
+  x.fillStyle='rgba(201,162,74,.75)';x.fillRect(4,4,S-8,3);x.fillRect(4,S-7,S-8,3);x.fillRect(4,4,3,S-8);x.fillRect(S-7,4,3,S-8);
+  const m=S*BOARD_M/BOARD_W,cell=(S-2*m)/3;
+  for(let r=0;r<3;r++)for(let q=0;q<3;q++){const cx=m+q*cell,cy=m+r*cell;x.fillStyle='#120a06';x.fillRect(cx+3,cy+3,cell-6,cell-6);x.strokeStyle='#3a2614';x.lineWidth=2;x.strokeRect(cx+3,cy+3,cell-6,cell-6);
+    const v=w.g[r*3+q],tex=w.done||F.ex?TX.face[3]:watched?TX.face[4]:TX.face[F.n===3?v:(v?2:0)];x.drawImage(tex,cx+7,cy+7,cell-14,cell-14);}
+  c._px=null;c._dirty=true;w._tex=c;w._key=key;return c;
+}
+function facePanels(role,T,out){
+  const F=M&&M.faces;if(!F)return;
+  F.w.forEach((w,k)=>{const watched=faceWatched(w)&&!w.done,tex=faceBoardTex(w,F,watched);
+    // the board's face sits just in front of the wall
+    const cx=w.x+w.dx*0.05,cy=w.y+w.dy*0.05,rx=-w.dy,ry=w.dx,h=BOARD_W/2;
+    out.push({panel:1,k:'fw'+k,tex,x:cx,y:cy,x0:cx-rx*h,y0:cy-ry*h,x1:cx+rx*h,y1:cy+ry*h,nx:-w.dx,ny:-w.dy,z:(isUp(w.x)?FH:0)+BOARD_Z,hgt:BOARD_W,glow:!!w.done,
+      aimFn:(u,v)=>{if(w.done||V.ph!=='seek')return null;const uu=(u*BOARD_W-BOARD_M)/(BOARD_W-2*BOARD_M),vv=(v*BOARD_W-BOARD_M)/(BOARD_W-2*BOARD_M);
+        if(uu<0||uu>=1||vv<0||vv>=1)return null;return {kind:'fc',i:k*9+Math.floor(vv*3)*3+Math.floor(uu*3),name:'a painted face'};}});});
+}
+// a thing that stands against a wall (mirror, clock, piano...): which wall, if it's close enough to one
+function wallFace(x,y){
+  const tx=Math.floor(x),ty=Math.floor(y);let best=null,bd=0.55;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(ty+dy)*M.W+tx+dx;if(j<0||j>=M.g.length||!M.g[j]||M.lowH[j]||doorAt[j]>=0)continue;
+    const d=dx?(dx>0?tx+1-x:x-tx):(dy>0?ty+1-y:y-ty);if(d<bd){bd=d;best={dx,dy,d};}}
+  return best;
+}
+// turn a sprite of a wall-standing thing into a flat panel on that wall (same picture, same size)
+function asPanel(o,wk){
+  if(!wk||!PT[wk]||!PT[wk].wall)return o;const wf=wallFace(o.x,o.y);if(!wf)return o;
+  const ex=wf.dx?(wf.dx>0?Math.floor(o.x)+1:Math.floor(o.x))-wf.dx*0.03:o.x,ey=wf.dy?(wf.dy>0?Math.floor(o.y)+1:Math.floor(o.y))-wf.dy*0.03:o.y;
+  const w=o.hgt*o.tex.width/o.tex.height,rx=-wf.dy,ry=wf.dx;
+  return Object.assign({},o,{panel:1,x:ex,y:ey,x0:ex-rx*w/2,y0:ey-ry*w/2,x1:ex+rx*w/2,y1:ey+ry*w/2,nx:-wf.dx,ny:-wf.dy});
 }
 // the walls through walls: progress for everyone (the hider gets distances and arrows), and the way out
 function facesMarks(fl,T,role){

@@ -206,7 +206,7 @@ function mkRiteTex(){
 // extra things in the view, for both renderers: plinths, relics, the altar, the way out, the Thing
 function extraSprites(role,T){
   const out=[];if(!M)return out;if(!TX.relic)mkRiteTex();
-  const R=M.rite;facesSprites(role,T,out);
+  const R=M.rite;
   if(R){const z=x=>isUp(x)?FH:0,hider=role==='hider',carrying=V&&V.rc>=0;
     R.relics.forEach((r,i)=>{out.push({k:'pl'+i,tex:TX.plinth,x:r.hx,y:r.hy,z:z(r.hx),hgt:.55,opt:{}});
       if(r.st===0)out.push({k:'rl'+i,tex:TX.relic[i],x:r.hx,y:r.hy,z:z(r.hx)+0.56,hgt:.18,opt:{glow:true,aim:hider&&!carrying&&V.ph==='seek'?{kind:'r',i,name:`the ${RELN[i]} (take it)`}:{kind:'r',i,name:`the ${RELN[i]}`}}});

@@ -117,6 +117,17 @@ function r3Sprite(key,tex,blend){
   if(blend==='add')m.blending=THREE.AdditiveBlending;
   s=new THREE.Sprite(m);s.userData.tex=tex;s.userData.blend=blend;R3.spr[key]=s;R3.scene.add(s);return s;
 }
+// a flat panel fixed to a wall (face boards, mirrors, clocks...): a plane facing out of the wall, not a billboard
+function r3Panel(key,tex){
+  let s=R3.spr[key];
+  if(s&&s.userData.panel){if(s.userData.tex!==tex){s.material.map=texFromCanvas(tex);s.material.needsUpdate=true;s.userData.tex=tex;}}
+  else{if(s)R3.scene.remove(s);const m=new THREE.MeshBasicMaterial({map:texFromCanvas(tex),alphaTest:0.5,side:THREE.FrontSide});
+    if(!R3.planeG){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],3));
+      g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.computeBoundingSphere();R3.planeG=g;}
+    s=new THREE.Mesh(R3.planeG,m);s.userData.panel=true;s.userData.tex=tex;R3.spr[key]=s;R3.scene.add(s);}
+  if(tex._dirty){texFromCanvas(tex).needsUpdate=true;tex._dirty=false;}
+  return s;
+}
 function render3Dgl(P,ang,feetZ,horOffC,role){
   initTextures();r3Init();AIM=null;R3.used=true;
   const T=now(),T3=THREE;FLK=0.95+0.05*Math.sin(T*13)*Math.sin(T*7.3);
@@ -144,7 +155,14 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
   R3.glow.position.copy(cam.position);R3.glow.distance=LT.amb*1.2;R3.glow.intensity=LT.ambK*(role==='seeker'?1.4:0.9);
   /* sprites: the same list as the classic view */
   const seen=new Set(),labels=[];
-  const put=(key,tex,x,y,z,hgt,opt={})=>{const s=r3Sprite(key,tex,opt.add?'add':opt.trans?'alpha':'');seen.add(key);const w=hgt*tex.width/tex.height;
+  const putPanel=(key,o)=>{const s=r3Panel(key,o.tex);seen.add(key);const w=Math.hypot(o.x1-o.x0,o.y1-o.y0);
+    s.position.set(toGround(o.x),o.z+o.hgt/2,o.y);s.rotation.set(0,Math.atan2(o.nx,o.ny),0);s.scale.set(w,o.hgt,1);s.visible=true;
+    s.userData.aim=o.aim||null;s.userData.aimFn=o.aimFn||null;
+    const dx=toGround(o.x)-gx,dy=o.y-gy,fw=dx*Math.cos(ang)+dy*Math.sin(ang),sd=-dx*Math.sin(ang)+dy*Math.cos(ang);
+    const b=light(Math.max(0.1,fw),Math.max(-1,Math.min(1,sd/(Math.max(0.1,fw)*0.66))),lmAt(o.x,o.y),LT.beam&&!LT.me?LT.beam[tileOf(o.x,o.y)]:0);
+    s.material.color.setScalar(o.glow?1:Math.min(1,b*1.05));return s;};
+  const put=(key,tex,x,y,z,hgt,opt={})=>{if(opt.wk){const pn=asPanel({x,y,z,hgt,tex,glow:opt.glow,aim:opt.aim},opt.wk);if(pn.panel)return putPanel(key,pn);}
+    const s=r3Sprite(key,tex,opt.add?'add':opt.trans?'alpha':'');seen.add(key);const w=hgt*tex.width/tex.height;
     s.position.set(toGround(x),z+hgt/2,y);s.scale.set(w,hgt,1);s.visible=true;s.userData.aim=opt.aim||null;
     if(!opt.noFog&&!opt.add&&!opt.raw){const dx=toGround(x)-gx,dy=y-gy,d=Math.hypot(dx,dy),fw=dx*Math.cos(ang)+dy*Math.sin(ang),sd=-dx*Math.sin(ang)+dy*Math.cos(ang);
       const b=light(Math.max(0.1,fw),Math.max(-1,Math.min(1,sd/(Math.max(0.1,fw)*0.66))),lmAt(x,y),LT.beam&&!LT.me?LT.beam[tileOf(x,y)]:0);s.material.color.setScalar(opt.glow?1:Math.min(1,b*1.05));}
@@ -152,8 +170,8 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
     s.material.opacity=opt.alpha==null?1:opt.alpha;
     if(opt.name)labels.push([opt.name,s,hgt,opt.col]);return s;};
   for(const id in V.ents){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e,rl=V.roles[id];
-    if(rl==='hider'&&e.p)put('e'+id,TX.prop[e.p],r.x,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:{kind:'h',name:PT[e.p].n},glow:e.p==='lamp'||e.p==='candelabra'});
-    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);put('e'+id,mm.tex,r.x+mm.dx,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:mm.aim,glow:e.p==='lamp'||e.p==='candelabra'});}
+    if(rl==='hider'&&e.p)put('e'+id,TX.prop[e.p],r.x,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:{kind:'h',name:PT[e.p].n},glow:e.p==='lamp'||e.p==='candelabra',wk:e.p});
+    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);put('e'+id,mm.tex,r.x+mm.dx,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:mm.aim,glow:e.p==='lamp'||e.p==='candelabra',wk:e.p});}
     else if(rl==='seeker'&&isPhantomMode()){let k=0;for(const s of phantomSprites(e,r,T)){
         put('e'+id+'_'+k,s.tex,r.x,r.y,s.z,s.hgt,{name:role==='hider'?null:V.names[id],col:ROLE[rl].c,trans:(s.alpha||1)<1,alpha:s.alpha||1});
         put('x'+id+'_'+k,s.eyes,r.x,r.y,s.z+0.001,s.hgt,{add:true}).position.addScaledVector(fwd,-0.01);k++;}}
@@ -165,7 +183,8 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
       if(V.ph==='seek'&&e.to&&e.bt>0&&!gh){const back=Math.atan2(P.y-r.y,P.x-r.x),off=angDiff(back,e.a);
         if(off<0.6){const kk=1-off/0.6;put('f'+id,TX.flare,r.x+Math.cos(e.a)*0.3+Math.cos(e.a+1.57)*0.17,r.y+Math.sin(e.a)*0.3+Math.sin(e.a+1.57)*0.17,ezAt(r.x,r.y)+0.5-0.12*kk-0.06,0.12+0.26*kk,{add:true,alpha:Math.min(1,kk*1.3)});}}}
     else put('e'+id,TX.fig[rl]||TX.fig.hider,r.x,r.y,ezAt(r.x,r.y),0.85,{name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
-  M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;put('p'+i,TX.prop[p.k],x,p.y,isUp(p.x)?FH:0,PT[p.k].h,{glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n}});});
+  M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;put('p'+i,TX.prop[p.k],x,p.y,isUp(p.x)?FH:0,PT[p.k].h,{glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n},wk:p.k});});
+  {const fp=[];facePanels(role,T,fp);for(const o of fp)putPanel(o.k,o);}
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);
       put('z'+i,(on?TX.bustLit:TX.bust)[s],b[0],b[1],(isUp(b[0])?FH:0)+0.55,.5,{glow:on,aim:{kind:'z',i,name:`bust marked with a ${SYMN[s]}`}});});
     if(pz.note)put('n0',TX.note,pz.note[0],pz.note[1],isUp(pz.note[0])?FH:0,.55,{aim:{kind:'n',name:noteText()}});}}
@@ -182,9 +201,9 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
   ren.render(R3.scene,cam);
   // what you're aiming at: the first thing the centre of the screen hits
   {const ray=R3.ray;ray.setFromCamera(new T3.Vector2(0,0),cam);ray.far=CFG.reach+0.4;
-    const cand=[...R3.solid];for(const key in R3.spr){const s=R3.spr[key];if(s.visible&&s.userData.aim)cand.push(s);}
+    const cand=[...R3.solid];for(const key in R3.spr){const s=R3.spr[key];if(s.visible&&(s.userData.aim||s.userData.aimFn))cand.push(s);}
     const hits=ray.intersectObjects(cand,false);
-    for(const h of hits){if(h.object.isSprite){if(h.object.userData.aim&&h.distance<=CFG.reach+0.2)AIM=Object.assign({d:h.distance},h.object.userData.aim);break;}else break;}}
+    for(const h of hits){const u=h.object.userData;if(h.object.isSprite||u.panel){const a=u.aimFn?(h.uv?u.aimFn(h.uv.x,1-h.uv.y):null):u.aim;if(a&&h.distance<=CFG.reach+0.2)AIM=Object.assign({d:h.distance},a);break;}else break;}}
   // name tags, drawn on the 2D layer
   const v=new T3.Vector3();
   for(const [n,s,hgt,col] of labels){v.copy(s.position);v.y+=hgt/2+0.08;const d=v.distanceTo(cam.position);v.project(cam);
