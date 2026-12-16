@@ -121,7 +121,6 @@ const faceWatched=w=>{if(!V)return false;for(const id of V.seekers||[]){const e=
 function facesSprites(role,T,out){
   const F=M&&M.faces;if(!F)return;if(!TX.face)mkFaceTex();
   F.w.forEach((w,k)=>{const watched=faceWatched(w)&&!w.done,z0=isUp(w.x)?FH:0;
-    out.push({k:'fb'+k,tex:TX.faceBoard,x:w.x+w.dx*0.04,y:w.y+w.dy*0.04,z:z0+0.36,hgt:0.92,opt:{}});
     for(let i=0;i<9;i++){const p=facePos(w,i),v=w.g[i];
       const tex=w.done||F.ex?TX.face[3]:watched?TX.face[4]:TX.face[F.n===3?v:(v?2:0)];
       const bob=w.done?Math.sin(T*9+i)*0.012:0;
