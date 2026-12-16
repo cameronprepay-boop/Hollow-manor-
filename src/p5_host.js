@@ -86,7 +86,8 @@ function startRound(){
       g.props=g.props.filter(p=>!g.riteInit.homes.concat([g.riteInit.al]).some(c=>isUp(c[0])===isUp(p.x)&&Math.hypot(c[0]-p.x,c[1]-p.y)<0.85));}
     // the faces: three walls of them, nothing standing in front
     g.facesInit=null;if(isFaces()){g.facesInit={w:placeFaces(m0,taken),n:facesN()};
-      g.props=g.props.filter(p=>!g.facesInit.w.some(w=>isUp(w.x)===isUp(p.x)&&Math.hypot(w.x-p.x,w.y-p.y)<1.25));}}
+      // nothing hung on the wall beside a face wall, and nothing standing close in front of it
+      g.props=g.props.filter(p=>!g.facesInit.w.some(w=>isUp(w.x)===isUp(p.x)&&Math.hypot(w.x-p.x,w.y-p.y)<(PT[p.k]&&PT[p.k].wall?2.6:1.7)));}}
   setMaze(g.props,g.candles);M.puzzle=g.puzzle;setRite(g.riteInit);setFaces(g.facesInit);g.thing=null;
   g.ents={};const sp=M.spawn;
   g.ents[g.hiderId]={x:sp.x,y:sp.y,a:-Math.PI/2,m:0,su:0,sc:0,p:null,r:-1};
