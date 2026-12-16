@@ -4874,41 +4874,42 @@ const ASY1=['#############################',
 '#FQZZZQJJ#XXXXXXXXX#EEEE#KKK#',
 '#F=ZZZ#JJ#XXXXXXXXX#EEEE#KKK#',
 '#############################'];
-// The Funeral Home: the third house. The parlour downstairs (chapel of rest, embalming, caskets, the crematorium),
-// the undertaker's flat upstairs. Extra legend: j steel slab (low), y wall of cold drawers, m the body lift.
+// The Funeral Home: the third house, built differently from the other two. No grand hall: the stairs climb inside
+// a walled stairwell, with a long back corridor and two narrow passages around it, small rooms off them, a dead-end
+// crematorium, and the undertaker's flat upstairs in a ring round the landing. Extra legend: j steel slab (low), y wall of cold drawers, m the body lift.
 const FUN0=['#############################',
-'#cCCCCCCc#HHHHHHHHH#KKKKKKKK#',
-'#CCCCCCCC#HHHHHHHHH#KKKKKKKK#',
-'#CCCCCCCC#HHHHHHHHHdKKKKKKKK#',
-'#CCCCCCCC#HHuuuuuHH#KKKKKKKK#',
-'#CCCCCCCCdHrSSSSSrH#KKKKKKKK#',
-'#CCCCCCCC#HrSSSSSrH#KKKKKKKK#',
-'#CCCCCCCC#HrSSSSSrH#KKKKKKKK#',
-'######d###HrSSSSSrH#====d===#',
-'#BBBBBBBB#HrSSSSSrH#GGGGGGGG#',
-'#BBBBBBBy#HHHHHHHHH#GGGGGGGG#',
-'#BBjjBBBy#HpHHHHHpH#GGGGGGGGf',
-'#BBBBBBBydHHHHHHHHHdGGGGGGGG#',
-'#BBjjBBBy#HHHHHHHHH#GGGGGGGG#',
-'#BBBBBBBB#HpHHHHHpH#jGGGGGGG#',
-'#mBBBBBBB#HHHHHHHHH#GGGGGGGG#',
+'#RRRRRRRRRRRRRRRRRRRRRRRRRRR#',
+'#RRRRRRRRRRRRRRRRRRRRRRRRRRR#',
+'##d####d##R#######R####d#####',
+'#VVVV#WWW#R#######R#KKKKKKKK#',
+'#VVVV#WWW#R#SSSSS#R#KKKKKKKK#',
+'#VVVVdWWWdR#SSSSS#RdKKKKKKKK#',
+'#VVVV#WWW#R#SSSSS#R#KKKKKKKK#',
+'#VVVV#WWW#R#SSSSS#R#KKKKKKKK#',
+'###d######d#SSSSS#d##d#######',
+'#cCCCCCCc#HHHHHHHHH#yBBB#GGG#',
+'#CCCCCCCC#HHHHHHHHH#yjjB#GGG#',
+'#CCCCCCCCdHHHHHHHHHdyBBB#GGGf',
+'#CCCCCCCC#HpHHHHHpH#yBBBdGGG#',
+'#CCCCCCCC#HHHHHHHHH#BBjB#GGG#',
+'#CCCCCCCC#HHHHHHHHH#mBBB#GGG#',
 '#############################'];
 const FUN1=['#############################',
-'#LLLLLLLc#AAAAAAAAA#FFFFFFFF#',
-'#LLLLLLLLdAAAAAAAAA#FFFFFFFF#',
-'#LLLLLLLL#AAAAAAAAAdFFFFFFFF#',
 '#LLLLLLLL#AAAAAAAAA#FFFFFFFF#',
-'#LLLLLLLL#AATTTTTAA#FFFFFFFF#',
-'#LLLLLLLL#AwOOOOOwA#FFFFFFFF#',
-'#LLLLLLLLdAwOOOOOwA#==d=====#',
-'#==d=====#AwOOOOOwA#VVVVVVVV#',
-'#NNNNNNNN#AwOOOOOwAdVVVVVVVV#',
-'#hhNNNNNN#d#######d#VVVVVVVV#',
-'#hhNNNNNN#XXXXXXXXX#VVVVVVVV#',
-'#####NNNN#XXXXXXXXX#VVVVVVVV#',
-'#YYYdNNNNdXXXXjjXXXdVVVVVVVV#',
-'#YYY#NNNN#XXXXXXXXX#VVVVVVVV#',
-'#mYY#NNNN#XXXXXXXXX#VVVVVVVV#',
+'#LLLLLLLL#AAAAAAAAAdFFFFFFFF#',
+'#LLLLLLLLdAAAAAAAAA#FFFFFFFF#',
+'#LLLLLLLL#AAAAAAAAA#FFFFFFFF#',
+'#LLLLLLLL#A#TTTTT#A#FFFFFFFF#',
+'###d######A#OOOOO#A#####d####',
+'#NNNN#UUU#A#OOOOO#A#MMMMMMMM#',
+'#hhNN#UUU#A#OOOOO#A#MMMMMMMM#',
+'#hhNNdUUU#A#OOOOO#A#MMMMMMMM#',
+'#NNNN#UUU#d#######d#MMMMMMMM#',
+'#NNNN#UUU#XXXXXXXXX##d####d##',
+'#NNNN#####XXXXXXXXX#YYY#ZZZZ#',
+'#NNNN#PPPdXXXXjjXXXdYYY#ZZZZ#',
+'#NNNN#PPP#XXXXXXXXX#YYY#ZZZZ#',
+'#NNNN#PPP#XXXXXXXXX#mYY#ZZZZ#',
 '#############################'];
 const FW=29,OX=31; // the upstairs floor is stored to the right of the ground floor in one shared grid, but drawn directly above it
 const FH=1.5; // floor-to-floor height: the stairs climb exactly this much
@@ -4950,6 +4951,11 @@ const THEMES={
   bodystore:{n:'Body Store',w:['#4a4e4a','#5e625c'],p:'asy',f:'#3a3c3a',ft:2,props:['shroud','crate','bucket']},
   workshop:{n:'Coffin Workshop',w:['#4a3a28','#5e4a34'],p:'stripe',f:'#5a4630',ft:0,props:['casket','casket','casket','crate','crate','crate','barrel','bucket','stool','stool','lamp']},
   flowers:{n:'Flower Room',w:['#3a4a34','#4e6046'],p:'stripe',f:'#3e3a2e',ft:2,props:['wreath','wreath','wreath','wreath','lilies','lilies','lilies','plant','plant','vase','vase','bucket','bucket']},
+  corridor:{n:'Back Corridor',w:['#241c20','#32282e'],p:'stripe',f:'#2a2018',ft:1,props:['chair','chair','lilies','clock','mirror','wreath','vase','mannequin','urn']},
+  viewing:{n:'Viewing Room',w:['#2e1e30','#40284a'],p:'damask',f:'#3a2018',ft:4,props:['casket','chair','chair','chair','lilies','lilies','candelabra','wreath']},
+  viewing2:{n:'Family Viewing Room',w:['#1e2430','#2a3242'],p:'damask',f:'#2a2018',ft:1,props:['casket','chair','chair','armchair','lilies','candelabra','doll','mirror']},
+  bathroom:{n:'Bathroom',w:['#4e5c58','#6a7a74'],p:'tile',f:'#3a3c3a',ft:2,props:['bathtub','mirror','bucket','stool','mop','jar']},
+  closet:{n:'Linen Cupboard',w:['#3a3028','#4a3e32'],p:'stripe',f:'#2e2418',ft:1,props:['shroud','crate','bucket']},
   mourning:{n:'Mourning Room',w:['#16141a','#24202a'],p:'damask',f:'#2a2018',ft:1,props:['chair','chair','chair','chair','mirror','mirror','candelabra','doll','doll','clock','mannequin','armchair','casket']},
   office:{n:'Warden\'s Office',w:['#2a1712','#3c2219'],p:'stripe',f:'#2e2018',ft:1,props:['books','books','candelabra','globe','typewriter','filing'],secret:1}
 };
@@ -4970,12 +4976,13 @@ const MAPS={
       other:[[7.5,6.5],[22.5,3.5],[25.5,13.5],[OX_+14.5,14.5],[OX_+5.5,5.5],[4.5,13.5],[OX_+22.5,4.5],[OX_+26.5,2.5]]}}
 };
 MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
-  rooms:[['C','chapelrest'],['HS','reception'],['K','showroom'],['B','embalming'],['AT','ulanding'],['L','parlour'],['N','ubed'],['Y','bodystore'],['X','workshop'],['F','flowers'],['V','mourning'],['G','crematorium']],
-  chand:[[14.5,12.5],[4.5,12.5],[23.5,12],[OX_+14.5,2.5],[OX_+4.5,4],[OX_+14.5,13]],lamp:'bulb',walls:'thick',
-  rugs:[[0,4,1,5,7,4],[1,3,3,6,5,4],[1,22,10,25,13,5]],nCandles:5,
-  candles:{always:[[14.5,2.5],[OX_+2.5,14.5]],pair:[[OX_+26.5,14.5],[OX_+26.5,8.5]],
-    other:[[2.5,3.5],[6.5,14.5],[25.5,2.5],[22.5,13.5],[OX_+5.5,2.5],[OX_+6.5,14.5],[OX_+14.5,14.5],[OX_+25.5,2.5]]},
-  altar:[4.5,2.5],exits:[[27.5,13.5],[1.5,9.5],[OX_+27.5,1.5],[OX_+1.5,1.5]]};
+  rooms:[['R','corridor'],['HS','reception'],['C','chapelrest'],['K','showroom'],['AT','ulanding'],['V','viewing'],['W','viewing2'],['B','embalming'],['G','crematorium'],
+    ['L','parlour'],['N','ubed'],['U','bathroom'],['P','closet'],['X','workshop'],['F','flowers'],['M','mourning'],['Y','bodystore'],['Z','records']],
+  chand:[[14.5,12.5],[14.5,1.5],[22,12.5],[OX_+14.5,2.5],[OX_+14.5,12],[OX_+7,9]],lamp:'bulb',walls:'thick',
+  rugs:[[0,4,10,5,15,4],[0,12,11,16,14,5],[1,3,2,6,4,4],[1,22,8,25,9,5]],nCandles:5,
+  candles:{always:[[26.5,14.5],[OX_+25.5,13.5]],pair:[[2.5,6.5],[7.5,5.5]],
+    other:[[14.5,1.5],[4.5,14.5],[24.5,5.5],[21.5,12.5],[OX_+4.5,2.5],[OX_+2.5,12.5],[OX_+14.5,14.5],[OX_+24.5,8.5],[OX_+24.5,2.5],[OX_+7.5,9.5]]},
+  altar:[4.5,11.5],exits:[[27.5,1.5],[26.5,14.5],[OX_+1.5,15.5],[OX_+27.5,1.5],[OX_+26.5,14.5]]};
 // The Rite on the other houses: where the altar stands and where the way out can open
 Object.assign(MAPS.manor,{altar:[2.5,13.5],exits:[[27.5,1.5],[OX_+26.5,15.5],[OX_+1.5,1.5],[27.5,15.5]]});
 Object.assign(MAPS.asylum,{altar:[OX_+14.5,13.5],exits:[[26.5,15.5],[3.5,1.5],[OX_+5.5,1.5],[OX_+20.5,15.5]]});
@@ -5104,7 +5111,7 @@ function placeCandles(m){
     if(Math.random()<0.35)out.push(...C.pair.map(c=>c.slice()));
     const nc=MP.nCandles||CFG.candles;for(const c of shuffle(C.other.slice().concat(out.length<4?[C.pair[0]]:[]))){if(out.length>=nc)break;out.push(c.slice());}
     const si=m.rooms.findIndex(r=>THEMES[r.t].secret),st=[],taken=new Set(m.props.map(p=>Math.floor(p.y)*m.W+Math.floor(p.x)));
-    for(let i=0;i<m.W*m.H;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%m.W+.5,Math.floor(i/m.W)+.5,2]);
+    if(si>=0)for(let i=0;i<m.W*m.H;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%m.W+.5,Math.floor(i/m.W)+.5,2]); // no hidden room, no black candle
     if(st.length)out.push(st[Math.random()*st.length|0]);
     return out;}
   const W=m.W,N=W*m.H,isDoor=new Uint8Array(N);m.doors.forEach(d=>isDoor[d.y*W+d.x]=1);
@@ -5117,7 +5124,7 @@ function placeCandles(m){
     if(c.length)out.push(c[Math.random()*c.length|0]);}
   // the hidden study holds a black candle that counts double
   const si=m.rooms.findIndex(r=>THEMES[r.t].secret),st=[];
-  for(let i=0;i<N;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%W+.5,Math.floor(i/W)+.5,2]);
+  if(si>=0)for(let i=0;i<N;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%W+.5,Math.floor(i/W)+.5,2]);
   if(st.length)out.push(st[Math.random()*st.length|0]);
   return out;
 }
@@ -6684,6 +6691,8 @@ function botHider(g,t,dt,id,e,b){
   const seekers=g.seekers.map(s=>g.ents[s]).filter(s=>!s.p), // a mimicking seeker gives nothing away
     near=r=>seekers.some(s=>dist3(s,e)<r),spotted=seekers.some(s=>sees(s,e,7)),lv=botLv();
   const speed=CFG.hSpeed*(t<e.su?CFG.sprintMul:1);
+  // the Thing is charging at it: run, the other way
+  if(g.thing&&g.thing.mode==='chase'&&g.thing.tgt===id&&b.mode!=='bolt'){if(b.mode!=='flee'||t>b.until){b.mode='flee';b.until=t+3;const T2=g.thing,far=walkable().filter(i=>{const x=i%M.W+.5,y=Math.floor(i/M.W)+.5;return Math.hypot(x-T2.x,y-T2.y)>8;});if(far.length){const i=rndOf(far);botPath(b,e,i%M.W+.5,Math.floor(i/M.W)+.5);}hostAction(id,{a:'become',i:-1});if(t>=e.sc)hostAction(id,{a:'sprint'});}}
   // just burst out of a disguise: run for it, away from the seekers, until hiding is possible again
   if(t<(e.lock||0)){
     if(b.mode!=='bolt'){b.mode='bolt';g.lightI=-1;const far=walkable().filter(i=>{const x=i%M.W+.5,y=Math.floor(i/M.W)+.5;return seekers.every(s=>Math.hypot(x-s.x,y-s.y)>8||isUp(x)!==isUp(s.x));});
@@ -6857,39 +6866,56 @@ function riteSnapIn(m){
 }
 
 /* ---------- The Thing (host) ---------- */
-const TH={walk:1.45,hunt:2.45,hear:8,voice:9,stun:4,rest:14};
+const TH={walk:1.6,hunt:2.9,chase:3.5,hear:9,voice:10,sight:8,stun:5,rest:10,lose:2.5};
 function thingStart(g,t){
   g.thing=null;if(!CFG.thing)return;
   // it appears wherever is furthest from everyone
   const w=walkable();let best=null,bd=-1;
   for(let k=0;k<60;k++){const i=rndOf(w),x=i%M.W+.5,y=Math.floor(i/M.W)+.5;let d=1e9;
     for(const id in g.ents){const e=g.ents[id];d=Math.min(d,isUp(e.x)===isUp(x)?Math.hypot(e.x-x,e.y-y):14);}if(d>bd){bd=d;best=[x,y];}}
-  if(best)g.thing={x:best[0],y:best[1],a:0,m:0,mode:'wander',until:t+3,rest:t+4,cool:0,b:{path:[],wp:0}};
+  if(best)g.thing={x:best[0],y:best[1],a:0,m:0,mode:'wander',until:t+3,rest:t+4,cool:0,roarT:-99,b:{path:[],wp:0}};
+}
+// can it see this person? A disguised hider keeping still, or a mimicking seeker, is just furniture to it
+function thingSees(T,e,role){
+  if(isUp(e.x)!==isUp(T.x))return false;if(e.p&&(role==='seeker'||!(e.m>0)))return false;
+  const d=Math.hypot(e.x-T.x,e.y-T.y);if(d>TH.sight)return false;const ang=Math.atan2(e.y-T.y,e.x-T.x);
+  if(d>2.5&&Math.abs(Math.atan2(Math.sin(ang-T.a),Math.cos(ang-T.a)))>1.3)return false;
+  return castRay(T.x,T.y,ang,d)>=d-0.3;
 }
 function thingTick(g,t){
   const T=g.thing;if(!T)return;const dt=Math.min(0.1,t-(T.lt||t));T.lt=t;const b=T.b;T.m=0;
-  // what it hears: the hider's footsteps, anyone sprinting, anyone talking on the mic, the altar bell
-  let src=null,best=1e9;
-  const hear=(x,y,r,w)=>{if(isUp(x)!==isUp(T.x))return;const d=Math.hypot(x-T.x,y-T.y);if(d>r)return;if(d/w<best){best=d/w;src={x,y};}};
-  if(t>=T.rest){
+  // eyes first: someone in sight gets charged
+  if(t>=T.rest&&t>=(T.lookT||0)){T.lookT=t+0.2;let tgt=null,bd=1e9;
+    for(const id in g.ents){const e=g.ents[id];if(thingSees(T,e,g.roles[id])){const d=Math.hypot(e.x-T.x,e.y-T.y);if(d<bd){bd=d;tgt=id;}}}
+    if(tgt){if(T.mode!=='chase'&&t-T.roarT>6){T.roarT=t;hostBroadcast({t:'thing',ev:'roar',x:Math.round(T.x*10)/10,y:Math.round(T.y*10)/10});}
+      T.mode='chase';T.tgt=tgt;T.seenT=t;}}
+  if(T.mode==='chase'){const e=g.ents[T.tgt];
+    if(!e||t-T.seenT>TH.lose){T.mode='hunt';if(e)botPath(b,T,e.x,e.y);}
+    else if(t>=(T.pathT||0)){T.pathT=t+0.35;botPath(b,T,e.x,e.y);}}
+  // ears: the hider's footsteps, anyone sprinting, anyone talking on the mic, the altar bell
+  if(T.mode!=='chase'&&t>=T.rest){let src=null,best=1e9;
+    const hear=(x,y,r,w)=>{if(isUp(x)!==isUp(T.x))return;const d=Math.hypot(x-T.x,y-T.y);if(d>r)return;if(d/w<best){best=d/w;src={x,y};}};
     for(const n of g.noise)if(t-n.t<0.6)hear(n.x,n.y,TH.hear,1);
     for(const id in g.ents){const e=g.ents[id],inp=H.inputs[id]||{};if(inp.vo&&!isBot(id))hear(e.x,e.y,TH.voice,1.4);if(t<e.su&&e.m>0)hear(e.x,e.y,TH.hear,1.1);}
-    if(g.clue&&t-g.clue.t<0.5&&g.clue.kind==='bell')hear(g.clue.x,g.clue.y,40,3);}
-  if(src&&(T.mode!=='hunt'||t-(T.heardT||0)>0.8)){T.heardT=t;T.mode='hunt';botPath(b,T,src.x,src.y);}
-  if(!botWalk(b,T,dt,T.mode==='hunt'?TH.hunt:TH.walk,t)){
+    if(g.clue&&t-g.clue.t<0.5&&g.clue.kind==='bell')hear(g.clue.x,g.clue.y,40,3);
+    if(src&&(T.mode!=='hunt'||t-(T.heardT||0)>0.8)){T.heardT=t;T.mode='hunt';botPath(b,T,src.x,src.y);}}
+  const sp=T.mode==='chase'?TH.chase:T.mode==='hunt'?TH.hunt:TH.walk;
+  if(!botWalk(b,T,dt,sp,t)){
     if(T.mode==='hunt'){T.mode='linger';T.until=t+1.5+Math.random()*2;}
-    else if(t>=T.until){T.mode='wander';T.until=t+2+Math.random()*3;const w=walkable(),same=w.filter(i=>isUp(i%M.W)===isUp(T.x)),pool=Math.random()<0.75&&same.length?same:w,i=rndOf(pool);botPath(b,T,i%M.W+.5,Math.floor(i/M.W)+.5);}
-    T.a+=dt*0.7;}
-  // touching someone
+    else if(T.mode!=='chase'&&t>=T.until){T.mode='wander';T.until=t+2+Math.random()*3;const w=walkable(),same=w.filter(i=>isUp(i%M.W)===isUp(T.x)),pool=Math.random()<0.75&&same.length?same:w,i=rndOf(pool);botPath(b,T,i%M.W+.5,Math.floor(i/M.W)+.5);}
+    T.a+=dt*0.9;}
+  // reaching someone
   if(t<T.cool)return;
   for(const id in g.ents){const e=g.ents[id],role=g.roles[id];if(dist3(e,T)>0.85)continue;
-    if(role==='hider'){if(e.p&&!(e.m>0))continue; // a still object is nothing to it
-      if(g.st)g.st.th=(g.st.th||0)+1;T.cool=t+TH.rest;T.rest=t+TH.rest;T.mode='wander';T.until=t;g.clue={x:e.x,y:e.y,t,kind:'thing'};
+    if(role==='hider'){if(e.p&&!(e.m>0))continue;
+      // it tears them out of hiding: no disguise for a few seconds, the seekers get the chase arrow and their room
+      if(g.st)g.st.th=(g.st.th||0)+1;e.p=null;e.lock=t+4;g.chaseUntil=Math.max(g.chaseUntil||0,t+4);if(isRite())riteDrop(g,e);
+      T.cool=t+TH.rest;T.rest=t+TH.rest;T.mode='wander';T.until=t;g.clue={x:e.x,y:e.y,t,kind:'thing'};
       hostBroadcast({t:'thing',ev:'hider',x:Math.round(e.x*10)/10,y:Math.round(e.y*10)/10,room:roomAt(e.x,e.y)});return;}
-    if(e.p)continue; // a mimicking seeker is just an object too
-    if(g.st)g.st.ts=(g.st.ts||0)+1;e.stun=t+TH.stun;T.cool=t+6;T.rest=t+6;T.mode='wander';T.until=t;hostBroadcast({t:'thing',ev:'seeker',by:id});return;}
+    if(e.p)continue;
+    if(g.st)g.st.ts=(g.st.ts||0)+1;e.stun=t+TH.stun;T.cool=t+9;T.rest=t+9;T.mode='wander';T.until=t;hostBroadcast({t:'thing',ev:'seeker',by:id});return;}
 }
-const thingSnap=g=>g.thing?[Math.round(g.thing.x*100)/100,Math.round(g.thing.y*100)/100,Math.round(g.thing.a*100)/100,g.thing.mode==='hunt'?1:0,g.thing.m>0?1:0]:0;
+const thingSnap=g=>g.thing?[Math.round(g.thing.x*100)/100,Math.round(g.thing.y*100)/100,Math.round(g.thing.a*100)/100,g.thing.mode==='chase'?2:g.thing.mode==='hunt'?1:0,g.thing.m>0?1:0]:0;
 
 /* ---------- bots and the rite ---------- */
 // the hider bot: fetch the relics in the note's order, lay them on the altar, then run for the way out.
@@ -6946,7 +6972,7 @@ function mkRiteTex(){
     x.fillStyle='rgba(235,255,245,.9)';x.beginPath();x.moveTo(12,78);x.lineTo(12,22);x.arc(24,22,12,Math.PI,0);x.lineTo(36,78);x.closePath();x.fill();TX.exitDoor=c;}
   // the Thing: very tall and thin, arms to its knees, a long pale face with nothing in it but a mouth.
   // The face is drawn twice: once on the body, once alone as a faint glow, so it shows in a dark room
-  const thingFig=(f,glowOnly)=>{const [c,x]=mkCanvas(56,128);const sw=f?4:-4;x.lineCap='round';x.lineJoin='round';
+  const thingFig=(f,glowOnly,red)=>{const [c,x]=mkCanvas(56,128);const sw=f?4:-4;x.lineCap='round';x.lineJoin='round';
     if(!glowOnly){
       x.strokeStyle='#1c181a';x.lineWidth=6;x.beginPath();x.moveTo(23,66);x.lineTo(20+sw,96);x.lineTo(18-sw*.5,126);x.moveTo(33,66);x.lineTo(36-sw,96);x.lineTo(38+sw*.5,126);x.stroke();
       x.strokeStyle='#4a4246';x.lineWidth=1.5;x.beginPath();x.moveTo(22,68);x.lineTo(19+sw,96);x.moveTo(34,68);x.lineTo(37-sw,96);x.stroke();
@@ -6954,12 +6980,13 @@ function mkRiteTex(){
       x.strokeStyle='#4e464a';x.lineWidth=1.2;for(let k=0;k<5;k++){x.beginPath();x.moveTo(20,33+k*5);x.quadraticCurveTo(28,36+k*5,36,33+k*5);x.stroke();}
       x.strokeStyle='#1c181a';x.lineWidth=4.5;x.beginPath();x.moveTo(16,28);x.lineTo(9+sw*.4,56);x.lineTo(7,84);x.lineTo(5,100);x.moveTo(40,28);x.lineTo(47-sw*.4,56);x.lineTo(49,84);x.lineTo(51,100);x.stroke();
       x.strokeStyle='#2a2427';x.lineWidth=1.6;for(const [a,b] of [[5,100],[51,100]])for(let k=-2;k<=2;k++){x.beginPath();x.moveTo(a,b);x.lineTo(a+k*2.2,b+10);x.stroke();}}
-    x.fillStyle=glowOnly?'rgba(230,220,205,.55)':'#d6cdbf';x.beginPath();x.ellipse(28,13,8.5,12.5,0,0,7);x.fill();
+    x.fillStyle=glowOnly?(red?'rgba(255,70,50,.5)':'rgba(230,220,205,.55)'):'#d6cdbf';x.beginPath();x.ellipse(28,13,8.5,12.5,0,0,7);x.fill();
+    if(red){x.fillStyle='rgba(255,40,20,.95)';x.beginPath();x.ellipse(24,9,1.6,2,0,0,7);x.ellipse(32,9,1.6,2,0,0,7);x.ellipse(28,18,2.4,5,0,0,7);x.fill();return c;}
     x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.ellipse(24,9,2.8,3.8,0,0,7);x.ellipse(32,9,2.8,3.8,0,0,7);x.fill();
     x.fillStyle='#1a0406';x.beginPath();x.ellipse(28,18,3.6,6.5,0,0,7);x.fill();
     if(!glowOnly){x.fillStyle='#e8e0cc';for(let k=-2;k<=2;k++){x.fillRect(27.3+k*1.3,12.2,0.8,2.2);x.fillRect(27.3+k*1.3,22.3,0.8,2);}}
     return c;};
-  TX.thing=[0,1].map(f=>thingFig(f,false));TX.thingGlow=thingFig(0,true);
+  TX.thing=[0,1].map(f=>thingFig(f,false));TX.thingGlow=thingFig(0,true);TX.thingRed=thingFig(0,true,true);
 }
 // extra things in the view, for both renderers: plinths, relics, the altar, the way out, the Thing
 function extraSprites(role,T){
@@ -6973,8 +7000,11 @@ function extraSprites(role,T){
       else if(r.st===1&&V){const h=V.ents[V.hiderId],p=h&&(V.hiderId===NET.me?PRED:(RP[V.hiderId]||h));if(p&&V.hiderId!==NET.me)out.push({k:'rl'+i,tex:TX.relic[i],x:p.x,y:p.y,z:ezAt(p.x,p.y)+0.42,hgt:.16,opt:{glow:true}});}});
     out.push({k:'alt',tex:TX.altar,x:R.al[0],y:R.al[1],z:z(R.al[0]),hgt:.5,opt:{aim:hider&&carrying?{kind:'al',name:'the altar'}:{kind:'al',name:'the altar'}}});
     if(R.ex)out.push({k:'exd',tex:TX.exitDoor,x:R.ex[0],y:R.ex[1],z:z(R.ex[0]),hgt:1.15,opt:{noFog:true,add:true,alpha:0.75+0.25*Math.sin(T*3)}});}
-  const th=V&&V.thing;if(th){const fr=th[4]&&Math.floor(T*(th[3]?4:2.6))%2?1:0,z=ezAt(th[0],th[1]);out.push({k:'thing',tex:TX.thing[fr],x:th[0],y:th[1],z,hgt:1.5,opt:{}});
-    out.push({k:'thingG',tex:TX.thingGlow,x:th[0],y:th[1],z:z+0.002,hgt:1.5,opt:{add:true,alpha:0.55+0.15*Math.sin(T*2)}});}
+  const th=V&&V.thing;if(th){const ch=th[3]===2,fr=th[4]&&Math.floor(T*(ch?6:th[3]?4:2.6))%2?1:0,z=ezAt(th[0],th[1]);
+    // charging: it rears up taller, twitches, and its face burns red
+    const tw=ch?(Math.random()-.5)*0.09:Math.sin(T*1.7)*0.01,h=ch?1.66:1.5,tx=th[0]+Math.cos(th[2]+1.57)*tw,ty=th[1]+Math.sin(th[2]+1.57)*tw;
+    out.push({k:'thing',tex:TX.thing[fr],x:tx,y:ty,z,hgt:h,opt:{}});
+    out.push({k:'thingG',tex:ch?TX.thingRed:TX.thingGlow,x:tx,y:ty,z:z+0.002,hgt:h,opt:{add:true,alpha:ch?0.8+0.2*Math.random():0.55+0.15*Math.sin(T*2)}});}
   return out;
 }
 // relics and the altar through walls on your floor. The hider gets distances and arrows; seekers only see full plinths
@@ -7059,11 +7089,26 @@ function riteMsg(m){
 }
 function thingMsg(m){
   if(!V)return;const r=myRole();
-  if(m.ev==='hider'){const [v,p]=spatial(m.x,m.y);scream(Math.max(0.45,v),p,false);
-    if(r==='hider'){buzz([100,50,200]);V.shake=now()+0.6;V.shakeK=0.8;brief('The Thing found you and you screamed. The seekers know where you are!',4.5,'#ff8a8a');}
+  if(m.ev==='roar'){const [v,p]=spatial(m.x,m.y);SFX.roar(Math.max(0.25,v),p);if(PRED&&isUp(m.x)===isUp(PRED.x)){V.shake=now()+0.7;V.shakeK=0.6*v;buzz([60,40,60]);}}
+  if(m.ev==='hider'){const [v,p]=spatial(m.x,m.y);SFX.roar(Math.max(0.5,v),p);scream(Math.max(0.45,v),p,false);
+    if(r==='hider'){buzz([100,50,200]);V.shake=now()+0.8;V.shakeK=1;V.thingHit=now();brief('The Thing tore you out of hiding! You screamed: the seekers know where you are. Run!',4.5,'#ff8a8a');}
     else{toast(`A scream! The Thing found the hider · ${roomLabel(m.room)}`);V.reveal={room:m.room,until:now()+5};}}
   else if(m.ev==='seeker'){if(m.by===NET.me){buzz([200,80,200]);V.shake=now()+0.5;V.shakeK=0.9;V.thingHit=now();SFX.slam(1,0);brief('The Thing knocked you down!',3,'#ff8a8a');}
     else{const e=V.ents[m.by];if(e){const [v,p]=spatial(e.x,e.y);SFX.slam(v,p);}if(r==='seeker')toast(`The Thing knocked ${V.names[m.by]||'your partner'} down!`);}}
+}
+SFX.roar=(v,pan)=>{tone(58,1.7,{type:'sawtooth',vol:.42*v,slide:-20,att:.12,pan});tone(87,1.5,{type:'square',vol:.16*v,slide:-32,att:.1,pan});tone(176,1.2,{type:'sawtooth',vol:.12*v,slide:-70,att:.06,pan});
+  noise(1.6,{type:'bandpass',freq:750,to:220,q:1.4,vol:.55*v,pan});noise(0.6,{type:'lowpass',freq:320,vol:.7*v,pan});noise(1.2,{type:'highpass',freq:2600,vol:.08*v,at:.2,pan});};
+// close to it: the picture darkens at the edges, red creeps in, static flickers, and your heart pounds
+function thingDread(T){
+  const th=V&&V.thing;if(V.thingHit&&T-V.thingHit<0.5){ctx.fillStyle=`rgba(160,0,0,${0.6*(1-(T-V.thingHit)/0.5)})`;ctx.fillRect(0,0,CW,CH);}
+  if(!th||!PRED||isUp(th[0])!==isUp(PRED.x)){V.dread=Math.max(0,(V.dread||0)-0.03);}
+  else{const d=Math.hypot(th[0]-PRED.x,th[1]-PRED.y),want=d<10?Math.min(1,(1-d/10)*(th[3]===2?1.4:th[3]===1?1.1:0.8)):0;V.dread=(V.dread||0)+(want-(V.dread||0))*0.08;}
+  const k=V.dread||0;if(k<0.02)return;
+  const g=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*(0.45-0.25*k),CW/2,CH/2,Math.max(CW,CH)*0.72);
+  g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(0.6,`rgba(40,0,0,${0.35*k})`);g.addColorStop(1,`rgba(0,0,0,${0.85*k})`);ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+  if(Math.random()<0.25*k){ctx.fillStyle=`rgba(255,255,255,${0.05*k})`;for(let i=0;i<6;i++)ctx.fillRect(0,Math.random()*CH|0,CW,1+Math.random()*2|0);}
+  if(Math.random()<0.04*k){ctx.fillStyle=`rgba(0,0,0,${0.5*k})`;ctx.fillRect(0,0,CW,CH);} // the lights stutter
+  const gap=1.15-0.75*k;if(T-(V.dreadBeat||0)>gap){V.dreadBeat=T;SFX.beat(0.35+0.65*k);if(k>0.5)buzz(25);}
 }
 // its footsteps and breathing, heard from the same floor
 function thingAudio(T){
@@ -7753,7 +7798,7 @@ function draw3D(role,myE){
   if(V.flashW){const k=1-(T-V.flashW)/CFG.flash;if(k>0){ctx.fillStyle=`rgba(255,250,235,${Math.min(0.92,k*1.15)})`;ctx.fillRect(0,0,CW,CH);}else V.flashW=0;}
   const R=Math.min(CW,CH)*0.2,fl=isUp(PRED.x);
   if(V.screamAt&&T<V.screamAt.until&&isUp(V.screamAt.x)===fl&&role==='hider')chevron(relAng(V.screamAt.x,V.screamAt.y,PRED,myAng),'255,60,60',Math.min(1,V.screamAt.until-T),26,R*1.3);
-  if(M.rite&&(role==='hider'||V.ph==='seek'))riteMarks(fl,T,role);thingAudio(T);
+  if(M.rite&&(role==='hider'||V.ph==='seek'))riteMarks(fl,T,role);thingAudio(T);thingDread(T);
   if(role==='hider'&&!V.hold)candleMarks(fl,T);
   else if(role==='seeker'&&V.ph==='seek'&&!isPhantomMode())candleMarks(fl,T,true);
   // the chase: seekers get an arrow to the hider until they can hide again
@@ -8223,7 +8268,7 @@ function drawMap(role,result,eyes){
   ctx.font=`700 ${Math.max(11,s*.6)}px 'Chakra Petch',sans-serif`;ctx.textAlign='center';ctx.fillStyle='#e8d9b8bb';
   {const [a]=toScreen(FW/2,0),[b]=toScreen(OX+FW/2,0),yy=toScreen(0,0)[1]-s*.35;ctx.fillText('DOWNSTAIRS',a,yy);ctx.fillText('UPSTAIRS',b,yy);}
   ctx.font=`600 ${Math.max(9,s*.4)}px 'Chakra Petch',sans-serif`;ctx.fillStyle='#ffffff55';
-  M.rooms.forEach(r=>{if((THEMES[r.t].secret&&!(M.puzzle&&M.puzzle.open))||r.t==='passage')return;const [rx,ry]=toScreen(r.x,r.t==='hall'||r.t==='dayroom'||r.t==='reception'?14:r.t==='landing'||r.t==='upperhall'||r.t==='ulanding'?7.5:r.y);ctx.fillText(THEMES[r.t].n.toUpperCase(),rx,ry);});
+  M.rooms.forEach(r=>{if((THEMES[r.t].secret&&!(M.puzzle&&M.puzzle.open))||r.t==='passage')return;const [rx,ry]=toScreen(r.x,r.t==='hall'||r.t==='dayroom'||r.t==='reception'?14:r.t==='landing'||r.t==='upperhall'?7.5:r.y);ctx.fillText(THEMES[r.t].n.toUpperCase(),rx,ry);});
   for(const [x,y] of M.chand){const [cx,cy]=toScreen(x,y);ctx.fillStyle='rgba(255,210,120,.5)';ctx.beginPath();ctx.arc(cx,cy,s*.25,0,7);ctx.fill();}
   for(const i of (M.lifts||[])){const [lx,ly]=toScreen(i%M.W+.5,Math.floor(i/M.W)+.5);ctx.fillStyle='#8fd0e0';ctx.fillRect(lx-s*.3,ly-s*.3,s*.6,s*.6);ctx.fillStyle='#0c1418';ctx.font=`700 ${Math.max(8,s*.45)|0}px Inter,sans-serif`;ctx.textAlign='center';ctx.fillText('⇅',lx,ly+s*.16);}
   M.props.forEach((p,i)=>{if(isSecretTile(tileOf(p.x,p.y)))return;const t=TX.prop[p.k],h=s*Math.min(1.1,PT[p.k].h+0.35),w=h*t.width/t.height;let [px,py]=toScreen(p.x,p.y);if(V.wob[i]>T)px+=Math.sin(T*48)*s*.06;ctx.drawImage(t,px-w/2,py-h*0.8,w,h);});

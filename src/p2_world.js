@@ -77,41 +77,42 @@ const ASY1=['#############################',
 '#FQZZZQJJ#XXXXXXXXX#EEEE#KKK#',
 '#F=ZZZ#JJ#XXXXXXXXX#EEEE#KKK#',
 '#############################'];
-// The Funeral Home: the third house. The parlour downstairs (chapel of rest, embalming, caskets, the crematorium),
-// the undertaker's flat upstairs. Extra legend: j steel slab (low), y wall of cold drawers, m the body lift.
+// The Funeral Home: the third house, built differently from the other two. No grand hall: the stairs climb inside
+// a walled stairwell, with a long back corridor and two narrow passages around it, small rooms off them, a dead-end
+// crematorium, and the undertaker's flat upstairs in a ring round the landing. Extra legend: j steel slab (low), y wall of cold drawers, m the body lift.
 const FUN0=['#############################',
-'#cCCCCCCc#HHHHHHHHH#KKKKKKKK#',
-'#CCCCCCCC#HHHHHHHHH#KKKKKKKK#',
-'#CCCCCCCC#HHHHHHHHHdKKKKKKKK#',
-'#CCCCCCCC#HHuuuuuHH#KKKKKKKK#',
-'#CCCCCCCCdHrSSSSSrH#KKKKKKKK#',
-'#CCCCCCCC#HrSSSSSrH#KKKKKKKK#',
-'#CCCCCCCC#HrSSSSSrH#KKKKKKKK#',
-'######d###HrSSSSSrH#====d===#',
-'#BBBBBBBB#HrSSSSSrH#GGGGGGGG#',
-'#BBBBBBBy#HHHHHHHHH#GGGGGGGG#',
-'#BBjjBBBy#HpHHHHHpH#GGGGGGGGf',
-'#BBBBBBBydHHHHHHHHHdGGGGGGGG#',
-'#BBjjBBBy#HHHHHHHHH#GGGGGGGG#',
-'#BBBBBBBB#HpHHHHHpH#jGGGGGGG#',
-'#mBBBBBBB#HHHHHHHHH#GGGGGGGG#',
+'#RRRRRRRRRRRRRRRRRRRRRRRRRRR#',
+'#RRRRRRRRRRRRRRRRRRRRRRRRRRR#',
+'##d####d##R#######R####d#####',
+'#VVVV#WWW#R#######R#KKKKKKKK#',
+'#VVVV#WWW#R#SSSSS#R#KKKKKKKK#',
+'#VVVVdWWWdR#SSSSS#RdKKKKKKKK#',
+'#VVVV#WWW#R#SSSSS#R#KKKKKKKK#',
+'#VVVV#WWW#R#SSSSS#R#KKKKKKKK#',
+'###d######d#SSSSS#d##d#######',
+'#cCCCCCCc#HHHHHHHHH#yBBB#GGG#',
+'#CCCCCCCC#HHHHHHHHH#yjjB#GGG#',
+'#CCCCCCCCdHHHHHHHHHdyBBB#GGGf',
+'#CCCCCCCC#HpHHHHHpH#yBBBdGGG#',
+'#CCCCCCCC#HHHHHHHHH#BBjB#GGG#',
+'#CCCCCCCC#HHHHHHHHH#mBBB#GGG#',
 '#############################'];
 const FUN1=['#############################',
-'#LLLLLLLc#AAAAAAAAA#FFFFFFFF#',
-'#LLLLLLLLdAAAAAAAAA#FFFFFFFF#',
-'#LLLLLLLL#AAAAAAAAAdFFFFFFFF#',
 '#LLLLLLLL#AAAAAAAAA#FFFFFFFF#',
-'#LLLLLLLL#AATTTTTAA#FFFFFFFF#',
-'#LLLLLLLL#AwOOOOOwA#FFFFFFFF#',
-'#LLLLLLLLdAwOOOOOwA#==d=====#',
-'#==d=====#AwOOOOOwA#VVVVVVVV#',
-'#NNNNNNNN#AwOOOOOwAdVVVVVVVV#',
-'#hhNNNNNN#d#######d#VVVVVVVV#',
-'#hhNNNNNN#XXXXXXXXX#VVVVVVVV#',
-'#####NNNN#XXXXXXXXX#VVVVVVVV#',
-'#YYYdNNNNdXXXXjjXXXdVVVVVVVV#',
-'#YYY#NNNN#XXXXXXXXX#VVVVVVVV#',
-'#mYY#NNNN#XXXXXXXXX#VVVVVVVV#',
+'#LLLLLLLL#AAAAAAAAAdFFFFFFFF#',
+'#LLLLLLLLdAAAAAAAAA#FFFFFFFF#',
+'#LLLLLLLL#AAAAAAAAA#FFFFFFFF#',
+'#LLLLLLLL#A#TTTTT#A#FFFFFFFF#',
+'###d######A#OOOOO#A#####d####',
+'#NNNN#UUU#A#OOOOO#A#MMMMMMMM#',
+'#hhNN#UUU#A#OOOOO#A#MMMMMMMM#',
+'#hhNNdUUU#A#OOOOO#A#MMMMMMMM#',
+'#NNNN#UUU#d#######d#MMMMMMMM#',
+'#NNNN#UUU#XXXXXXXXX##d####d##',
+'#NNNN#####XXXXXXXXX#YYY#ZZZZ#',
+'#NNNN#PPPdXXXXjjXXXdYYY#ZZZZ#',
+'#NNNN#PPP#XXXXXXXXX#YYY#ZZZZ#',
+'#NNNN#PPP#XXXXXXXXX#mYY#ZZZZ#',
 '#############################'];
 const FW=29,OX=31; // the upstairs floor is stored to the right of the ground floor in one shared grid, but drawn directly above it
 const FH=1.5; // floor-to-floor height: the stairs climb exactly this much
@@ -153,6 +154,11 @@ const THEMES={
   bodystore:{n:'Body Store',w:['#4a4e4a','#5e625c'],p:'asy',f:'#3a3c3a',ft:2,props:['shroud','crate','bucket']},
   workshop:{n:'Coffin Workshop',w:['#4a3a28','#5e4a34'],p:'stripe',f:'#5a4630',ft:0,props:['casket','casket','casket','crate','crate','crate','barrel','bucket','stool','stool','lamp']},
   flowers:{n:'Flower Room',w:['#3a4a34','#4e6046'],p:'stripe',f:'#3e3a2e',ft:2,props:['wreath','wreath','wreath','wreath','lilies','lilies','lilies','plant','plant','vase','vase','bucket','bucket']},
+  corridor:{n:'Back Corridor',w:['#241c20','#32282e'],p:'stripe',f:'#2a2018',ft:1,props:['chair','chair','lilies','clock','mirror','wreath','vase','mannequin','urn']},
+  viewing:{n:'Viewing Room',w:['#2e1e30','#40284a'],p:'damask',f:'#3a2018',ft:4,props:['casket','chair','chair','chair','lilies','lilies','candelabra','wreath']},
+  viewing2:{n:'Family Viewing Room',w:['#1e2430','#2a3242'],p:'damask',f:'#2a2018',ft:1,props:['casket','chair','chair','armchair','lilies','candelabra','doll','mirror']},
+  bathroom:{n:'Bathroom',w:['#4e5c58','#6a7a74'],p:'tile',f:'#3a3c3a',ft:2,props:['bathtub','mirror','bucket','stool','mop','jar']},
+  closet:{n:'Linen Cupboard',w:['#3a3028','#4a3e32'],p:'stripe',f:'#2e2418',ft:1,props:['shroud','crate','bucket']},
   mourning:{n:'Mourning Room',w:['#16141a','#24202a'],p:'damask',f:'#2a2018',ft:1,props:['chair','chair','chair','chair','mirror','mirror','candelabra','doll','doll','clock','mannequin','armchair','casket']},
   office:{n:'Warden\'s Office',w:['#2a1712','#3c2219'],p:'stripe',f:'#2e2018',ft:1,props:['books','books','candelabra','globe','typewriter','filing'],secret:1}
 };
@@ -173,12 +179,13 @@ const MAPS={
       other:[[7.5,6.5],[22.5,3.5],[25.5,13.5],[OX_+14.5,14.5],[OX_+5.5,5.5],[4.5,13.5],[OX_+22.5,4.5],[OX_+26.5,2.5]]}}
 };
 MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
-  rooms:[['C','chapelrest'],['HS','reception'],['K','showroom'],['B','embalming'],['AT','ulanding'],['L','parlour'],['N','ubed'],['Y','bodystore'],['X','workshop'],['F','flowers'],['V','mourning'],['G','crematorium']],
-  chand:[[14.5,12.5],[4.5,12.5],[23.5,12],[OX_+14.5,2.5],[OX_+4.5,4],[OX_+14.5,13]],lamp:'bulb',walls:'thick',
-  rugs:[[0,4,1,5,7,4],[1,3,3,6,5,4],[1,22,10,25,13,5]],nCandles:5,
-  candles:{always:[[14.5,2.5],[OX_+2.5,14.5]],pair:[[OX_+26.5,14.5],[OX_+26.5,8.5]],
-    other:[[2.5,3.5],[6.5,14.5],[25.5,2.5],[22.5,13.5],[OX_+5.5,2.5],[OX_+6.5,14.5],[OX_+14.5,14.5],[OX_+25.5,2.5]]},
-  altar:[4.5,2.5],exits:[[27.5,13.5],[1.5,9.5],[OX_+27.5,1.5],[OX_+1.5,1.5]]};
+  rooms:[['R','corridor'],['HS','reception'],['C','chapelrest'],['K','showroom'],['AT','ulanding'],['V','viewing'],['W','viewing2'],['B','embalming'],['G','crematorium'],
+    ['L','parlour'],['N','ubed'],['U','bathroom'],['P','closet'],['X','workshop'],['F','flowers'],['M','mourning'],['Y','bodystore'],['Z','records']],
+  chand:[[14.5,12.5],[14.5,1.5],[22,12.5],[OX_+14.5,2.5],[OX_+14.5,12],[OX_+7,9]],lamp:'bulb',walls:'thick',
+  rugs:[[0,4,10,5,15,4],[0,12,11,16,14,5],[1,3,2,6,4,4],[1,22,8,25,9,5]],nCandles:5,
+  candles:{always:[[26.5,14.5],[OX_+25.5,13.5]],pair:[[2.5,6.5],[7.5,5.5]],
+    other:[[14.5,1.5],[4.5,14.5],[24.5,5.5],[21.5,12.5],[OX_+4.5,2.5],[OX_+2.5,12.5],[OX_+14.5,14.5],[OX_+24.5,8.5],[OX_+24.5,2.5],[OX_+7.5,9.5]]},
+  altar:[4.5,11.5],exits:[[27.5,1.5],[26.5,14.5],[OX_+1.5,15.5],[OX_+27.5,1.5],[OX_+26.5,14.5]]};
 // The Rite on the other houses: where the altar stands and where the way out can open
 Object.assign(MAPS.manor,{altar:[2.5,13.5],exits:[[27.5,1.5],[OX_+26.5,15.5],[OX_+1.5,1.5],[27.5,15.5]]});
 Object.assign(MAPS.asylum,{altar:[OX_+14.5,13.5],exits:[[26.5,15.5],[3.5,1.5],[OX_+5.5,1.5],[OX_+20.5,15.5]]});
@@ -307,7 +314,7 @@ function placeCandles(m){
     if(Math.random()<0.35)out.push(...C.pair.map(c=>c.slice()));
     const nc=MP.nCandles||CFG.candles;for(const c of shuffle(C.other.slice().concat(out.length<4?[C.pair[0]]:[]))){if(out.length>=nc)break;out.push(c.slice());}
     const si=m.rooms.findIndex(r=>THEMES[r.t].secret),st=[],taken=new Set(m.props.map(p=>Math.floor(p.y)*m.W+Math.floor(p.x)));
-    for(let i=0;i<m.W*m.H;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%m.W+.5,Math.floor(i/m.W)+.5,2]);
+    if(si>=0)for(let i=0;i<m.W*m.H;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%m.W+.5,Math.floor(i/m.W)+.5,2]); // no hidden room, no black candle
     if(st.length)out.push(st[Math.random()*st.length|0]);
     return out;}
   const W=m.W,N=W*m.H,isDoor=new Uint8Array(N);m.doors.forEach(d=>isDoor[d.y*W+d.x]=1);
@@ -320,7 +327,7 @@ function placeCandles(m){
     if(c.length)out.push(c[Math.random()*c.length|0]);}
   // the hidden study holds a black candle that counts double
   const si=m.rooms.findIndex(r=>THEMES[r.t].secret),st=[];
-  for(let i=0;i<N;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%W+.5,Math.floor(i/W)+.5,2]);
+  if(si>=0)for(let i=0;i<N;i++)if(m.room[i]===si&&!m.g[i]&&!taken.has(i))st.push([i%W+.5,Math.floor(i/W)+.5,2]);
   if(st.length)out.push(st[Math.random()*st.length|0]);
   return out;
 }

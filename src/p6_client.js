@@ -677,7 +677,7 @@ function draw3D(role,myE){
   if(V.flashW){const k=1-(T-V.flashW)/CFG.flash;if(k>0){ctx.fillStyle=`rgba(255,250,235,${Math.min(0.92,k*1.15)})`;ctx.fillRect(0,0,CW,CH);}else V.flashW=0;}
   const R=Math.min(CW,CH)*0.2,fl=isUp(PRED.x);
   if(V.screamAt&&T<V.screamAt.until&&isUp(V.screamAt.x)===fl&&role==='hider')chevron(relAng(V.screamAt.x,V.screamAt.y,PRED,myAng),'255,60,60',Math.min(1,V.screamAt.until-T),26,R*1.3);
-  if(M.rite&&(role==='hider'||V.ph==='seek'))riteMarks(fl,T,role);thingAudio(T);
+  if(M.rite&&(role==='hider'||V.ph==='seek'))riteMarks(fl,T,role);thingAudio(T);thingDread(T);
   if(role==='hider'&&!V.hold)candleMarks(fl,T);
   else if(role==='seeker'&&V.ph==='seek'&&!isPhantomMode())candleMarks(fl,T,true);
   // the chase: seekers get an arrow to the hider until they can hide again

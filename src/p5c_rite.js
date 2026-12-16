@@ -81,39 +81,56 @@ function riteSnapIn(m){
 }
 
 /* ---------- The Thing (host) ---------- */
-const TH={walk:1.45,hunt:2.45,hear:8,voice:9,stun:4,rest:14};
+const TH={walk:1.6,hunt:2.9,chase:3.5,hear:9,voice:10,sight:8,stun:5,rest:10,lose:2.5};
 function thingStart(g,t){
   g.thing=null;if(!CFG.thing)return;
   // it appears wherever is furthest from everyone
   const w=walkable();let best=null,bd=-1;
   for(let k=0;k<60;k++){const i=rndOf(w),x=i%M.W+.5,y=Math.floor(i/M.W)+.5;let d=1e9;
     for(const id in g.ents){const e=g.ents[id];d=Math.min(d,isUp(e.x)===isUp(x)?Math.hypot(e.x-x,e.y-y):14);}if(d>bd){bd=d;best=[x,y];}}
-  if(best)g.thing={x:best[0],y:best[1],a:0,m:0,mode:'wander',until:t+3,rest:t+4,cool:0,b:{path:[],wp:0}};
+  if(best)g.thing={x:best[0],y:best[1],a:0,m:0,mode:'wander',until:t+3,rest:t+4,cool:0,roarT:-99,b:{path:[],wp:0}};
+}
+// can it see this person? A disguised hider keeping still, or a mimicking seeker, is just furniture to it
+function thingSees(T,e,role){
+  if(isUp(e.x)!==isUp(T.x))return false;if(e.p&&(role==='seeker'||!(e.m>0)))return false;
+  const d=Math.hypot(e.x-T.x,e.y-T.y);if(d>TH.sight)return false;const ang=Math.atan2(e.y-T.y,e.x-T.x);
+  if(d>2.5&&Math.abs(Math.atan2(Math.sin(ang-T.a),Math.cos(ang-T.a)))>1.3)return false;
+  return castRay(T.x,T.y,ang,d)>=d-0.3;
 }
 function thingTick(g,t){
   const T=g.thing;if(!T)return;const dt=Math.min(0.1,t-(T.lt||t));T.lt=t;const b=T.b;T.m=0;
-  // what it hears: the hider's footsteps, anyone sprinting, anyone talking on the mic, the altar bell
-  let src=null,best=1e9;
-  const hear=(x,y,r,w)=>{if(isUp(x)!==isUp(T.x))return;const d=Math.hypot(x-T.x,y-T.y);if(d>r)return;if(d/w<best){best=d/w;src={x,y};}};
-  if(t>=T.rest){
+  // eyes first: someone in sight gets charged
+  if(t>=T.rest&&t>=(T.lookT||0)){T.lookT=t+0.2;let tgt=null,bd=1e9;
+    for(const id in g.ents){const e=g.ents[id];if(thingSees(T,e,g.roles[id])){const d=Math.hypot(e.x-T.x,e.y-T.y);if(d<bd){bd=d;tgt=id;}}}
+    if(tgt){if(T.mode!=='chase'&&t-T.roarT>6){T.roarT=t;hostBroadcast({t:'thing',ev:'roar',x:Math.round(T.x*10)/10,y:Math.round(T.y*10)/10});}
+      T.mode='chase';T.tgt=tgt;T.seenT=t;}}
+  if(T.mode==='chase'){const e=g.ents[T.tgt];
+    if(!e||t-T.seenT>TH.lose){T.mode='hunt';if(e)botPath(b,T,e.x,e.y);}
+    else if(t>=(T.pathT||0)){T.pathT=t+0.35;botPath(b,T,e.x,e.y);}}
+  // ears: the hider's footsteps, anyone sprinting, anyone talking on the mic, the altar bell
+  if(T.mode!=='chase'&&t>=T.rest){let src=null,best=1e9;
+    const hear=(x,y,r,w)=>{if(isUp(x)!==isUp(T.x))return;const d=Math.hypot(x-T.x,y-T.y);if(d>r)return;if(d/w<best){best=d/w;src={x,y};}};
     for(const n of g.noise)if(t-n.t<0.6)hear(n.x,n.y,TH.hear,1);
     for(const id in g.ents){const e=g.ents[id],inp=H.inputs[id]||{};if(inp.vo&&!isBot(id))hear(e.x,e.y,TH.voice,1.4);if(t<e.su&&e.m>0)hear(e.x,e.y,TH.hear,1.1);}
-    if(g.clue&&t-g.clue.t<0.5&&g.clue.kind==='bell')hear(g.clue.x,g.clue.y,40,3);}
-  if(src&&(T.mode!=='hunt'||t-(T.heardT||0)>0.8)){T.heardT=t;T.mode='hunt';botPath(b,T,src.x,src.y);}
-  if(!botWalk(b,T,dt,T.mode==='hunt'?TH.hunt:TH.walk,t)){
+    if(g.clue&&t-g.clue.t<0.5&&g.clue.kind==='bell')hear(g.clue.x,g.clue.y,40,3);
+    if(src&&(T.mode!=='hunt'||t-(T.heardT||0)>0.8)){T.heardT=t;T.mode='hunt';botPath(b,T,src.x,src.y);}}
+  const sp=T.mode==='chase'?TH.chase:T.mode==='hunt'?TH.hunt:TH.walk;
+  if(!botWalk(b,T,dt,sp,t)){
     if(T.mode==='hunt'){T.mode='linger';T.until=t+1.5+Math.random()*2;}
-    else if(t>=T.until){T.mode='wander';T.until=t+2+Math.random()*3;const w=walkable(),same=w.filter(i=>isUp(i%M.W)===isUp(T.x)),pool=Math.random()<0.75&&same.length?same:w,i=rndOf(pool);botPath(b,T,i%M.W+.5,Math.floor(i/M.W)+.5);}
-    T.a+=dt*0.7;}
-  // touching someone
+    else if(T.mode!=='chase'&&t>=T.until){T.mode='wander';T.until=t+2+Math.random()*3;const w=walkable(),same=w.filter(i=>isUp(i%M.W)===isUp(T.x)),pool=Math.random()<0.75&&same.length?same:w,i=rndOf(pool);botPath(b,T,i%M.W+.5,Math.floor(i/M.W)+.5);}
+    T.a+=dt*0.9;}
+  // reaching someone
   if(t<T.cool)return;
   for(const id in g.ents){const e=g.ents[id],role=g.roles[id];if(dist3(e,T)>0.85)continue;
-    if(role==='hider'){if(e.p&&!(e.m>0))continue; // a still object is nothing to it
-      if(g.st)g.st.th=(g.st.th||0)+1;T.cool=t+TH.rest;T.rest=t+TH.rest;T.mode='wander';T.until=t;g.clue={x:e.x,y:e.y,t,kind:'thing'};
+    if(role==='hider'){if(e.p&&!(e.m>0))continue;
+      // it tears them out of hiding: no disguise for a few seconds, the seekers get the chase arrow and their room
+      if(g.st)g.st.th=(g.st.th||0)+1;e.p=null;e.lock=t+4;g.chaseUntil=Math.max(g.chaseUntil||0,t+4);if(isRite())riteDrop(g,e);
+      T.cool=t+TH.rest;T.rest=t+TH.rest;T.mode='wander';T.until=t;g.clue={x:e.x,y:e.y,t,kind:'thing'};
       hostBroadcast({t:'thing',ev:'hider',x:Math.round(e.x*10)/10,y:Math.round(e.y*10)/10,room:roomAt(e.x,e.y)});return;}
-    if(e.p)continue; // a mimicking seeker is just an object too
-    if(g.st)g.st.ts=(g.st.ts||0)+1;e.stun=t+TH.stun;T.cool=t+6;T.rest=t+6;T.mode='wander';T.until=t;hostBroadcast({t:'thing',ev:'seeker',by:id});return;}
+    if(e.p)continue;
+    if(g.st)g.st.ts=(g.st.ts||0)+1;e.stun=t+TH.stun;T.cool=t+9;T.rest=t+9;T.mode='wander';T.until=t;hostBroadcast({t:'thing',ev:'seeker',by:id});return;}
 }
-const thingSnap=g=>g.thing?[Math.round(g.thing.x*100)/100,Math.round(g.thing.y*100)/100,Math.round(g.thing.a*100)/100,g.thing.mode==='hunt'?1:0,g.thing.m>0?1:0]:0;
+const thingSnap=g=>g.thing?[Math.round(g.thing.x*100)/100,Math.round(g.thing.y*100)/100,Math.round(g.thing.a*100)/100,g.thing.mode==='chase'?2:g.thing.mode==='hunt'?1:0,g.thing.m>0?1:0]:0;
 
 /* ---------- bots and the rite ---------- */
 // the hider bot: fetch the relics in the note's order, lay them on the altar, then run for the way out.
@@ -170,7 +187,7 @@ function mkRiteTex(){
     x.fillStyle='rgba(235,255,245,.9)';x.beginPath();x.moveTo(12,78);x.lineTo(12,22);x.arc(24,22,12,Math.PI,0);x.lineTo(36,78);x.closePath();x.fill();TX.exitDoor=c;}
   // the Thing: very tall and thin, arms to its knees, a long pale face with nothing in it but a mouth.
   // The face is drawn twice: once on the body, once alone as a faint glow, so it shows in a dark room
-  const thingFig=(f,glowOnly)=>{const [c,x]=mkCanvas(56,128);const sw=f?4:-4;x.lineCap='round';x.lineJoin='round';
+  const thingFig=(f,glowOnly,red)=>{const [c,x]=mkCanvas(56,128);const sw=f?4:-4;x.lineCap='round';x.lineJoin='round';
     if(!glowOnly){
       x.strokeStyle='#1c181a';x.lineWidth=6;x.beginPath();x.moveTo(23,66);x.lineTo(20+sw,96);x.lineTo(18-sw*.5,126);x.moveTo(33,66);x.lineTo(36-sw,96);x.lineTo(38+sw*.5,126);x.stroke();
       x.strokeStyle='#4a4246';x.lineWidth=1.5;x.beginPath();x.moveTo(22,68);x.lineTo(19+sw,96);x.moveTo(34,68);x.lineTo(37-sw,96);x.stroke();
@@ -178,12 +195,13 @@ function mkRiteTex(){
       x.strokeStyle='#4e464a';x.lineWidth=1.2;for(let k=0;k<5;k++){x.beginPath();x.moveTo(20,33+k*5);x.quadraticCurveTo(28,36+k*5,36,33+k*5);x.stroke();}
       x.strokeStyle='#1c181a';x.lineWidth=4.5;x.beginPath();x.moveTo(16,28);x.lineTo(9+sw*.4,56);x.lineTo(7,84);x.lineTo(5,100);x.moveTo(40,28);x.lineTo(47-sw*.4,56);x.lineTo(49,84);x.lineTo(51,100);x.stroke();
       x.strokeStyle='#2a2427';x.lineWidth=1.6;for(const [a,b] of [[5,100],[51,100]])for(let k=-2;k<=2;k++){x.beginPath();x.moveTo(a,b);x.lineTo(a+k*2.2,b+10);x.stroke();}}
-    x.fillStyle=glowOnly?'rgba(230,220,205,.55)':'#d6cdbf';x.beginPath();x.ellipse(28,13,8.5,12.5,0,0,7);x.fill();
+    x.fillStyle=glowOnly?(red?'rgba(255,70,50,.5)':'rgba(230,220,205,.55)'):'#d6cdbf';x.beginPath();x.ellipse(28,13,8.5,12.5,0,0,7);x.fill();
+    if(red){x.fillStyle='rgba(255,40,20,.95)';x.beginPath();x.ellipse(24,9,1.6,2,0,0,7);x.ellipse(32,9,1.6,2,0,0,7);x.ellipse(28,18,2.4,5,0,0,7);x.fill();return c;}
     x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.ellipse(24,9,2.8,3.8,0,0,7);x.ellipse(32,9,2.8,3.8,0,0,7);x.fill();
     x.fillStyle='#1a0406';x.beginPath();x.ellipse(28,18,3.6,6.5,0,0,7);x.fill();
     if(!glowOnly){x.fillStyle='#e8e0cc';for(let k=-2;k<=2;k++){x.fillRect(27.3+k*1.3,12.2,0.8,2.2);x.fillRect(27.3+k*1.3,22.3,0.8,2);}}
     return c;};
-  TX.thing=[0,1].map(f=>thingFig(f,false));TX.thingGlow=thingFig(0,true);
+  TX.thing=[0,1].map(f=>thingFig(f,false));TX.thingGlow=thingFig(0,true);TX.thingRed=thingFig(0,true,true);
 }
 // extra things in the view, for both renderers: plinths, relics, the altar, the way out, the Thing
 function extraSprites(role,T){
@@ -197,8 +215,11 @@ function extraSprites(role,T){
       else if(r.st===1&&V){const h=V.ents[V.hiderId],p=h&&(V.hiderId===NET.me?PRED:(RP[V.hiderId]||h));if(p&&V.hiderId!==NET.me)out.push({k:'rl'+i,tex:TX.relic[i],x:p.x,y:p.y,z:ezAt(p.x,p.y)+0.42,hgt:.16,opt:{glow:true}});}});
     out.push({k:'alt',tex:TX.altar,x:R.al[0],y:R.al[1],z:z(R.al[0]),hgt:.5,opt:{aim:hider&&carrying?{kind:'al',name:'the altar'}:{kind:'al',name:'the altar'}}});
     if(R.ex)out.push({k:'exd',tex:TX.exitDoor,x:R.ex[0],y:R.ex[1],z:z(R.ex[0]),hgt:1.15,opt:{noFog:true,add:true,alpha:0.75+0.25*Math.sin(T*3)}});}
-  const th=V&&V.thing;if(th){const fr=th[4]&&Math.floor(T*(th[3]?4:2.6))%2?1:0,z=ezAt(th[0],th[1]);out.push({k:'thing',tex:TX.thing[fr],x:th[0],y:th[1],z,hgt:1.5,opt:{}});
-    out.push({k:'thingG',tex:TX.thingGlow,x:th[0],y:th[1],z:z+0.002,hgt:1.5,opt:{add:true,alpha:0.55+0.15*Math.sin(T*2)}});}
+  const th=V&&V.thing;if(th){const ch=th[3]===2,fr=th[4]&&Math.floor(T*(ch?6:th[3]?4:2.6))%2?1:0,z=ezAt(th[0],th[1]);
+    // charging: it rears up taller, twitches, and its face burns red
+    const tw=ch?(Math.random()-.5)*0.09:Math.sin(T*1.7)*0.01,h=ch?1.66:1.5,tx=th[0]+Math.cos(th[2]+1.57)*tw,ty=th[1]+Math.sin(th[2]+1.57)*tw;
+    out.push({k:'thing',tex:TX.thing[fr],x:tx,y:ty,z,hgt:h,opt:{}});
+    out.push({k:'thingG',tex:ch?TX.thingRed:TX.thingGlow,x:tx,y:ty,z:z+0.002,hgt:h,opt:{add:true,alpha:ch?0.8+0.2*Math.random():0.55+0.15*Math.sin(T*2)}});}
   return out;
 }
 // relics and the altar through walls on your floor. The hider gets distances and arrows; seekers only see full plinths
@@ -283,11 +304,26 @@ function riteMsg(m){
 }
 function thingMsg(m){
   if(!V)return;const r=myRole();
-  if(m.ev==='hider'){const [v,p]=spatial(m.x,m.y);scream(Math.max(0.45,v),p,false);
-    if(r==='hider'){buzz([100,50,200]);V.shake=now()+0.6;V.shakeK=0.8;brief('The Thing found you and you screamed. The seekers know where you are!',4.5,'#ff8a8a');}
+  if(m.ev==='roar'){const [v,p]=spatial(m.x,m.y);SFX.roar(Math.max(0.25,v),p);if(PRED&&isUp(m.x)===isUp(PRED.x)){V.shake=now()+0.7;V.shakeK=0.6*v;buzz([60,40,60]);}}
+  if(m.ev==='hider'){const [v,p]=spatial(m.x,m.y);SFX.roar(Math.max(0.5,v),p);scream(Math.max(0.45,v),p,false);
+    if(r==='hider'){buzz([100,50,200]);V.shake=now()+0.8;V.shakeK=1;V.thingHit=now();brief('The Thing tore you out of hiding! You screamed: the seekers know where you are. Run!',4.5,'#ff8a8a');}
     else{toast(`A scream! The Thing found the hider · ${roomLabel(m.room)}`);V.reveal={room:m.room,until:now()+5};}}
   else if(m.ev==='seeker'){if(m.by===NET.me){buzz([200,80,200]);V.shake=now()+0.5;V.shakeK=0.9;V.thingHit=now();SFX.slam(1,0);brief('The Thing knocked you down!',3,'#ff8a8a');}
     else{const e=V.ents[m.by];if(e){const [v,p]=spatial(e.x,e.y);SFX.slam(v,p);}if(r==='seeker')toast(`The Thing knocked ${V.names[m.by]||'your partner'} down!`);}}
+}
+SFX.roar=(v,pan)=>{tone(58,1.7,{type:'sawtooth',vol:.42*v,slide:-20,att:.12,pan});tone(87,1.5,{type:'square',vol:.16*v,slide:-32,att:.1,pan});tone(176,1.2,{type:'sawtooth',vol:.12*v,slide:-70,att:.06,pan});
+  noise(1.6,{type:'bandpass',freq:750,to:220,q:1.4,vol:.55*v,pan});noise(0.6,{type:'lowpass',freq:320,vol:.7*v,pan});noise(1.2,{type:'highpass',freq:2600,vol:.08*v,at:.2,pan});};
+// close to it: the picture darkens at the edges, red creeps in, static flickers, and your heart pounds
+function thingDread(T){
+  const th=V&&V.thing;if(V.thingHit&&T-V.thingHit<0.5){ctx.fillStyle=`rgba(160,0,0,${0.6*(1-(T-V.thingHit)/0.5)})`;ctx.fillRect(0,0,CW,CH);}
+  if(!th||!PRED||isUp(th[0])!==isUp(PRED.x)){V.dread=Math.max(0,(V.dread||0)-0.03);}
+  else{const d=Math.hypot(th[0]-PRED.x,th[1]-PRED.y),want=d<10?Math.min(1,(1-d/10)*(th[3]===2?1.4:th[3]===1?1.1:0.8)):0;V.dread=(V.dread||0)+(want-(V.dread||0))*0.08;}
+  const k=V.dread||0;if(k<0.02)return;
+  const g=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*(0.45-0.25*k),CW/2,CH/2,Math.max(CW,CH)*0.72);
+  g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(0.6,`rgba(40,0,0,${0.35*k})`);g.addColorStop(1,`rgba(0,0,0,${0.85*k})`);ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+  if(Math.random()<0.25*k){ctx.fillStyle=`rgba(255,255,255,${0.05*k})`;for(let i=0;i<6;i++)ctx.fillRect(0,Math.random()*CH|0,CW,1+Math.random()*2|0);}
+  if(Math.random()<0.04*k){ctx.fillStyle=`rgba(0,0,0,${0.5*k})`;ctx.fillRect(0,0,CW,CH);} // the lights stutter
+  const gap=1.15-0.75*k;if(T-(V.dreadBeat||0)>gap){V.dreadBeat=T;SFX.beat(0.35+0.65*k);if(k>0.5)buzz(25);}
 }
 // its footsteps and breathing, heard from the same floor
 function thingAudio(T){

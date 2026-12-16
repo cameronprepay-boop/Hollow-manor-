@@ -132,6 +132,8 @@ function botHider(g,t,dt,id,e,b){
   const seekers=g.seekers.map(s=>g.ents[s]).filter(s=>!s.p), // a mimicking seeker gives nothing away
     near=r=>seekers.some(s=>dist3(s,e)<r),spotted=seekers.some(s=>sees(s,e,7)),lv=botLv();
   const speed=CFG.hSpeed*(t<e.su?CFG.sprintMul:1);
+  // the Thing is charging at it: run, the other way
+  if(g.thing&&g.thing.mode==='chase'&&g.thing.tgt===id&&b.mode!=='bolt'){if(b.mode!=='flee'||t>b.until){b.mode='flee';b.until=t+3;const T2=g.thing,far=walkable().filter(i=>{const x=i%M.W+.5,y=Math.floor(i/M.W)+.5;return Math.hypot(x-T2.x,y-T2.y)>8;});if(far.length){const i=rndOf(far);botPath(b,e,i%M.W+.5,Math.floor(i/M.W)+.5);}hostAction(id,{a:'become',i:-1});if(t>=e.sc)hostAction(id,{a:'sprint'});}}
   // just burst out of a disguise: run for it, away from the seekers, until hiding is possible again
   if(t<(e.lock||0)){
     if(b.mode!=='bolt'){b.mode='bolt';g.lightI=-1;const far=walkable().filter(i=>{const x=i%M.W+.5,y=Math.floor(i/M.W)+.5;return seekers.every(s=>Math.hypot(x-s.x,y-s.y)>8||isUp(x)!==isUp(s.x));});
