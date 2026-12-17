@@ -5,7 +5,9 @@
    that moves low through the grass: mostly you see the grass part as it comes. */
 const isOutdoor=()=>!!(M&&M.outdoor);
 const isNight=()=>CFG.tod==='night';
-const GRASS_H=0.78,GRASS_R=7.5; // grass height; classic mode draws each clump within this range, and trims beyond it
+const GRASS_H=0.78,GRASS_R=7.5;
+// the grass right round you is trodden down (only on your own screen), so you can see out of it while nobody sees in
+const grassFlat=d=>{const k=Math.max(0,Math.min(1,(d-0.8)/2.2));return 0.3+0.7*k*k*(3-2*k);}; // grass height; classic mode draws each clump within this range, and trims beyond it
 const inGrass=(x,y)=>{if(!isOutdoor())return false;const i=tileOf(x,y);return M.ft[i]===11&&!M.g[i];};
 // host and bots: a still body in the grass can't be seen beyond arm's reach; a moving one, only fairly close
 function grassHides(target,observer){
@@ -52,7 +54,7 @@ function grassSprites(T,gx,gy,ang,out){
   for(const c of fieldGrass()){const dx=c.x-gx,dy=c.y-gy;if(dx*dx+dy*dy>GRASS_R*GRASS_R||dx*ca+dy*sa<-0.6)continue;
     let ox=Math.sin(T*1.7+c.x*0.9+c.y*0.6)*0.05*(0.6+wind),oy=Math.cos(T*1.3+c.x*0.5+c.y*0.8)*0.035;
     for(const [mx,my,k] of mv){const ddx=c.x-mx,ddy=c.y-my,d=Math.hypot(ddx,ddy);if(d<0.95&&d>0.001){ox+=ddx/d*(0.95-d)*0.5*k;oy+=ddy/d*(0.95-d)*0.5*k;}}
-    out.push({x:c.x+ox,y:c.y+oy,z:0,tex:TX.grass[c.v],hgt:c.h,grass:1});}
+    out.push({x:c.x+ox,y:c.y+oy,z:0,tex:TX.grass[c.v],hgt:c.h*grassFlat(Math.sqrt(dx*dx+dy*dy)),grass:1});}
 }
 // 3D: one mesh of crossed blades over the whole field, swaying and parting in the shader
 function r3Grass(world){
@@ -65,10 +67,11 @@ function r3Grass(world){
   const geo=new T3.BufferGeometry();geo.setAttribute('position',new T3.Float32BufferAttribute(p,3));geo.setAttribute('uv',new T3.Float32BufferAttribute(u,2));
   geo.setAttribute('color',new T3.Float32BufferAttribute(c,3));geo.setAttribute('normal',new T3.Float32BufferAttribute(n,3));geo.setAttribute('aH',new T3.Float32BufferAttribute(a,1));
   const mat=bakedMat({map:texFromCanvas(TX.grass[0]),alphaTest:0.5,side:T3.DoubleSide});
-  R3.gU={uTime:{value:0},uMov:{value:[0,1,2,3,4,5].map(()=>new T3.Vector3(0,0,0))}};
-  const prev=mat.onBeforeCompile;mat.onBeforeCompile=sh=>{prev(sh);sh.uniforms.uTime=R3.gU.uTime;sh.uniforms.uMov=R3.gU.uMov;
-    sh.vertexShader='attribute float aH;\nuniform float uTime;\nuniform vec3 uMov[6];\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  R3.gU={uCam:{value:new T3.Vector2(-99,-99)},uTime:{value:0},uMov:{value:[0,1,2,3,4,5].map(()=>new T3.Vector3(0,0,0))}};
+  const prev=mat.onBeforeCompile;mat.onBeforeCompile=sh=>{prev(sh);sh.uniforms.uTime=R3.gU.uTime;sh.uniforms.uCam=R3.gU.uCam;sh.uniforms.uMov=R3.gU.uMov;
+    sh.vertexShader='attribute float aH;\nuniform float uTime;\nuniform vec3 uMov[6];\nuniform vec2 uCam;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vec2 gp=position.xz;
+      transformed.y*=0.3+0.7*smoothstep(0.8,3.0,length(gp-uCam));
       transformed.x+=sin(uTime*1.7+gp.x*0.9+gp.y*0.6)*0.06*aH;
       transformed.z+=cos(uTime*1.3+gp.x*0.5+gp.y*0.8)*0.04*aH;
       for(int k=0;k<6;k++){vec2 d=gp-uMov[k].xy;float dd=length(d);
@@ -77,7 +80,7 @@ function r3Grass(world){
   const mesh=new T3.Mesh(geo,mat);mesh.receiveShadow=true;world.add(mesh);
 }
 function r3GrassTick(T){
-  if(!R3.gU)return;R3.gU.uTime.value=T;const mv=grassMovers();
+  if(!R3.gU)return;R3.gU.uTime.value=T;R3.gU.uCam.value.set(R3.cam.position.x,R3.cam.position.z);const mv=grassMovers();
   R3.gU.uMov.value.forEach((v,k)=>{const m=mv[k];if(m)v.set(toGround(m[0]),m[1],m[2]);else v.set(0,0,0);});
 }
 // the sky for classic mode: a gradient above, and at night stars and a moon that stay put as you turn
@@ -111,21 +114,80 @@ function fieldAmbience(T){
 // standing stones: solid to walk into and to see through, but drawn as four cut-out faces in the stone's outline
 // (no square block, nothing showing round the edges)
 const isCutout=i=>!!(M&&M.ob[i]&&OBK[M.ob[i]-1]==='stone');
+function stoneList(){
+  if(!M._stones){M._stones=[];for(let i=0;i<M.W*M.H;i++)if(isCutout(i)){const x=i%M.W,y=Math.floor(i/M.W);
+    // the stone's broad face looks at its candle
+    let dir=[0,1];for(const c of M.candles||[]){const ddx=Math.floor(c.x)-x,ddy=Math.floor(c.y)-y;if(Math.abs(ddx)+Math.abs(ddy)===1)dir=[ddx,ddy];}
+    M._stones.push({i,x:x+.5,y:y+.5,d:dir,seed:i%97+1});}}
+  return M._stones;
+}
+const hash2=(a,b)=>{const s=Math.sin(a*12.9898+b*78.233)*43758.5453;return s-Math.floor(s);};
+const SUN=(()=>{const v=[0.55,0.75,0.35],l=Math.hypot(...v);return v.map(a=>a/l);})();
+// a plain stone surface: grey grain, lichen, a few cracks (tiles)
+function stoneTex(){
+  if(TX.stoneGrain)return TX.stoneGrain;const [c,x]=mkCanvas(64,64);x.fillStyle='#8c897e';x.fillRect(0,0,64,64);
+  let s=7;const r=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+  for(let k=0;k<900;k++){const v=r();x.fillStyle=v<.5?`rgba(40,38,34,${.12+r()*.18})`:`rgba(230,226,212,${.08+r()*.14})`;x.fillRect(r()*64|0,r()*64|0,1+(r()*2|0),1+(r()*2|0));}
+  for(let k=0;k<7;k++){x.fillStyle=r()<.5?'rgba(170,178,110,.45)':'rgba(205,200,150,.4)';x.beginPath();x.ellipse(r()*64,r()*64,2+r()*5,1.5+r()*3,r()*3,0,7);x.fill();}
+  x.strokeStyle='rgba(30,28,25,.45)';x.lineWidth=1;for(let k=0;k<4;k++){let px=r()*64,py=r()*64;x.beginPath();x.moveTo(px,py);for(let j=0;j<4;j++){px+=(r()-.5)*14;py+=r()*10;x.lineTo(px,py);}x.stroke();}
+  return TX.stoneGrain=c;
+}
+// a lumpy rock as triangles (flat-shaded): ring outlines that narrow towards a rounded top.
+// h height, ra/rb half-width across / along the facing direction, rot the facing angle. Returns arrays in world units
+function rockGeo(o){
+  const {seed,h,ra,rb,rot=0,cx=0,cz=0,segs=12,rings=7,light=1,dome=0,lean=0}=o,ca=Math.cos(rot),sa=Math.sin(rot);
+  const ring=[];
+  for(let j=0;j<=rings;j++){const t=j/rings;let pr=dome?Math.sqrt(Math.max(0.02,1-t*t*0.97)):(1-0.18*t)*(t>0.6?Math.sqrt(Math.max(0.05,1-((t-0.6)/0.4)**2*0.86)):1);
+    const row=[];for(let k=0;k<segs;k++){const a=k/segs*Math.PI*2,jt=1+(hash2(j*7.1+seed,k*3.3+seed*0.7)-0.5)*(j?0.26:0.14);
+      const lx=Math.cos(a)*ra*pr*jt+lean*t*t,lz=Math.sin(a)*rb*pr*jt,y=j?t*h*(1+(hash2(k+seed,j)-0.5)*0.05):-0.05;
+      row.push([cx+lx*ca-lz*sa,y,cz+lx*sa+lz*ca,k/segs]);}
+    ring.push(row);}
+  const top=[cx+lean*ca,h*(dome?1:1.03),cz+lean*sa];
+  const p=[],u=[],c=[],n=[],mid=[cx,h*0.45,cz];
+  const tri=(A,B,C,t)=>{let e1=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],e2=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];
+    let nn=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];const ln=Math.hypot(...nn)||1;nn=nn.map(v=>v/ln);
+    const cen=[(A[0]+B[0]+C[0])/3,(A[1]+B[1]+C[1])/3,(A[2]+B[2]+C[2])/3];
+    if(nn[0]*(cen[0]-mid[0])+nn[1]*(cen[1]-mid[1])+nn[2]*(cen[2]-mid[2])<0){[B,C]=[C,B];nn=nn.map(v=>-v);}
+    const sh=Math.min(1.15,0.55+0.42*Math.max(0,nn[0]*SUN[0]+nn[1]*SUN[1]+nn[2]*SUN[2])+0.1*nn[1]),moss=t<0.25?[0.8,0.94,0.74]:[1,1,1];
+    for(const V of [A,B,C]){p.push(V[0],V[1],V[2]);u.push((V[3]!=null?V[3]:0.5)*(ra+rb)*3,V[1]*1.6);c.push(light*sh*moss[0],light*sh*moss[1],light*sh*moss[2]);n.push(...nn);}};
+  for(let j=0;j<rings;j++)for(let k=0;k<segs;k++){const k1=(k+1)%segs,a=ring[j][k],b=ring[j][k1],cc=ring[j+1][k1],d=ring[j+1][k];
+    const b2=k1?b:[b[0],b[1],b[2],1],c2=k1?cc:[cc[0],cc[1],cc[2],1];tri(a,b2,c2,j/rings);tri(a,c2,d,j/rings);}
+  for(let k=0;k<segs;k++){const k1=(k+1)%segs;tri(ring[rings][k],ring[rings][k1],top,1);}
+  return {p,u,c,n};
+}
+function geoFrom(g){const T3=THREE,G=new T3.BufferGeometry();G.setAttribute('position',new T3.Float32BufferAttribute(g.p,3));G.setAttribute('uv',new T3.Float32BufferAttribute(g.u,2));
+  G.setAttribute('color',new T3.Float32BufferAttribute(g.c,3));G.setAttribute('normal',new T3.Float32BufferAttribute(g.n,3));G.computeBoundingSphere();return G;}
+const STONE={h:1.45,ra:0.47,rb:0.3};
+// 3D: the standing stones as real solid rocks, lit like the rest of the field
+function r3Stones(world){
+  if(!M.outdoor)return;const night=isNight();
+  for(const s of stoneList()){let lm=0;for(const d of [0,1,-1,M.W,-M.W])lm=Math.max(lm,M.lm[s.i+d]||0);
+    const g=rockGeo({seed:s.seed,h:STONE.h,ra:STONE.ra,rb:STONE.rb,rot:Math.atan2(s.d[0],-s.d[1]),cx:toGround(s.x),cz:s.y,light:night?Math.max(0.16,lm*0.95):0.95,lean:(hash2(s.seed,3)-0.5)*0.12});
+    const mesh=new THREE.Mesh(geoFrom(g),bakedMat({map:texFromCanvas(stoneTex(),true)}));mesh.castShadow=mesh.receiveShadow=true;world.add(mesh);R3.solid.push(mesh);}
+}
+// 3D: a rock prop (or a hider or mimic disguised as one) as a solid boulder
+function r3Rock(key,seed){
+  let s=R3.spr[key];if(s&&s.userData.rock)return s;if(s)R3.scene.remove(s);
+  const g=rockGeo({seed,h:PT.rock.h,ra:0.3,rb:0.24,segs:9,rings:4,dome:1});
+  s=new THREE.Mesh(geoFrom(g),bakedMat({map:texFromCanvas(stoneTex(),true)}));s.userData.rock=1;s.userData.tex=null;R3.spr[key]=s;R3.scene.add(s);return s;
+}
+// classic view: the standing stone as an eight-sided solid, each side shaded by where it faces
 function stonePanels(out){
   if(!M||!M.outdoor)return;
-  if(!M._stones){M._stones=[];for(let i=0;i<M.W*M.H;i++)if(isCutout(i)){const x=i%M.W,y=Math.floor(i/M.W);
-    // the slab faces its candle
-    let dir=[0,1];for(const c of M.candles||[]){const ddx=Math.floor(c.x)-x,ddy=Math.floor(c.y)-y;if(Math.abs(ddx)+Math.abs(ddy)===1)dir=[ddx,ddy];}
-    M._stones.push({i,x:x+.5,y:y+.5,d:dir});}}
-  if(!TX.stoneSide){const [c,x]=mkCanvas(40,96);const g=x.createLinearGradient(3,0,37,0);g.addColorStop(0,'#55534b');g.addColorStop(.5,'#7a776c');g.addColorStop(1,'#46443e');x.fillStyle=g;
-    // the slab's side: only as tall as the stone's shoulders, where the front face's outline is at its edges
-    x.beginPath();x.moveTo(3,96);x.lineTo(3,46);x.quadraticCurveTo(4,39,12,38);x.lineTo(28,38);x.quadraticCurveTo(36,39,37,46);x.lineTo(37,96);x.closePath();x.fill();
-    x.globalCompositeOperation='source-atop';x.fillStyle='rgba(40,60,30,.45)';for(let k=0;k<20;k++)x.fillRect(4+Math.random()*32,50+Math.random()*44,2,2);grime(x,40,96,80,.2);x.globalCompositeOperation='source-over';
-    const im=x.getImageData(0,0,40,96),d=im.data;for(let k=3;k<d.length;k+=4)d[k]=d[k]>110?255:0;x.putImageData(im,0,0);TX.stoneSide=c;}
-  const T_=0.62,Wf=0.98; // the slab: thickness and width
-  for(const s of M._stones){const [fx,fy]=s.d,[px,py]=[-fy,fx];
-    const face=(nx,ny,off,w,tex,k)=>{const ex=s.x+nx*off,ey=s.y+ny*off,rx=ny,ry=-nx;
-      out.push({panel:1,k:'st'+s.i+k,tex,x:ex,y:ey,x0:ex-rx*w/2,y0:ey-ry*w/2,x1:ex+rx*w/2,y1:ey+ry*w/2,nx,ny,z:0,hgt:FH});};
-    face(fx,fy,T_/2,Wf,TX.ob.stone,'f');face(-fx,-fy,T_/2,Wf,TX.ob.stone,'b');
-    face(px,py,Wf/2-0.03,T_,TX.stoneSide,'l');face(-px,-py,Wf/2-0.03,T_,TX.stoneSide,'r');}
+  const st=stoneList();
+  if(!M._stoneTex){M._stoneTex={};const base=stoneTex();
+    for(const s of st){const rot=Math.atan2(s.d[0],-s.d[1]),ca=Math.cos(rot),sa=Math.sin(rot),pts=[];
+      for(let k=0;k<8;k++){const a=(k+0.5)/8*Math.PI*2,lx=Math.cos(a)*STONE.ra,lz=Math.sin(a)*STONE.rb;pts.push([s.x+lx*ca-lz*sa,s.y+lx*sa+lz*ca,STONE.h*(0.86+hash2(s.seed,k)*0.14)]);}
+      const faces=[];
+      for(let k=0;k<8;k++){const A=pts[k],B=pts[(k+1)%8];let nx=B[1]-A[1],ny=-(B[0]-A[0]);const ln=Math.hypot(nx,ny);nx/=ln;ny/=ln;
+        if(nx*((A[0]+B[0])/2-s.x)+ny*((A[1]+B[1])/2-s.y)<0){nx=-nx;ny=-ny;}
+        const sh=0.55+0.42*Math.max(0,nx*SUN[0]+ny*SUN[2])+0.03,[c,x]=mkCanvas(32,96);
+        // the side's outline: top edge from one corner's height to the other, a little rough
+        x.beginPath();x.moveTo(0,96);for(let q=0;q<=8;q++){const t=q/8,hh=A[2]+(B[2]-A[2])*t-(Math.sin(t*Math.PI)*0)+(hash2(s.seed+k,q)-0.5)*0.05;x.lineTo(t*32,(1-hh/FH)*96);}x.lineTo(32,96);x.closePath();x.save();x.clip();
+        x.drawImage(base,(k*8)%32,0,32,64,0,0,32,96);x.fillStyle=`rgba(0,0,0,${Math.max(0,1-sh)})`;x.fillRect(0,0,32,96);if(sh>1){x.fillStyle=`rgba(255,255,240,${sh-1})`;x.fillRect(0,0,32,96);}
+        x.fillStyle='rgba(60,90,40,.35)';x.fillRect(0,80,32,16);x.restore();
+        faces.push({A,B,nx,ny,tex:c});}
+      M._stoneTex[s.i]=faces;}}
+  for(const s of st)M._stoneTex[s.i].forEach((f,k)=>{const {A,B,nx,ny}=f;
+    out.push({panel:1,k:'st'+s.i+'_'+k,tex:f.tex,x:(A[0]+B[0])/2,y:(A[1]+B[1])/2,x0:A[0],y0:A[1],x1:B[0],y1:B[1],nx,ny,z:0,hgt:FH});});
 }

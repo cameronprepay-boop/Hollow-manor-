@@ -892,7 +892,7 @@ function hiderStand(){
   if(mv)V._mvT=T;const want=me&&!me.p&&T-(V._mvT||0)<0.35?1:0;
   V._st=(V._st||0)+(want-(V._st||0))*Math.min(1,dt*7);return V._st;
 }
-const eyeLift=role=>role==='seeker'&&!isPhantomMode()?CFG.seekEye-CFG.EYE:role==='hider'?hiderStand()*0.45:0;
+const eyeLift=role=>role==='seeker'&&!isPhantomMode()?CFG.seekEye-CFG.EYE:role==='hider'?(isOutdoor()?0.1:0)+hiderStand()*0.35:0;
 function camFeet(role){
   if(!(isPhantomMode()&&role==='seeker')||PRED.pz==null)return ezAt(PRED.x,PRED.y)+eyeLift(role);
   const st=phState(PRED.x,PRED.y,PRED.pz,PRED.phase);
