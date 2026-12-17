@@ -65,13 +65,13 @@ function handleMsg(m){
           else if(err>0.25){const nx=PRED.x+dx,ny=PRED.y+dy;if(ph||canOccupy(nx,ny,CFG.R*0.9)){PRED.x=nx;PRED.y=ny;}else PRED={x:me[0],y:me[1]};NET.corrQ=NET.inSeq;}}}}
     try{sfxDiff(m);}catch(e){}
     const mine=m.e[NET.me];
-    V.chk=mine&&mine.length>7?mine[7]:0;
+    V.chk=mine&&mine.length>7?mine[7]:0;if(mine&&mine.length>9){V.bt=mine[8];V.to=mine[9];}
     Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});riteSnapIn(m);facesSnapIn(m);V.thing=m.th||0;
     for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp&&myRole()==='hider'){if(now()-(V.poofT||0)>0.8)SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
         if(PT[pp]&&PT[pp].cur)brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}. Odd for this room, so pick your spot. ${TOUCH?'Tap Random':'Press Q'} again for something else.`,4);
         else{brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}.`+(V.hold?'':' Stay still and blend in.'),3);
           if(!V.hold&&!INTRO.has('Qh')){INTRO.add('Qh');try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}setTimeout(()=>{if(V&&myRole()==='hider')brief(`Tip: ${TOUCH?'tap Random':'press Q'} to turn into something random wherever you stand (sometimes something odd, like a coffin).`,6,'#ffd9a8');},3500);}}}
-      const q=m.e[id];V.ents[id]={x,y,a,m:mv,su,sc,p:PT[pp]?pp:null,chk:q.length>7?q[7]:0,bt:0,to:0,scr:0,ck:q[10]||0,ckc:q[11]||0,stun:q[12]||0,pz:q[13]||0,ps:q[14]||'floor',mi:q[15]||0};}
+      const q=m.e[id];V.ents[id]={x,y,a,m:mv,su,sc,p:PT[pp]?pp:null,chk:q.length>7?q[7]:0,bt:q[8]||0,to:q[9]||0,scr:0,ck:q[10]||0,ckc:q[11]||0,stun:q[12]||0,pz:q[13]||0,ps:q[14]||'floor',mi:q[15]||0};}
     // for the hider, "the seeker" means whichever seeker is closest right now
     if(myRole()==='hider'&&PRED){let bd=1e9;for(const id of V.seekers){const e=V.ents[id];if(!e)continue;const d=dist3(e,PRED);if(d<bd){bd=d;V.seekerId=id;}}}
   }else if(m.t==='res'){
@@ -485,6 +485,7 @@ function doBecome(){
   if(AIM&&AIM.kind==='c'){startLight(AIM.i);return;}
   if(AIM&&AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM&&AIM.kind==='n'){toast(AIM.name);return;}
+  if(darkStill())return;
   if(AIM&&AIM.kind==='m'){V.flashT=now();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:AIM.k});return;}
   if(!AIM||AIM.kind!=='p'){toast(TOUCH?'Look at an object up close, then tap Become':'Look at an object up close, then press E');return;}
   V.flashT=now();V.poofT=now();SFX.poof();buzz(12);
@@ -529,7 +530,7 @@ function doSprint(){
 }
 function doHound(){if(V.ph!=='seek')toast('The hound waits until the hunt starts.');else if(V.hc>0)toast(`Hound resting: ${Math.ceil(V.hc)}s`);else act({a:'hound'});}
 addEventListener('keyup',e=>{if(e.code==='KeyE')stopLight();});
-function doTorch(){if(V.bt<=0)toast('Your torch is dead.');else act({a:'torch'});}
+function doTorch(){if(!isDark())return;if(!V.to&&V.bt<CFG.battery*LOUT.minOn)toast(V.bt<=0?'Battery dead. It recharges while the light is off.':'Still charging…');else{SFX.click&&SFX.click();act({a:'torch'});}}
 function doScream(){
   const me=V&&V.ents[NET.me];if(!me)return;
   if(V.ph!=='seek'){toast('Save your scream for the hunt.');return;}
@@ -550,6 +551,7 @@ function doCurio(){
   // anything at all, the odd stuff included; never the same thing twice in a row
   if(isRite()&&V.rc>=0){act({a:'drop'});return;} // Q puts the relic down
   const me=V.ents[NET.me],FIELD=['haybale','scarecrow','rock','stump','crow','churn','cart','fencepost','wheelbarrow','sheaf'],all=(isOutdoor()?FIELD:Object.keys(PT).filter(k=>!FIELD.includes(k))).filter(k=>!(me&&me.p===k));
+  if(darkStill())return;
   if(V.lighting)stopLight();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:rndOf(all)});
 }
 function doMimic(){
@@ -584,6 +586,7 @@ function onKey(e){
   const r=myRole();
   if(e.code==='KeyE'){if(r==='hider')doBecome();else if(r==='seeker')doCheck();}
   if(e.code==='KeyF'&&r==='seeker')doHound();
+  if(e.code==='KeyT'&&r==='seeker')doTorch();
   if(e.code==='KeyH'){showHow();return;}
   if(e.code==='KeyQ'){if(r==='seeker')(CFG.seekPower==='mimic'?doMimic:doCloak)();else if(r==='hider')doCurio();}
   if(e.code==='KeyC')clipSave();
@@ -607,6 +610,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   const rl=myRole();if(!V)return;
   // the Tormey Special: hold right click to walk forward; a double right click (hold the second) runs (sprint)
+  if(e.button===1&&SET.ctl==='tormey'&&rl==='seeker'){e.preventDefault();doTorch();return;}
   if(e.button===2&&SET.ctl==='tormey'&&!TOUCH&&(rl==='hider'||rl==='seeker')&&(V.ph==='seek'||V.ph==='hide')){e.preventDefault();K.rf=1;const t=performance.now();if(t-(K.rt||0)<350){K.rt=0;doSprint();}else K.rt=t;return;}
   if((rl==='hider'||rl==='seeker')&&e.button===0&&(V.ph==='hide'||V.ph==='seek')){
     if(TOUCH)return;
@@ -634,7 +638,7 @@ function draw3D(role,myE){
   // lighting for this view: seekers carry torches (yours lights your view, the others light up the rooms they point at)
   // no torches: seekers see by a soft glow that reaches a little further than the hider's
   LT.me=role==='seeker';LT.amb=role==='seeker'?CFG.amb:CFG.hAmb;LT.ambK=role==='seeker'?0.8:0.6;LT.base=role==='seeker'?0.09:0.03;LT.R=0;LT.k=1;outdoorLight(role);
-  buildBeam([]);
+  buildBeam(darkLight(role));
   const feet=camFeet(role);
   if(use3D()){ctx.clearRect(0,0,CW,CH);render3Dgl(PRED,myAng,feet,pitch*CH+bob,role);}
   else render3D(PRED,myAng,feet,pitch*CH+bob,role);
@@ -646,6 +650,7 @@ function draw3D(role,myE){
     ctx.fillText(PRED.phase?(PRED.phase.dir>0?'Rising through the floor…':'Sinking through the floor…'):'Inside the walls. You can\'t see a thing.',CW/2,CH/2-10);
     ctx.font="500 13px Inter,sans-serif";ctx.fillStyle='rgba(200,180,190,.6)';ctx.fillText(roomLabel(roomAt(PRED.x,PRED.y))||'',CW/2,CH/2+14);}
   aimAssist(role);
+  camcorderHUD(role,T);
   // first solo round as hider: point at a nearby object until they've tried a disguise
   {const on=role==='hider'&&V.ph==='hide'&&V.hold&&myE&&!myE.p;$('tutBox').classList.toggle('hidden',!on);$('toast').classList.toggle('mute',on);
     if(on){if(!V.tutT||T-V.tutT>0.5){V.tutT=T;let best=null,bd=1e9;M.props.forEach((p,i)=>{if(isUp(p.x)!==isUp(PRED.x))return;const d=Math.hypot(p.x-PRED.x,p.y-PRED.y);

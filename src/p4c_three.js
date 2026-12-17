@@ -177,8 +177,8 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
     s.material.opacity=opt.alpha==null?1:opt.alpha;
     if(opt.name)labels.push([opt.name,s,hgt,opt.col]);return s;};
   for(const id in V.ents){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e,rl=V.roles[id];
-    if(rl==='hider'&&e.p)put('e'+id,TX.prop[e.p],r.x,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:{kind:'h',name:PT[e.p].n},glow:e.p==='lamp'||e.p==='candelabra',wk:e.p});
-    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);put('e'+id,mm.tex,r.x+mm.dx,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:mm.aim,glow:e.p==='lamp'||e.p==='candelabra',wk:e.p});}
+    if(rl==='hider'&&e.p)put('e'+id,TX.prop[e.p],r.x,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:{kind:'h',name:PT[e.p].n},glow:lampGlow(e.p),wk:e.p});
+    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);put('e'+id,mm.tex,r.x+mm.dx,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:mm.aim,glow:lampGlow(e.p),wk:e.p});}
     else if(rl==='seeker'&&isPhantomMode()){let k=0;for(const s of phantomSprites(e,r,T)){
         put('e'+id+'_'+k,s.tex,r.x,r.y,s.z,s.hgt,{name:role==='hider'?null:V.names[id],col:ROLE[rl].c,trans:(s.alpha||1)<1,alpha:s.alpha||1});
         put('x'+id+'_'+k,s.eyes,r.x,r.y,s.z+0.001,s.hgt,{add:true}).position.addScaledVector(fwd,-0.01);k++;}}
@@ -190,14 +190,14 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
       if(V.ph==='seek'&&e.to&&e.bt>0&&!gh){const back=Math.atan2(P.y-r.y,P.x-r.x),off=angDiff(back,e.a);
         if(off<0.6){const kk=1-off/0.6;put('f'+id,TX.flare,r.x+Math.cos(e.a)*0.3+Math.cos(e.a+1.57)*0.17,r.y+Math.sin(e.a)*0.3+Math.sin(e.a+1.57)*0.17,ezAt(r.x,r.y)+0.5-0.12*kk-0.06,0.12+0.26*kk,{add:true,alpha:Math.min(1,kk*1.3)});}}}
     else put('e'+id,TX.fig[rl]||TX.fig.hider,r.x,r.y,ezAt(r.x,r.y),rl==='hider'&&isOutdoor()?(e.m>0?1.15:0.5):0.85,{name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
-  M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;put('p'+i,TX.prop[p.k],x,p.y,isUp(p.x)?FH:0,PT[p.k].h,{glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n},wk:p.k});});
+  M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;put('p'+i,TX.prop[p.k],x,p.y,isUp(p.x)?FH:0,PT[p.k].h,{glow:lampGlow(p.k),aim:{kind:'p',i,name:PT[p.k].n},wk:p.k});});
   {const fp=[];facePanels(role,T,fp);for(const o of fp)putPanel(o.k,o);}
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);
       put('z'+i,(on?TX.bustLit:TX.bust)[s],b[0],b[1],(isUp(b[0])?FH:0)+0.55,.5,{glow:on,aim:{kind:'z',i,name:`bust marked with a ${SYMN[s]}`}});});
     if(pz.note)put('n0',TX.note,pz.note[0],pz.note[1],isUp(pz.note[0])?FH:0,.55,{aim:{kind:'n',name:noteText()}});}}
   (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))put('ch'+i,TX.flare,cd.x,cd.y,(isUp(cd.x)?FH:0)+0.02,.95,{add:true,alpha:0.32+0.18*Math.sin(T*3+i)});});
   (M.candles||[]).forEach((cd,i)=>put('c'+i,cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candleLit),cd.x,cd.y,isUp(cd.x)?FH:0,.62,{glow:true,aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to light)'}:null}));
-  M.chand.forEach(([x,y],i)=>put('h'+i,TX[M.lamp]||TX.chand,x,y,(isUp(x)?2*FH:FH)-0.42,.36,{noFog:true}));
+  M.chand.forEach(([x,y],i)=>put('h'+i,TX[M.lamp]||TX.chand,x,y,(isUp(x)?2*FH:FH)-0.42,.36,{noFog:!isDark()}));
   (M.lifts||[]).forEach((i,k)=>put('lift'+k,TX.lift,i%M.W+.5,Math.floor(i/M.W)+.5,isUp(i%M.W)?FH:0,1.05,{}));
   for(const o of extraSprites(role,T))put(o.k,o.tex,o.x,o.y,o.z,o.hgt,o.opt);
   {const hp=houndPos();if(hp){const rt=(hp.vx*Math.cos(ang+1.5708)+hp.vy*Math.sin(ang+1.5708))>=0,fr=hp.howl?0:Math.floor(T*9)%2;

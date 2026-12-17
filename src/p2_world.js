@@ -257,6 +257,8 @@ MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
 // The Rite on the other houses: where the altar stands and where the way out can open
 Object.assign(MAPS.manor,{altar:[2.5,13.5],exits:[[27.5,1.5],[OX_+26.5,15.5],[OX_+1.5,1.5],[27.5,15.5]]});
 Object.assign(MAPS.asylum,{altar:[OX_+14.5,13.5],exits:[[26.5,15.5],[3.5,1.5],[OX_+5.5,1.5],[OX_+20.5,15.5]]});
+// Lights Out: a carbon copy of the original manor, every light off
+MAPS.dark=Object.assign({},MAPS.manor,{name:'Hollow Manor: Lights Out',dark:1});
 const curMap=()=>MAPS[(typeof CFG!=='undefined'&&CFG.map)]||MAPS.manor;
 const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot','slab','drawers','stone','drywall','well','fence'];
 const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal',e:'cot',j:'slab',y:'drawers',q:'stone',v:'drywall',z:'well',n:'fence'};
@@ -482,10 +484,11 @@ function roomAt(x,y){const i=tileOf(x,y);let r=M.room[i];if(r<0)for(const n of [
 // light map: chandeliers, lamps, candelabras, fireplaces and moonlit windows
 function buildLight(m){
   const W=m.W,lm=new Float32Array(W*m.H),src=[];
-  m.props.forEach(p=>{if(p.k==='lamp'||p.k==='candelabra')src.push([p.x,p.y,3.4,.8]);});
-  m.chand.forEach(([x,y])=>src.push([x,y,6,.85]));
+  const dk=!!(MAPS[m.map]&&MAPS[m.map].dark); // Lights Out: lamps, chandeliers, fires and windows all dark; only the candles burn
+  if(!dk){m.props.forEach(p=>{if(p.k==='lamp'||p.k==='candelabra')src.push([p.x,p.y,3.4,.8]);});
+  m.chand.forEach(([x,y])=>src.push([x,y,6,.85]));}
   (m.candles||[]).forEach(c=>{if(!c.lit)src.push([c.x,c.y,3.2,.8]);}); // burning candles light their rooms; snuffed ones leave them dark
-  for(let i=0;i<W*m.H;i++){if(!m.sp[i])continue;const x=i%W,y=Math.floor(i/W);
+  for(let i=0;i<W*m.H;i++){if(!m.sp[i]||dk)continue;const x=i%W,y=Math.floor(i/W);
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*W+x+dx;if(j>=0&&j<W*m.H&&!m.g[j]){
       if(m.sp[i]===1)src.push([x+.5+dx*.9,y+.5+dy*.9,4.5,.95]);else if(m.sp[i]===2)src.push([x+.5+dx*.7,y+.5+dy*.7,2.2,.32]);}}}
   for(let y=0;y<m.H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(m.g[i]&&!m.lowH[i])continue;let v=0;

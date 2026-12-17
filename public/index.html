@@ -293,7 +293,7 @@ body.ears .screen{padding-bottom:120px}
   <h1 class="logo">Hollow Manor</h1>
   <p class="tag">Hide-and-seek horror in a two-storey haunted mansion, for 2–3 players on their own phones or computers. The hider sneaks around as the furniture, snuffing out candles. The seekers hunt them through the dark.</p>
   <label>Your name<input id="name" maxlength="12" placeholder="e.g. Cameron" autocomplete="off"></label>
-  <div class="housepick" role="group" aria-label="House"><button type="button" class="hp on" data-map="manor" aria-pressed="true">Hollow Manor<small>The original mansion</small></button><button type="button" class="hp" data-map="asylum" aria-pressed="false">The Asylum<small>Shortcuts, stone walls, a dumbwaiter</small></button><button type="button" class="hp" data-map="funeral" aria-pressed="false">The Funeral Home<small>Caskets, bodies, a crematorium</small></button><button type="button" class="hp" data-map="field" aria-pressed="false">The Field<small>Tall grass, standing stones, open sky</small></button></div>
+  <div class="housepick" role="group" aria-label="House"><button type="button" class="hp on" data-map="manor" aria-pressed="true">Hollow Manor<small>The original mansion</small></button><button type="button" class="hp" data-map="dark" aria-pressed="false">Lights Out<small>The original manor, pitch dark, camcorders</small></button><button type="button" class="hp" data-map="asylum" aria-pressed="false">The Asylum<small>Shortcuts, stone walls, a dumbwaiter</small></button><button type="button" class="hp" data-map="funeral" aria-pressed="false">The Funeral Home<small>Caskets, bodies, a crematorium</small></button><button type="button" class="hp" data-map="field" aria-pressed="false">The Field<small>Tall grass, standing stones, open sky</small></button></div>
   <button id="btnCreate" class="primary">Create game</button>
   <div class="row two"><button id="btnFind">Find a public game</button><button id="btnSolo">Play solo vs bots</button></div>
   <div class="or">or join a friend's game</div>
@@ -319,7 +319,7 @@ body.ears .screen{padding-bottom:120px}
     <label>Hunt length<select id="optSeek"><option value="90">1:30</option><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option></select></label>
     <label>Hiding time<select id="optHide"><option value="15">15 s</option><option value="25">25 s</option><option value="35">35 s</option></select></label>
     <label class="check2">List publicly<input type="checkbox" id="optPublic"></label>
-    <label>House<select id="optMap"><option value="manor">Hollow Manor</option><option value="asylum">The Asylum</option><option value="funeral">The Funeral Home</option><option value="field">The Field (outdoors)</option></select></label>
+    <label>House<select id="optMap"><option value="manor">Hollow Manor</option><option value="dark">Hollow Manor: Lights Out</option><option value="asylum">The Asylum</option><option value="funeral">The Funeral Home</option><option value="field">The Field (outdoors)</option></select></label>
     <label>Time of day (The Field)<select id="optTod"><option value="day">Day</option><option value="night">Night</option></select></label>
     <label>Goal<select id="optObj"><option value="candles">Candles</option><option value="rite">The Rite (relics, then escape)</option><option value="faces">The Faces (make them smile, then escape)</option><option value="faces3">The Faces, hard (three moods)</option></select></label>
     <label>The Thing<select id="optThing"><option value="0">Off</option><option value="1">On: a monster that hunts noise</option></select></label>
@@ -5055,6 +5055,8 @@ MAPS.funeral={name:'The Funeral Home',F:[FUN0,FUN1],
 // The Rite on the other houses: where the altar stands and where the way out can open
 Object.assign(MAPS.manor,{altar:[2.5,13.5],exits:[[27.5,1.5],[OX_+26.5,15.5],[OX_+1.5,1.5],[27.5,15.5]]});
 Object.assign(MAPS.asylum,{altar:[OX_+14.5,13.5],exits:[[26.5,15.5],[3.5,1.5],[OX_+5.5,1.5],[OX_+20.5,15.5]]});
+// Lights Out: a carbon copy of the original manor, every light off
+MAPS.dark=Object.assign({},MAPS.manor,{name:'Hollow Manor: Lights Out',dark:1});
 const curMap=()=>MAPS[(typeof CFG!=='undefined'&&CFG.map)]||MAPS.manor;
 const OBK=['pillar','bookcase','cabinet','panel','table','island','bed','toybox','banister','railing','pedestal','cot','slab','drawers','stone','drywall','well','fence'];
 const OBCH={p:'pillar',b:'bookcase',c:'cabinet',u:'panel',t:'table',i:'island',h:'bed',x:'toybox',r:'banister',w:'railing',k:'pedestal',e:'cot',j:'slab',y:'drawers',q:'stone',v:'drywall',z:'well',n:'fence'};
@@ -5280,10 +5282,11 @@ function roomAt(x,y){const i=tileOf(x,y);let r=M.room[i];if(r<0)for(const n of [
 // light map: chandeliers, lamps, candelabras, fireplaces and moonlit windows
 function buildLight(m){
   const W=m.W,lm=new Float32Array(W*m.H),src=[];
-  m.props.forEach(p=>{if(p.k==='lamp'||p.k==='candelabra')src.push([p.x,p.y,3.4,.8]);});
-  m.chand.forEach(([x,y])=>src.push([x,y,6,.85]));
+  const dk=!!(MAPS[m.map]&&MAPS[m.map].dark); // Lights Out: lamps, chandeliers, fires and windows all dark; only the candles burn
+  if(!dk){m.props.forEach(p=>{if(p.k==='lamp'||p.k==='candelabra')src.push([p.x,p.y,3.4,.8]);});
+  m.chand.forEach(([x,y])=>src.push([x,y,6,.85]));}
   (m.candles||[]).forEach(c=>{if(!c.lit)src.push([c.x,c.y,3.2,.8]);}); // burning candles light their rooms; snuffed ones leave them dark
-  for(let i=0;i<W*m.H;i++){if(!m.sp[i])continue;const x=i%W,y=Math.floor(i/W);
+  for(let i=0;i<W*m.H;i++){if(!m.sp[i]||dk)continue;const x=i%W,y=Math.floor(i/W);
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*W+x+dx;if(j>=0&&j<W*m.H&&!m.g[j]){
       if(m.sp[i]===1)src.push([x+.5+dx*.9,y+.5+dy*.9,4.5,.95]);else if(m.sp[i]===2)src.push([x+.5+dx*.7,y+.5+dy*.7,2.2,.32]);}}}
   for(let y=0;y<m.H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(m.g[i]&&!m.lowH[i])continue;let v=0;
@@ -5781,7 +5784,11 @@ function buildBeam(list){
       for(let t=0.3;t<=hit+0.35;t+=0.35){const tx=Math.floor(s.x+dx*t),ty=Math.floor(s.y+dy*t);if(tx<0||ty<0||tx>=W||ty>=M.H)break;
         const i=ty*W+tx,v=Math.max(0,1-t/R)*cf*0.95*s.k;if(v>bm[i])bm[i]=v;}}}
 }
-const wallTexFor=(r,sp)=>TX.walls[(M.rooms[r]||{t:'hall'}).t][sp||0];
+const wallTexFor=(r,sp)=>{const t=TX.walls[(M.rooms[r]||{t:'hall'}).t][sp||0];return sp===1&&isDark()?coldHearth(t):t;};
+// Lights Out: the fireplaces have gone cold (the same wall, the firebox black with a little grey ash)
+function coldHearth(t){if(t._cold)return t._cold;const [c,x]=mkCanvas(t.width,t.height);x.drawImage(t,0,0);const k=t.width/64,h=t.height/96;
+  x.fillStyle='#0a0604';x.fillRect(16*k,54*h,32*k,36*h);x.fillStyle='#3a3632';for(let i=0;i<14;i++)x.fillRect((19+Math.random()*24)*k,(86+Math.random()*3)*h,2*k,1.5*h);
+  x.fillStyle='#2a1a10';x.fillRect(14*k,90*h,36*k,4*h);return t._cold=c;}
 const LV=b=>Math.max(0,Math.min(10,Math.round(b*10)));
 function shadeHex(hex,b){const n=parseInt(hex.slice(1),16);return `rgb(${Math.round(((n>>16)&255)*b+7*(1-b))},${Math.round(((n>>8)&255)*b+4*(1-b))},${Math.round((n&255)*b+2*(1-b))})`;}
 // colours as packed pixels (A B G R in memory order), darkened toward near-black
@@ -5928,8 +5935,8 @@ function render3D(P,ang,feetZ,horOffC,role){
   /* sprites: people, furniture, chandeliers, the hound, on both floors */
   const spr=[];
   for(const id in V.ents){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e,rl=V.roles[id];
-    if(rl==='hider'&&e.p)spr.push(asPanel({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.prop[e.p],hgt:PT[e.p].h,glow:e.p==='lamp'||e.p==='candelabra',aim:{kind:'h',name:PT[e.p].n}},e.p));
-    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);spr.push(asPanel({x:r.x+mm.dx,y:r.y,z:ezAt(r.x,r.y),tex:mm.tex,hgt:PT[e.p].h,glow:e.p==='lamp'||e.p==='candelabra',aim:mm.aim},e.p));}
+    if(rl==='hider'&&e.p)spr.push(asPanel({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.prop[e.p],hgt:PT[e.p].h,glow:lampGlow(e.p),aim:{kind:'h',name:PT[e.p].n}},e.p));
+    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);spr.push(asPanel({x:r.x+mm.dx,y:r.y,z:ezAt(r.x,r.y),tex:mm.tex,hgt:PT[e.p].h,glow:lampGlow(e.p),aim:mm.aim},e.p));}
     else if(rl==='seeker'&&isPhantomMode()){for(const s of phantomSprites(e,r,T))spr.push({x:r.x,y:r.y,z:s.z,tex:s.tex,over:s.eyes,hgt:s.hgt,alpha:s.alpha||1,name:role==='hider'?null:V.names[id],col:ROLE[rl].c,aim:null});}
     else if(rl==='seeker'){if(cloakedFor(id,role))continue;const gh=ghostFor(id,role),mv=e.m>0,fr=mv&&Math.floor(T*3.6)%2?1:0,tw=mv?Math.sin(T*9.3)*0.03+(Math.sin(T*2.1)>0.93?0.06:0):Math.sin(T*1.3)*0.008;
       spr.push({x:r.x+Math.cos(e.a+1.57)*tw,y:r.y+Math.sin(e.a+1.57)*tw,z:ezAt(r.x,r.y),tex:TX.seek[fr],over:TX.seekEyes[fr],hgt:1.35,name:role==='hider'?null:V.names[id],col:ROLE[rl].c,aim:null,alpha:gh?0.3:1});
@@ -5939,7 +5946,7 @@ function render3D(P,ang,feetZ,horOffC,role){
           spr.push({x:hx,y:hy,z:ezAt(r.x,r.y)+0.5-0.12*k,tex:TX.flare,hgt:0.12+0.26*k,noFog:true,add:true,alpha:Math.min(1,k*1.3)*(e.bt<CFG.battery*0.25?0.5:1)});}}}
     else spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.fig[rl]||TX.fig.hider,hgt:rl==='hider'&&isOutdoor()?(e.m>0?1.15:0.5):0.85,name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
   M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;
-    spr.push(asPanel({x,y:p.y,z:isUp(p.x)?FH:0,tex:TX.prop[p.k],hgt:PT[p.k].h,glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n}},p.k));});
+    spr.push(asPanel({x,y:p.y,z:isUp(p.x)?FH:0,tex:TX.prop[p.k],hgt:PT[p.k].h,glow:lampGlow(p.k),aim:{kind:'p',i,name:PT[p.k].n}},p.k));});
   facePanels(role,T,spr);stonePanels(spr);grassSprites(T,gx,gy,ang,spr);
   // beyond the grass that's drawn clump by clump, anything standing in grass shows only above it
   if(isOutdoor())for(const o of spr){if(o.grass||o.panel)continue;if(Math.hypot(o.x-gx,o.y-gy)>GRASS_R-0.3&&inGrass(o.x,o.y))o.clipZ=GRASS_H;}
@@ -5950,7 +5957,7 @@ function render3D(P,ang,feetZ,horOffC,role){
   (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))spr.push({x:cd.x,y:cd.y,z:(isUp(cd.x)?FH:0)+0.02,tex:TX.flare,hgt:.95,noFog:true,add:true,noZ:false,alpha:0.32+0.18*Math.sin(T*3+i)});});
   (M.candles||[]).forEach((cd,i)=>spr.push({x:cd.x,y:cd.y,z:isUp(cd.x)?FH:0,tex:(cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candle)),hgt:.62,glow:true,
     aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to snuff)'}:null}));
-  for(const [x,y] of M.chand)spr.push({x,y,z:(isUp(x)?F2:FH)-0.42,tex:TX[M.lamp]||TX.chand,hgt:.36,noFog:true});
+  for(const [x,y] of M.chand)spr.push({x,y,z:(isUp(x)?F2:FH)-0.42,tex:TX[M.lamp]||TX.chand,hgt:.36,noFog:!isDark()});
   for(const i of (M.lifts||[]))spr.push({x:i%M.W+.5,y:Math.floor(i/M.W)+.5,z:isUp(i%M.W)?FH:0,tex:TX.lift,hgt:1.05});
   for(const o of extraSprites(role,T))spr.push(Object.assign({x:o.x,y:o.y,z:o.z,tex:o.tex,hgt:o.hgt},o.opt));
   for(const di of (V.sl||[])){const d=M.doors[di];if(d)spr.push({x:d.x+.5,y:d.y+.5,z:isUp(d.x)?FH:0,tex:TX.salt,hgt:.07,noFog:true,flatOnFloor:true});}
@@ -6206,8 +6213,8 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
     s.material.opacity=opt.alpha==null?1:opt.alpha;
     if(opt.name)labels.push([opt.name,s,hgt,opt.col]);return s;};
   for(const id in V.ents){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e,rl=V.roles[id];
-    if(rl==='hider'&&e.p)put('e'+id,TX.prop[e.p],r.x,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:{kind:'h',name:PT[e.p].n},glow:e.p==='lamp'||e.p==='candelabra',wk:e.p});
-    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);put('e'+id,mm.tex,r.x+mm.dx,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:mm.aim,glow:e.p==='lamp'||e.p==='candelabra',wk:e.p});}
+    if(rl==='hider'&&e.p)put('e'+id,TX.prop[e.p],r.x,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:{kind:'h',name:PT[e.p].n},glow:lampGlow(e.p),wk:e.p});
+    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);put('e'+id,mm.tex,r.x+mm.dx,r.y,ezAt(r.x,r.y),PT[e.p].h,{aim:mm.aim,glow:lampGlow(e.p),wk:e.p});}
     else if(rl==='seeker'&&isPhantomMode()){let k=0;for(const s of phantomSprites(e,r,T)){
         put('e'+id+'_'+k,s.tex,r.x,r.y,s.z,s.hgt,{name:role==='hider'?null:V.names[id],col:ROLE[rl].c,trans:(s.alpha||1)<1,alpha:s.alpha||1});
         put('x'+id+'_'+k,s.eyes,r.x,r.y,s.z+0.001,s.hgt,{add:true}).position.addScaledVector(fwd,-0.01);k++;}}
@@ -6219,14 +6226,14 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
       if(V.ph==='seek'&&e.to&&e.bt>0&&!gh){const back=Math.atan2(P.y-r.y,P.x-r.x),off=angDiff(back,e.a);
         if(off<0.6){const kk=1-off/0.6;put('f'+id,TX.flare,r.x+Math.cos(e.a)*0.3+Math.cos(e.a+1.57)*0.17,r.y+Math.sin(e.a)*0.3+Math.sin(e.a+1.57)*0.17,ezAt(r.x,r.y)+0.5-0.12*kk-0.06,0.12+0.26*kk,{add:true,alpha:Math.min(1,kk*1.3)});}}}
     else put('e'+id,TX.fig[rl]||TX.fig.hider,r.x,r.y,ezAt(r.x,r.y),rl==='hider'&&isOutdoor()?(e.m>0?1.15:0.5):0.85,{name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
-  M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;put('p'+i,TX.prop[p.k],x,p.y,isUp(p.x)?FH:0,PT[p.k].h,{glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n},wk:p.k});});
+  M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;put('p'+i,TX.prop[p.k],x,p.y,isUp(p.x)?FH:0,PT[p.k].h,{glow:lampGlow(p.k),aim:{kind:'p',i,name:PT[p.k].n},wk:p.k});});
   {const fp=[];facePanels(role,T,fp);for(const o of fp)putPanel(o.k,o);}
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);
       put('z'+i,(on?TX.bustLit:TX.bust)[s],b[0],b[1],(isUp(b[0])?FH:0)+0.55,.5,{glow:on,aim:{kind:'z',i,name:`bust marked with a ${SYMN[s]}`}});});
     if(pz.note)put('n0',TX.note,pz.note[0],pz.note[1],isUp(pz.note[0])?FH:0,.55,{aim:{kind:'n',name:noteText()}});}}
   (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))put('ch'+i,TX.flare,cd.x,cd.y,(isUp(cd.x)?FH:0)+0.02,.95,{add:true,alpha:0.32+0.18*Math.sin(T*3+i)});});
   (M.candles||[]).forEach((cd,i)=>put('c'+i,cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candleLit),cd.x,cd.y,isUp(cd.x)?FH:0,.62,{glow:true,aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to light)'}:null}));
-  M.chand.forEach(([x,y],i)=>put('h'+i,TX[M.lamp]||TX.chand,x,y,(isUp(x)?2*FH:FH)-0.42,.36,{noFog:true}));
+  M.chand.forEach(([x,y],i)=>put('h'+i,TX[M.lamp]||TX.chand,x,y,(isUp(x)?2*FH:FH)-0.42,.36,{noFog:!isDark()}));
   (M.lifts||[]).forEach((i,k)=>put('lift'+k,TX.lift,i%M.W+.5,Math.floor(i/M.W)+.5,isUp(i%M.W)?FH:0,1.05,{}));
   for(const o of extraSprites(role,T))put(o.k,o.tex,o.x,o.y,o.z,o.hgt,o.opt);
   {const hp=houndPos();if(hp){const rt=(hp.vx*Math.cos(ang+1.5708)+hp.vy*Math.sin(ang+1.5708))>=0,fr=hp.howl?0:Math.floor(T*9)%2;
@@ -6578,6 +6585,7 @@ function hostAction(id,a){
   if(a.a==='skipTut'){g.hold=false;return;}
   if(riteAction(g,id,role,e,a,t))return;
   if(facesAction(g,id,role,e,a,t))return;
+  if(darkAction(g,id,role,e,a,t))return;
   if(a.a==='become'&&role==='hider'){
     if((a.i|0)<0&&!a.k){e.p=null;return;}
     if(a.k){if(!PT[a.k])return;e.p=a.k;if(g.hold)g.hold=false;return;} // "become random": any object, wherever you stand
@@ -6712,13 +6720,14 @@ function hostTick(){
       if(!c||c.lit||isUp(c.x)!==isUp(h.x)||Math.hypot(c.x-h.x,c.y-h.y)>1.6)g.lightI=-1;
       else if(t-g.lightT>=CFG.lightTime){c.lit=1;if(g.st)g.st.snuff.push([Math.round(t-g.st.t0),roomAt(c.x,c.y),c.w||1]);const i=g.lightI;g.lightI=-1;buildLight(M);const n=litCount();
         g.clue={x:c.x,y:c.y,t,kind:'candle'};hostBroadcast({t:'candle',i,n});if(n>=CFG.candlesNeed){endRound('hider','candles');return;}}}
+    darkTick(g,t);
     if(riteTick(g,t))return;
     if(facesTick(g,t))return;
     if(g.phase==='seek'&&g.salt.length){const di=doorAt[tileOf(h.x,h.y)];if(di>=0&&g.salt.includes(di)){g.salt=g.salt.filter(x=>x!==di);g.clue={x:h.x,y:h.y,t,kind:'salt'};hostBroadcast({t:'salted',i:di});}}
   }
   if(!H.game||H.game!==g)return;
   const e={},cd=v=>r2(Math.max(0,Math.min(999,v-t)));
-  for(const id in g.ents){const x=g.ents[id];e[id]=[r2(x.x),r2(x.y),r2(x.a),x.m,cd(x.su),cd(x.sc),x.p||''];if(g.roles[id]==='seeker')e[id].push(cd(x.checkCd),0,0,cd(x.ck||0),cd(x.ckCd),cd(x.stun||0),r2(x.pz||0),x.ps||'floor',cd(x.mi||0));}
+  for(const id in g.ents){const x=g.ents[id];e[id]=[r2(x.x),r2(x.y),r2(x.a),x.m,cd(x.su),cd(x.sc),x.p||''];if(g.roles[id]==='seeker')e[id].push(cd(x.checkCd),isDark()?Math.round((x.cam||0)/LOUT.bat*CFG.battery):0,isDark()&&x.to?1:0,cd(x.ck||0),cd(x.ckCd),cd(x.stun||0),r2(x.pz||0),x.ps||'floor',cd(x.mi||0));}
   const ak={};for(const id in g.ents)if(typeof g.ents[id].ack==='number')ak[id]=g.ents[id].ack;
   g.tc=(g.tc||0)+1;sendSnap({t:'s',ht:Math.round(t*1000),ak,ph:g.phase,tl:cd(g.phaseEnd),e,n:[],
     hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,rt:riteSnap(g),fz:facesSnap(),th:g.phase==='seek'?thingSnap(g):0,lk:g.ents[g.hiderId].p?0:cd(g.ents[g.hiderId].lock||0)}); // the chase arrow lasts until the hider disguises again
@@ -7691,6 +7700,76 @@ function stonePanels(out){
     out.push({panel:1,k:'st'+s.i+'_'+k,tex:f.tex,x:(A[0]+B[0])/2,y:(A[1]+B[1])/2,x0:A[0],y0:A[1],x1:B[0],y1:B[1],nx,ny,z:0,hgt:FH});});
 }
 
+/* ---------- Lights Out: the original manor, every light off ----------
+   The same house, props and rules, with three changes:
+   - no lamps, chandeliers, fires or moonlit windows (only the candles the hider is after still burn)
+   - the hider can only become an object while standing still
+   - seekers film with camcorders: a light on top that runs for 25 s from full, then dies.
+     Switched off (or dead) it recharges straight away, empty to full in 12 s */
+const LOUT={bat:25,recharge:12,minOn:0.2};
+const isDark=()=>!!(M&&MAPS[M.map]&&MAPS[M.map].dark);
+const lampGlow=k=>!isDark()&&(k==='lamp'||k==='candelabra');
+
+// host: the camcorder light switch
+function darkAction(g,id,role,e,a,t){
+  if(a.a!=='torch')return false;
+  if(!isDark()||role!=='seeker')return true;
+  if(e.to)e.to=0;else if((e.cam||0)>=LOUT.bat*LOUT.minOn)e.to=1;
+  return true;
+}
+// host: drain while on, recharge while off. Starts full and on
+function darkTick(g,t){
+  if(!isDark())return;const dt=Math.min(0.2,t-(g.dkT||t));g.dkT=t;
+  for(const id of g.seekers){const e=g.ents[id];if(e.cam==null){e.cam=LOUT.bat;e.to=1;}
+    if(g.phase!=='seek'){e.cam=LOUT.bat;continue;}
+    if(e.to){e.cam-=dt;if(e.cam<=0){e.cam=0;e.to=0;}}
+    else{e.cam=Math.min(LOUT.bat,e.cam+dt*LOUT.bat/LOUT.recharge);
+      if(isBot(id)&&e.cam>=LOUT.bat*0.7)e.to=1;}} // bots switch back on once they have a decent charge
+}
+// client: is the hider allowed to change into something right now?
+function darkStill(){
+  if(!isDark()||!moving)return false;
+  toast('Stand still to become an object.');return true;
+}
+// client: lighting for this view. Your own light, the soft glow your eyes give you without it,
+// and the other seekers' beams sweeping the rooms
+function darkLight(role){
+  if(!isDark()||!V)return [];
+  if(role==='seeker'){const on=V.to&&V.bt>0;LT.amb=on?2.0:1.4;LT.ambK=on?0.4:0.26;LT.base=0.02;
+    LT.R=on?CFG.torch:0;LT.k=on?(V.bt<CFG.battery*0.15&&Math.sin(now()*31)*Math.sin(now()*9.3)>0.5?0.55:1):0;}
+  else{LT.amb=2.1;LT.ambK=0.36;LT.base=0.012;}
+  const out=[];
+  for(const id of V.seekers||[]){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e;if(!e||!e.to||e.bt<=0||cloakedFor(id,role)||ghostFor(id,role))continue;
+    out.push({x:r.x,y:r.y,a:e.a,R:CFG.torch,k:1});}
+  return out;
+}
+// client: the camcorder's viewfinder, drawn over a seeker's view
+function camcorderHUD(role,T){
+  if(!isDark()||role!=='seeker'||!V||(V.ph!=='seek'&&V.ph!=='hide'))return;
+  const c=ctx,W=CW,H=CH,on=V.to&&V.bt>0,frac=Math.max(0,Math.min(1,V.bt/CFG.battery)),secs=frac*LOUT.bat,m=Math.max(16,Math.min(W,H)*0.05);
+  c.save();
+  // grain and scanlines: heavier with the light off
+  c.globalAlpha=on?0.05:0.11;c.fillStyle='#000';for(let y=(T*40|0)%3;y<H;y+=3)c.fillRect(0,y,W,1);
+  c.globalAlpha=1;for(let k=0;k<(on?60:160);k++){c.fillStyle=`rgba(200,210,200,${Math.random()*(on?0.07:0.12)})`;c.fillRect(Math.random()*W,Math.random()*H,1+Math.random()*2,1);}
+  // viewfinder corners (kept clear of the buttons and panels along the top) and centre cross
+  c.strokeStyle='rgba(235,240,235,.7)';c.lineWidth=2;const L=m*0.9,top=Math.max(m,96);
+  for(const [x,y,sx,sy] of [[m,top,1,1],[W-m,top,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]]){c.beginPath();c.moveTo(x,y+sy*L);c.lineTo(x,y);c.lineTo(x+sx*L,y);c.stroke();}
+  c.lineWidth=1.5;c.beginPath();c.moveTo(W/2-10,H/2);c.lineTo(W/2+10,H/2);c.moveTo(W/2,H/2-10);c.lineTo(W/2,H/2+10);c.stroke();
+  // one line along the top of the viewfinder: REC and timecode on the left, battery on the right
+  c.font="600 15px 'Chakra Petch',monospace";c.textBaseline='middle';const ty=top+18,lx=m+16,rx=W-m-16;
+  if(Math.floor(T*1.6)%2===0){c.fillStyle='#e8322c';c.beginPath();c.arc(lx+6,ty,6,0,7);c.fill();}
+  c.fillStyle='rgba(240,240,235,.9)';c.textAlign='left';c.fillText('REC',lx+18,ty);
+  const el=Math.max(0,CFG.seek-(V.tl||0)),tc=`${String(Math.floor(el/60)).padStart(2,'0')}:${String(Math.floor(el%60)).padStart(2,'0')}:${String(Math.floor(T*25%25)).padStart(2,'0')}`;
+  c.fillText(V.ph==='seek'?tc:'STBY',lx+58,ty);
+  const bw=40,bh=18,bx=rx-bw-4,by=ty-bh/2,low=on&&frac<0.25;
+  c.strokeStyle=low?'#ff6b5a':'rgba(240,240,235,.9)';c.lineWidth=2;c.strokeRect(bx,by,bw,bh);c.fillStyle=c.strokeStyle;c.fillRect(bx+bw,by+5,4,bh-10);
+  const bars=Math.ceil(frac*4);for(let k=0;k<bars;k++){if(low&&Math.floor(T*4)%2)break;c.fillStyle=low?'#ff6b5a':on?'rgba(240,240,235,.9)':'#7fd17a';c.fillRect(bx+3+k*9,by+3,7,bh-6);}
+  c.textAlign='right';c.fillStyle=low?'#ff8a7a':'rgba(240,240,235,.9)';
+  c.fillText(on?`LIGHT ${Math.ceil(secs)}s`:frac>=1?'LIGHT OFF':`CHARGING ${Math.round(frac*100)}%`,bx-10,ty);
+  if(!on&&frac<LOUT.minOn){c.textAlign='center';c.font="600 17px 'Chakra Petch',monospace";c.fillStyle=`rgba(255,140,120,${0.6+0.3*Math.sin(T*5)})`;c.fillText('BATTERY DEAD — CHARGING',W/2,H*0.7);}
+  c.restore();
+}
+
 /* ---------- shared client state ---------- */
 let V=null,RP={},screen='menu',joinTimer=null;
 function show(name){
@@ -7758,13 +7837,13 @@ function handleMsg(m){
           else if(err>0.25){const nx=PRED.x+dx,ny=PRED.y+dy;if(ph||canOccupy(nx,ny,CFG.R*0.9)){PRED.x=nx;PRED.y=ny;}else PRED={x:me[0],y:me[1]};NET.corrQ=NET.inSeq;}}}}
     try{sfxDiff(m);}catch(e){}
     const mine=m.e[NET.me];
-    V.chk=mine&&mine.length>7?mine[7]:0;
+    V.chk=mine&&mine.length>7?mine[7]:0;if(mine&&mine.length>9){V.bt=mine[8];V.to=mine[9];}
     Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});riteSnapIn(m);facesSnapIn(m);V.thing=m.th||0;
     for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp&&myRole()==='hider'){if(now()-(V.poofT||0)>0.8)SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
         if(PT[pp]&&PT[pp].cur)brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}. Odd for this room, so pick your spot. ${TOUCH?'Tap Random':'Press Q'} again for something else.`,4);
         else{brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}.`+(V.hold?'':' Stay still and blend in.'),3);
           if(!V.hold&&!INTRO.has('Qh')){INTRO.add('Qh');try{localStorage.setItem('hm-intro',JSON.stringify([...INTRO]));}catch(e){}setTimeout(()=>{if(V&&myRole()==='hider')brief(`Tip: ${TOUCH?'tap Random':'press Q'} to turn into something random wherever you stand (sometimes something odd, like a coffin).`,6,'#ffd9a8');},3500);}}}
-      const q=m.e[id];V.ents[id]={x,y,a,m:mv,su,sc,p:PT[pp]?pp:null,chk:q.length>7?q[7]:0,bt:0,to:0,scr:0,ck:q[10]||0,ckc:q[11]||0,stun:q[12]||0,pz:q[13]||0,ps:q[14]||'floor',mi:q[15]||0};}
+      const q=m.e[id];V.ents[id]={x,y,a,m:mv,su,sc,p:PT[pp]?pp:null,chk:q.length>7?q[7]:0,bt:q[8]||0,to:q[9]||0,scr:0,ck:q[10]||0,ckc:q[11]||0,stun:q[12]||0,pz:q[13]||0,ps:q[14]||'floor',mi:q[15]||0};}
     // for the hider, "the seeker" means whichever seeker is closest right now
     if(myRole()==='hider'&&PRED){let bd=1e9;for(const id of V.seekers){const e=V.ents[id];if(!e)continue;const d=dist3(e,PRED);if(d<bd){bd=d;V.seekerId=id;}}}
   }else if(m.t==='res'){
@@ -8178,6 +8257,7 @@ function doBecome(){
   if(AIM&&AIM.kind==='c'){startLight(AIM.i);return;}
   if(AIM&&AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM&&AIM.kind==='n'){toast(AIM.name);return;}
+  if(darkStill())return;
   if(AIM&&AIM.kind==='m'){V.flashT=now();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:AIM.k});return;}
   if(!AIM||AIM.kind!=='p'){toast(TOUCH?'Look at an object up close, then tap Become':'Look at an object up close, then press E');return;}
   V.flashT=now();V.poofT=now();SFX.poof();buzz(12);
@@ -8222,7 +8302,7 @@ function doSprint(){
 }
 function doHound(){if(V.ph!=='seek')toast('The hound waits until the hunt starts.');else if(V.hc>0)toast(`Hound resting: ${Math.ceil(V.hc)}s`);else act({a:'hound'});}
 addEventListener('keyup',e=>{if(e.code==='KeyE')stopLight();});
-function doTorch(){if(V.bt<=0)toast('Your torch is dead.');else act({a:'torch'});}
+function doTorch(){if(!isDark())return;if(!V.to&&V.bt<CFG.battery*LOUT.minOn)toast(V.bt<=0?'Battery dead. It recharges while the light is off.':'Still charging…');else{SFX.click&&SFX.click();act({a:'torch'});}}
 function doScream(){
   const me=V&&V.ents[NET.me];if(!me)return;
   if(V.ph!=='seek'){toast('Save your scream for the hunt.');return;}
@@ -8243,6 +8323,7 @@ function doCurio(){
   // anything at all, the odd stuff included; never the same thing twice in a row
   if(isRite()&&V.rc>=0){act({a:'drop'});return;} // Q puts the relic down
   const me=V.ents[NET.me],FIELD=['haybale','scarecrow','rock','stump','crow','churn','cart','fencepost','wheelbarrow','sheaf'],all=(isOutdoor()?FIELD:Object.keys(PT).filter(k=>!FIELD.includes(k))).filter(k=>!(me&&me.p===k));
+  if(darkStill())return;
   if(V.lighting)stopLight();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:rndOf(all)});
 }
 function doMimic(){
@@ -8277,6 +8358,7 @@ function onKey(e){
   const r=myRole();
   if(e.code==='KeyE'){if(r==='hider')doBecome();else if(r==='seeker')doCheck();}
   if(e.code==='KeyF'&&r==='seeker')doHound();
+  if(e.code==='KeyT'&&r==='seeker')doTorch();
   if(e.code==='KeyH'){showHow();return;}
   if(e.code==='KeyQ'){if(r==='seeker')(CFG.seekPower==='mimic'?doMimic:doCloak)();else if(r==='hider')doCurio();}
   if(e.code==='KeyC')clipSave();
@@ -8300,6 +8382,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   const rl=myRole();if(!V)return;
   // the Tormey Special: hold right click to walk forward; a double right click (hold the second) runs (sprint)
+  if(e.button===1&&SET.ctl==='tormey'&&rl==='seeker'){e.preventDefault();doTorch();return;}
   if(e.button===2&&SET.ctl==='tormey'&&!TOUCH&&(rl==='hider'||rl==='seeker')&&(V.ph==='seek'||V.ph==='hide')){e.preventDefault();K.rf=1;const t=performance.now();if(t-(K.rt||0)<350){K.rt=0;doSprint();}else K.rt=t;return;}
   if((rl==='hider'||rl==='seeker')&&e.button===0&&(V.ph==='hide'||V.ph==='seek')){
     if(TOUCH)return;
@@ -8327,7 +8410,7 @@ function draw3D(role,myE){
   // lighting for this view: seekers carry torches (yours lights your view, the others light up the rooms they point at)
   // no torches: seekers see by a soft glow that reaches a little further than the hider's
   LT.me=role==='seeker';LT.amb=role==='seeker'?CFG.amb:CFG.hAmb;LT.ambK=role==='seeker'?0.8:0.6;LT.base=role==='seeker'?0.09:0.03;LT.R=0;LT.k=1;outdoorLight(role);
-  buildBeam([]);
+  buildBeam(darkLight(role));
   const feet=camFeet(role);
   if(use3D()){ctx.clearRect(0,0,CW,CH);render3Dgl(PRED,myAng,feet,pitch*CH+bob,role);}
   else render3D(PRED,myAng,feet,pitch*CH+bob,role);
@@ -8339,6 +8422,7 @@ function draw3D(role,myE){
     ctx.fillText(PRED.phase?(PRED.phase.dir>0?'Rising through the floor…':'Sinking through the floor…'):'Inside the walls. You can\'t see a thing.',CW/2,CH/2-10);
     ctx.font="500 13px Inter,sans-serif";ctx.fillStyle='rgba(200,180,190,.6)';ctx.fillText(roomLabel(roomAt(PRED.x,PRED.y))||'',CW/2,CH/2+14);}
   aimAssist(role);
+  camcorderHUD(role,T);
   // first solo round as hider: point at a nearby object until they've tried a disguise
   {const on=role==='hider'&&V.ph==='hide'&&V.hold&&myE&&!myE.p;$('tutBox').classList.toggle('hidden',!on);$('toast').classList.toggle('mute',on);
     if(on){if(!V.tutT||T-V.tutT>0.5){V.tutT=T;let best=null,bd=1e9;M.props.forEach((p,i)=>{if(isUp(p.x)!==isUp(PRED.x))return;const d=Math.hypot(p.x-PRED.x,p.y-PRED.y);
@@ -8804,7 +8888,7 @@ function touchFrame(){
   const rl=myRole(),res=V.ph==='result';
   const IK={hound:'F',cloak:'Q',mimic:'Q'};
   const eyes=rl==='seeker'&&V.ph==='hide';
-  const list=res||eyes?[]:rl==='hider'?['curio','sprint','become']:rl==='seeker'?(isPhantomMode()?['rise','sink','check']:['hound',CFG.seekPower==='mimic'?'mimic':'cloak','sprint','check']):[];
+  const list=res||eyes?[]:rl==='hider'?['curio','sprint','become']:rl==='seeker'?(isPhantomMode()?['rise','sink','check']:(isDark()?['torch']:[]).concat(['hound',CFG.seekPower==='mimic'?'mimic':'cloak','sprint','check'])):[];
   const key=list.join(',')+(eyes?'|eyes':'');
   if(key!==btnKey){btnKey=key;
     $('tBtns').classList.toggle('many',list.length>4);
@@ -9161,6 +9245,7 @@ function legendHTML(role,me){
     h+=chip(TMY?'Double right click':'Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
   }else{
     h+=chip(TMY?'Left click':'Click / E','Check object',hunt?cd(V.chk):'after hiding',V.chk>0||!hunt?'off':'');
+    if(isDark())h+=chip(TMY?'Middle click':'T',V.to?'Light off':'Light on',`${Math.round(V.bt/CFG.battery*LOUT.bat)}s`,V.to?'on':V.bt<CFG.battery*LOUT.minOn?'off':'');
     h+=chip('F','Hound',hunt?cd(V.hc):'after hiding',V.hc>0||!hunt?'off':'');
     h+=chip('Q',me.p?'Stop mimic':'Mimic',me.p?`${Math.ceil(me.mi||0)}s`:hunt?cd(me.ckc):'after hiding',me.p?'on':me.ckc>0||!hunt?'off':'');
     h+=chip(TMY?'Double right click':'Space','Sprint',spr,me.sc>0&&!me.su?'off':'');

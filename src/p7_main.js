@@ -32,7 +32,7 @@ function touchFrame(){
   const rl=myRole(),res=V.ph==='result';
   const IK={hound:'F',cloak:'Q',mimic:'Q'};
   const eyes=rl==='seeker'&&V.ph==='hide';
-  const list=res||eyes?[]:rl==='hider'?['curio','sprint','become']:rl==='seeker'?(isPhantomMode()?['rise','sink','check']:['hound',CFG.seekPower==='mimic'?'mimic':'cloak','sprint','check']):[];
+  const list=res||eyes?[]:rl==='hider'?['curio','sprint','become']:rl==='seeker'?(isPhantomMode()?['rise','sink','check']:(isDark()?['torch']:[]).concat(['hound',CFG.seekPower==='mimic'?'mimic':'cloak','sprint','check'])):[];
   const key=list.join(',')+(eyes?'|eyes':'');
   if(key!==btnKey){btnKey=key;
     $('tBtns').classList.toggle('many',list.length>4);
@@ -389,6 +389,7 @@ function legendHTML(role,me){
     h+=chip(TMY?'Double right click':'Space','Sprint',spr,me.sc>0&&!me.su?'off':'');
   }else{
     h+=chip(TMY?'Left click':'Click / E','Check object',hunt?cd(V.chk):'after hiding',V.chk>0||!hunt?'off':'');
+    if(isDark())h+=chip(TMY?'Middle click':'T',V.to?'Light off':'Light on',`${Math.round(V.bt/CFG.battery*LOUT.bat)}s`,V.to?'on':V.bt<CFG.battery*LOUT.minOn?'off':'');
     h+=chip('F','Hound',hunt?cd(V.hc):'after hiding',V.hc>0||!hunt?'off':'');
     h+=chip('Q',me.p?'Stop mimic':'Mimic',me.p?`${Math.ceil(me.mi||0)}s`:hunt?cd(me.ckc):'after hiding',me.p?'on':me.ckc>0||!hunt?'off':'');
     h+=chip(TMY?'Double right click':'Space','Sprint',spr,me.sc>0&&!me.su?'off':'');

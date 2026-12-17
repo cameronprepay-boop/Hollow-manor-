@@ -22,7 +22,11 @@ function buildBeam(list){
       for(let t=0.3;t<=hit+0.35;t+=0.35){const tx=Math.floor(s.x+dx*t),ty=Math.floor(s.y+dy*t);if(tx<0||ty<0||tx>=W||ty>=M.H)break;
         const i=ty*W+tx,v=Math.max(0,1-t/R)*cf*0.95*s.k;if(v>bm[i])bm[i]=v;}}}
 }
-const wallTexFor=(r,sp)=>TX.walls[(M.rooms[r]||{t:'hall'}).t][sp||0];
+const wallTexFor=(r,sp)=>{const t=TX.walls[(M.rooms[r]||{t:'hall'}).t][sp||0];return sp===1&&isDark()?coldHearth(t):t;};
+// Lights Out: the fireplaces have gone cold (the same wall, the firebox black with a little grey ash)
+function coldHearth(t){if(t._cold)return t._cold;const [c,x]=mkCanvas(t.width,t.height);x.drawImage(t,0,0);const k=t.width/64,h=t.height/96;
+  x.fillStyle='#0a0604';x.fillRect(16*k,54*h,32*k,36*h);x.fillStyle='#3a3632';for(let i=0;i<14;i++)x.fillRect((19+Math.random()*24)*k,(86+Math.random()*3)*h,2*k,1.5*h);
+  x.fillStyle='#2a1a10';x.fillRect(14*k,90*h,36*k,4*h);return t._cold=c;}
 const LV=b=>Math.max(0,Math.min(10,Math.round(b*10)));
 function shadeHex(hex,b){const n=parseInt(hex.slice(1),16);return `rgb(${Math.round(((n>>16)&255)*b+7*(1-b))},${Math.round(((n>>8)&255)*b+4*(1-b))},${Math.round((n&255)*b+2*(1-b))})`;}
 // colours as packed pixels (A B G R in memory order), darkened toward near-black
@@ -169,8 +173,8 @@ function render3D(P,ang,feetZ,horOffC,role){
   /* sprites: people, furniture, chandeliers, the hound, on both floors */
   const spr=[];
   for(const id in V.ents){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e,rl=V.roles[id];
-    if(rl==='hider'&&e.p)spr.push(asPanel({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.prop[e.p],hgt:PT[e.p].h,glow:e.p==='lamp'||e.p==='candelabra',aim:{kind:'h',name:PT[e.p].n}},e.p));
-    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);spr.push(asPanel({x:r.x+mm.dx,y:r.y,z:ezAt(r.x,r.y),tex:mm.tex,hgt:PT[e.p].h,glow:e.p==='lamp'||e.p==='candelabra',aim:mm.aim},e.p));}
+    if(rl==='hider'&&e.p)spr.push(asPanel({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.prop[e.p],hgt:PT[e.p].h,glow:lampGlow(e.p),aim:{kind:'h',name:PT[e.p].n}},e.p));
+    else if(rl==='seeker'&&e.p&&PT[e.p]){const mm=mimicLook(id,e,r,role,T);spr.push(asPanel({x:r.x+mm.dx,y:r.y,z:ezAt(r.x,r.y),tex:mm.tex,hgt:PT[e.p].h,glow:lampGlow(e.p),aim:mm.aim},e.p));}
     else if(rl==='seeker'&&isPhantomMode()){for(const s of phantomSprites(e,r,T))spr.push({x:r.x,y:r.y,z:s.z,tex:s.tex,over:s.eyes,hgt:s.hgt,alpha:s.alpha||1,name:role==='hider'?null:V.names[id],col:ROLE[rl].c,aim:null});}
     else if(rl==='seeker'){if(cloakedFor(id,role))continue;const gh=ghostFor(id,role),mv=e.m>0,fr=mv&&Math.floor(T*3.6)%2?1:0,tw=mv?Math.sin(T*9.3)*0.03+(Math.sin(T*2.1)>0.93?0.06:0):Math.sin(T*1.3)*0.008;
       spr.push({x:r.x+Math.cos(e.a+1.57)*tw,y:r.y+Math.sin(e.a+1.57)*tw,z:ezAt(r.x,r.y),tex:TX.seek[fr],over:TX.seekEyes[fr],hgt:1.35,name:role==='hider'?null:V.names[id],col:ROLE[rl].c,aim:null,alpha:gh?0.3:1});
@@ -180,7 +184,7 @@ function render3D(P,ang,feetZ,horOffC,role){
           spr.push({x:hx,y:hy,z:ezAt(r.x,r.y)+0.5-0.12*k,tex:TX.flare,hgt:0.12+0.26*k,noFog:true,add:true,alpha:Math.min(1,k*1.3)*(e.bt<CFG.battery*0.25?0.5:1)});}}}
     else spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.fig[rl]||TX.fig.hider,hgt:rl==='hider'&&isOutdoor()?(e.m>0?1.15:0.5):0.85,name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
   M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;
-    spr.push(asPanel({x,y:p.y,z:isUp(p.x)?FH:0,tex:TX.prop[p.k],hgt:PT[p.k].h,glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n}},p.k));});
+    spr.push(asPanel({x,y:p.y,z:isUp(p.x)?FH:0,tex:TX.prop[p.k],hgt:PT[p.k].h,glow:lampGlow(p.k),aim:{kind:'p',i,name:PT[p.k].n}},p.k));});
   facePanels(role,T,spr);stonePanels(spr);grassSprites(T,gx,gy,ang,spr);
   // beyond the grass that's drawn clump by clump, anything standing in grass shows only above it
   if(isOutdoor())for(const o of spr){if(o.grass||o.panel)continue;if(Math.hypot(o.x-gx,o.y-gy)>GRASS_R-0.3&&inGrass(o.x,o.y))o.clipZ=GRASS_H;}
@@ -191,7 +195,7 @@ function render3D(P,ang,feetZ,horOffC,role){
   (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))spr.push({x:cd.x,y:cd.y,z:(isUp(cd.x)?FH:0)+0.02,tex:TX.flare,hgt:.95,noFog:true,add:true,noZ:false,alpha:0.32+0.18*Math.sin(T*3+i)});});
   (M.candles||[]).forEach((cd,i)=>spr.push({x:cd.x,y:cd.y,z:isUp(cd.x)?FH:0,tex:(cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candle)),hgt:.62,glow:true,
     aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to snuff)'}:null}));
-  for(const [x,y] of M.chand)spr.push({x,y,z:(isUp(x)?F2:FH)-0.42,tex:TX[M.lamp]||TX.chand,hgt:.36,noFog:true});
+  for(const [x,y] of M.chand)spr.push({x,y,z:(isUp(x)?F2:FH)-0.42,tex:TX[M.lamp]||TX.chand,hgt:.36,noFog:!isDark()});
   for(const i of (M.lifts||[]))spr.push({x:i%M.W+.5,y:Math.floor(i/M.W)+.5,z:isUp(i%M.W)?FH:0,tex:TX.lift,hgt:1.05});
   for(const o of extraSprites(role,T))spr.push(Object.assign({x:o.x,y:o.y,z:o.z,tex:o.tex,hgt:o.hgt},o.opt));
   for(const di of (V.sl||[])){const d=M.doors[di];if(d)spr.push({x:d.x+.5,y:d.y+.5,z:isUp(d.x)?FH:0,tex:TX.salt,hgt:.07,noFog:true,flatOnFloor:true});}
