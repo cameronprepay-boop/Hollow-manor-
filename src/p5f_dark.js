@@ -33,9 +33,9 @@ function darkStill(){
 // and the other seekers' beams sweeping the rooms
 function darkLight(role){
   if(!isDark()||!V)return [];
-  if(role==='seeker'){const on=V.to&&V.bt>0;LT.amb=on?2.0:1.4;LT.ambK=on?0.4:0.26;LT.base=0.02;
+  if(role==='seeker'){const on=V.to&&V.bt>0;LT.amb=on?1.3:1.0;LT.ambK=on?0.2:0.13;LT.base=0.004;
     LT.R=on?CFG.torch:0;LT.k=on?(V.bt<CFG.battery*0.15&&Math.sin(now()*31)*Math.sin(now()*9.3)>0.5?0.55:1):0;}
-  else{LT.amb=2.1;LT.ambK=0.36;LT.base=0.012;}
+  else{LT.amb=1.6;LT.ambK=0.2;LT.base=0.004;}
   const out=[];
   for(const id of V.seekers||[]){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e;if(!e||!e.to||e.bt<=0||cloakedFor(id,role)||ghostFor(id,role))continue;
     out.push({x:r.x,y:r.y,a:e.a,R:CFG.torch,k:1});}

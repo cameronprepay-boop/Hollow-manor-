@@ -51,7 +51,7 @@ function r3Build(){
   const world=new T3.Group();R3.world=world;scene.add(world);R3.forM=M;R3.solid=[];R3.aimables=[];
   const B={},W=M.W,H=M.H,lm=M.lm,F2=2*FH;
   const bucket=(key,mk)=>B[key]||(B[key]={mk,p:[],u:[],c:[],n:[]});
-  const L=i=>{if(M.outdoor)return isNight()?Math.max(0.16,(i>=0&&lm[i]||0)*0.95):0.95;const v=Math.min(1,(i>=0&&lm[i]||0)*0.95+0.035);return v;};
+  const L=i=>{if(M.outdoor)return isNight()?Math.max(0.16,(i>=0&&lm[i]||0)*0.95):0.95;const v=Math.min(1,(i>=0&&lm[i]||0)*0.95+(isDark()?0.006:0.035));return v;};
   // a quad from 4 corners (counter-clockwise seen from the front), uv rect and light at each corner
   function quad(key,mk,a,b,c,d,uv,l,n){const q=bucket(key,mk);const [u0,v0,u1,v1]=uv;
     for(const [P,U] of [[a,[u0,v0]],[b,[u1,v0]],[c,[u1,v1]],[a,[u0,v0]],[c,[u1,v1]],[d,[u0,v1]]]){q.p.push(P[0],P[1],P[2]);q.u.push(U[0],U[1]);q.c.push(l,l,l);q.n.push(n[0],n[1],n[2]);}}
@@ -155,7 +155,7 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
     const o=R3.others[k++],R=torchR(e.bt),ex=toGround(r.x),ez=ezAt(r.x,r.y);o.intensity=4*(e.bt<CFG.battery*0.25&&Math.sin(T*23)*Math.sin(T*7.7)>0.6?0.5:1);o.distance=R*1.2;
     o.position.set(ex+Math.cos(e.a)*0.3,ez+0.62,r.y+Math.sin(e.a)*0.3);o.target.position.set(ex+Math.cos(e.a)*4,ez+0.2,r.y+Math.sin(e.a)*4);o.target.updateMatrixWorld();}
   for(;k<R3.others.length;k++)R3.others[k].intensity=0;
-  R3.glow.position.copy(cam.position);R3.glow.distance=LT.amb*1.2;R3.glow.intensity=LT.ambK*(role==='seeker'?1.4:0.9);
+  R3.glow.position.copy(cam.position);R3.glow.distance=LT.amb*1.2;R3.glow.intensity=LT.ambK*(role==='seeker'?1.4:0.9)*(isDark()?0.6:1);
   /* sprites: the same list as the classic view */
   const seen=new Set(),labels=[];
   const putPanel=(key,o)=>{const s=r3Panel(key,o.tex);seen.add(key);const w=Math.hypot(o.x1-o.x0,o.y1-o.y0);
@@ -195,7 +195,7 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);
       put('z'+i,(on?TX.bustLit:TX.bust)[s],b[0],b[1],(isUp(b[0])?FH:0)+0.55,.5,{glow:on,aim:{kind:'z',i,name:`bust marked with a ${SYMN[s]}`}});});
     if(pz.note)put('n0',TX.note,pz.note[0],pz.note[1],isUp(pz.note[0])?FH:0,.55,{aim:{kind:'n',name:noteText()}});}}
-  (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))put('ch'+i,TX.flare,cd.x,cd.y,(isUp(cd.x)?FH:0)+0.02,.95,{add:true,alpha:0.32+0.18*Math.sin(T*3+i)});});
+  (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))put('ch'+i,TX.flare,cd.x,cd.y,(isUp(cd.x)?FH:0)+0.02,.95,{add:true,alpha:(0.32+0.18*Math.sin(T*3+i))*(isDark()?0.35:1)});});
   (M.candles||[]).forEach((cd,i)=>put('c'+i,cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candleLit),cd.x,cd.y,isUp(cd.x)?FH:0,.62,{glow:true,aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to light)'}:null}));
   M.chand.forEach(([x,y],i)=>put('h'+i,TX[M.lamp]||TX.chand,x,y,(isUp(x)?2*FH:FH)-0.42,.36,{noFog:!isDark()}));
   (M.lifts||[]).forEach((i,k)=>put('lift'+k,TX.lift,i%M.W+.5,Math.floor(i/M.W)+.5,isUp(i%M.W)?FH:0,1.05,{}));

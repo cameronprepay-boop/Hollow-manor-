@@ -5285,7 +5285,7 @@ function buildLight(m){
   const dk=!!(MAPS[m.map]&&MAPS[m.map].dark); // Lights Out: lamps, chandeliers, fires and windows all dark; only the candles burn
   if(!dk){m.props.forEach(p=>{if(p.k==='lamp'||p.k==='candelabra')src.push([p.x,p.y,3.4,.8]);});
   m.chand.forEach(([x,y])=>src.push([x,y,6,.85]));}
-  (m.candles||[]).forEach(c=>{if(!c.lit)src.push([c.x,c.y,3.2,.8]);}); // burning candles light their rooms; snuffed ones leave them dark
+  (m.candles||[]).forEach(c=>{if(!c.lit)src.push(dk?[c.x,c.y,2.3,.42]:[c.x,c.y,3.2,.8]);}); // Lights Out: candles give a smaller, dimmer pool // burning candles light their rooms; snuffed ones leave them dark
   for(let i=0;i<W*m.H;i++){if(!m.sp[i]||dk)continue;const x=i%W,y=Math.floor(i/W);
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*W+x+dx;if(j>=0&&j<W*m.H&&!m.g[j]){
       if(m.sp[i]===1)src.push([x+.5+dx*.9,y+.5+dy*.9,4.5,.95]);else if(m.sp[i]===2)src.push([x+.5+dx*.7,y+.5+dy*.7,2.2,.32]);}}}
@@ -5954,7 +5954,7 @@ function render3D(P,ang,feetZ,horOffC,role){
       spr.push({x:b[0],y:b[1],z:(isUp(b[0])?FH:0)+0.55,tex:(on?TX.bustLit:TX.bust)[s],hgt:.5,glow:on,aim:{kind:'z',i,name:`bust marked with a ${SYMN[s]}`}});});
     if(pz.note)spr.push({x:pz.note[0],y:pz.note[1],z:isUp(pz.note[0])?FH:0,tex:TX.note,hgt:.55,aim:{kind:'n',name:noteText()}});}}
   // objective candles: always clearly visible, with a pulsing golden halo until they're lit (decorative candelabras have none)
-  (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))spr.push({x:cd.x,y:cd.y,z:(isUp(cd.x)?FH:0)+0.02,tex:TX.flare,hgt:.95,noFog:true,add:true,noZ:false,alpha:0.32+0.18*Math.sin(T*3+i)});});
+  (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))spr.push({x:cd.x,y:cd.y,z:(isUp(cd.x)?FH:0)+0.02,tex:TX.flare,hgt:.95,noFog:true,add:true,noZ:false,alpha:(0.32+0.18*Math.sin(T*3+i))*(isDark()?0.35:1)});});
   (M.candles||[]).forEach((cd,i)=>spr.push({x:cd.x,y:cd.y,z:isUp(cd.x)?FH:0,tex:(cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candle)),hgt:.62,glow:true,
     aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to snuff)'}:null}));
   for(const [x,y] of M.chand)spr.push({x,y,z:(isUp(x)?F2:FH)-0.42,tex:TX[M.lamp]||TX.chand,hgt:.36,noFog:!isDark()});
@@ -6087,7 +6087,7 @@ function r3Build(){
   const world=new T3.Group();R3.world=world;scene.add(world);R3.forM=M;R3.solid=[];R3.aimables=[];
   const B={},W=M.W,H=M.H,lm=M.lm,F2=2*FH;
   const bucket=(key,mk)=>B[key]||(B[key]={mk,p:[],u:[],c:[],n:[]});
-  const L=i=>{if(M.outdoor)return isNight()?Math.max(0.16,(i>=0&&lm[i]||0)*0.95):0.95;const v=Math.min(1,(i>=0&&lm[i]||0)*0.95+0.035);return v;};
+  const L=i=>{if(M.outdoor)return isNight()?Math.max(0.16,(i>=0&&lm[i]||0)*0.95):0.95;const v=Math.min(1,(i>=0&&lm[i]||0)*0.95+(isDark()?0.006:0.035));return v;};
   // a quad from 4 corners (counter-clockwise seen from the front), uv rect and light at each corner
   function quad(key,mk,a,b,c,d,uv,l,n){const q=bucket(key,mk);const [u0,v0,u1,v1]=uv;
     for(const [P,U] of [[a,[u0,v0]],[b,[u1,v0]],[c,[u1,v1]],[a,[u0,v0]],[c,[u1,v1]],[d,[u0,v1]]]){q.p.push(P[0],P[1],P[2]);q.u.push(U[0],U[1]);q.c.push(l,l,l);q.n.push(n[0],n[1],n[2]);}}
@@ -6191,7 +6191,7 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
     const o=R3.others[k++],R=torchR(e.bt),ex=toGround(r.x),ez=ezAt(r.x,r.y);o.intensity=4*(e.bt<CFG.battery*0.25&&Math.sin(T*23)*Math.sin(T*7.7)>0.6?0.5:1);o.distance=R*1.2;
     o.position.set(ex+Math.cos(e.a)*0.3,ez+0.62,r.y+Math.sin(e.a)*0.3);o.target.position.set(ex+Math.cos(e.a)*4,ez+0.2,r.y+Math.sin(e.a)*4);o.target.updateMatrixWorld();}
   for(;k<R3.others.length;k++)R3.others[k].intensity=0;
-  R3.glow.position.copy(cam.position);R3.glow.distance=LT.amb*1.2;R3.glow.intensity=LT.ambK*(role==='seeker'?1.4:0.9);
+  R3.glow.position.copy(cam.position);R3.glow.distance=LT.amb*1.2;R3.glow.intensity=LT.ambK*(role==='seeker'?1.4:0.9)*(isDark()?0.6:1);
   /* sprites: the same list as the classic view */
   const seen=new Set(),labels=[];
   const putPanel=(key,o)=>{const s=r3Panel(key,o.tex);seen.add(key);const w=Math.hypot(o.x1-o.x0,o.y1-o.y0);
@@ -6231,7 +6231,7 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);
       put('z'+i,(on?TX.bustLit:TX.bust)[s],b[0],b[1],(isUp(b[0])?FH:0)+0.55,.5,{glow:on,aim:{kind:'z',i,name:`bust marked with a ${SYMN[s]}`}});});
     if(pz.note)put('n0',TX.note,pz.note[0],pz.note[1],isUp(pz.note[0])?FH:0,.55,{aim:{kind:'n',name:noteText()}});}}
-  (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))put('ch'+i,TX.flare,cd.x,cd.y,(isUp(cd.x)?FH:0)+0.02,.95,{add:true,alpha:0.32+0.18*Math.sin(T*3+i)});});
+  (M.candles||[]).forEach((cd,i)=>{if(!cd.lit&&!isSecretTile(tileOf(cd.x,cd.y)))put('ch'+i,TX.flare,cd.x,cd.y,(isUp(cd.x)?FH:0)+0.02,.95,{add:true,alpha:(0.32+0.18*Math.sin(T*3+i))*(isDark()?0.35:1)});});
   (M.candles||[]).forEach((cd,i)=>put('c'+i,cd.w>1?(cd.lit?TX.blackcandle:TX.blackcandleLit):(cd.lit?TX.candle:TX.candleLit),cd.x,cd.y,isUp(cd.x)?FH:0,.62,{glow:true,aim:role==='hider'&&!cd.lit?{kind:'c',i,name:'candle (hold to light)'}:null}));
   M.chand.forEach(([x,y],i)=>put('h'+i,TX[M.lamp]||TX.chand,x,y,(isUp(x)?2*FH:FH)-0.42,.36,{noFog:!isDark()}));
   (M.lifts||[]).forEach((i,k)=>put('lift'+k,TX.lift,i%M.W+.5,Math.floor(i/M.W)+.5,isUp(i%M.W)?FH:0,1.05,{}));
@@ -7735,9 +7735,9 @@ function darkStill(){
 // and the other seekers' beams sweeping the rooms
 function darkLight(role){
   if(!isDark()||!V)return [];
-  if(role==='seeker'){const on=V.to&&V.bt>0;LT.amb=on?2.0:1.4;LT.ambK=on?0.4:0.26;LT.base=0.02;
+  if(role==='seeker'){const on=V.to&&V.bt>0;LT.amb=on?1.3:1.0;LT.ambK=on?0.2:0.13;LT.base=0.004;
     LT.R=on?CFG.torch:0;LT.k=on?(V.bt<CFG.battery*0.15&&Math.sin(now()*31)*Math.sin(now()*9.3)>0.5?0.55:1):0;}
-  else{LT.amb=2.1;LT.ambK=0.36;LT.base=0.012;}
+  else{LT.amb=1.6;LT.ambK=0.2;LT.base=0.004;}
   const out=[];
   for(const id of V.seekers||[]){if(id===NET.me)continue;const e=V.ents[id],r=RP[id]||e;if(!e||!e.to||e.bt<=0||cloakedFor(id,role)||ghostFor(id,role))continue;
     out.push({x:r.x,y:r.y,a:e.a,R:CFG.torch,k:1});}
