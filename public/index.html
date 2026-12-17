@@ -5593,15 +5593,20 @@ const OBDRAW={
   railing:x=>{x.fillStyle='#4a2c17';x.fillRect(0,0,64,5);x.fillRect(0,28,64,4);for(let i=3;i<64;i+=8){x.fillStyle='#5a3a20';x.fillRect(i,5,3,23);}},
   cot:x=>{x.fillStyle='#5a5c58';x.fillRect(0,0,64,32);x.fillStyle='#d7d9cf';x.fillRect(2,0,60,16);x.fillStyle='#c4c6bc';x.fillRect(2,12,60,4);x.fillStyle='#e8e9e0';x.fillRect(4,1,14,8);
     x.fillStyle='#3a3c38';x.fillRect(0,16,64,3);for(let i=4;i<64;i+=10)x.fillRect(i,19,2,13);x.fillStyle='rgba(120,90,40,.25)';x.fillRect(30,6,12,5);},
-  stone:x=>{x.fillStyle='#1a2a14';x.fillRect(0,0,64,96);const g=x.createLinearGradient(6,0,58,0);g.addColorStop(0,'#5e5c54');g.addColorStop(.45,'#8a877c');g.addColorStop(1,'#4a4842');x.fillStyle=g;
+  // a standing stone, cut to its outline: nothing painted around it (it's drawn as cut-out faces, not a block)
+  stone:x=>{const g=x.createLinearGradient(6,0,58,0);g.addColorStop(0,'#5e5c54');g.addColorStop(.45,'#8a877c');g.addColorStop(1,'#4a4842');x.fillStyle=g;
     x.beginPath();x.moveTo(8,96);x.lineTo(5,40);x.quadraticCurveTo(10,4,32,2);x.quadraticCurveTo(56,6,58,38);x.lineTo(56,96);x.closePath();x.fill();
+    x.globalCompositeOperation='source-atop';
     x.strokeStyle='rgba(30,28,24,.55)';x.lineWidth=1.6;x.beginPath();x.arc(32,30,9,0,6);x.stroke();x.beginPath();x.arc(32,30,5,0,5);x.stroke();
     x.fillStyle='rgba(40,60,30,.45)';for(let k=0;k<40;k++)x.fillRect(6+Math.random()*50,50+Math.random()*44,2,2);
     x.fillStyle='#14100c';x.beginPath();x.moveTo(22,92);x.lineTo(22,66);x.quadraticCurveTo(32,56,42,66);x.lineTo(42,92);x.closePath();x.fill(); // the hollow
-    x.fillStyle='rgba(255,170,80,.18)';x.fillRect(24,70,16,22);grime(x,64,96,160,.2);},
-  drywall:x=>{x.fillStyle='#2a3a1e';x.fillRect(0,0,64,32);for(let r=0;r<4;r++)for(let k=0;k<6;k++){const w=9+((r*7+k*5)%6),xx=k*11+(r%2)*5-3,yy=r*8;x.fillStyle=['#7a786e','#6a685e','#8a887c','#5e5c52'][(r+k)%4];x.beginPath();x.ellipse(xx+w/2,yy+4,w/2,3.6,0,0,7);x.fill();}
+    x.fillStyle='rgba(255,170,80,.18)';x.fillRect(24,70,16,22);grime(x,64,96,160,.2);
+    x.globalCompositeOperation='source-over';
+    // a hard edge: any half-see-through pixel at the outline becomes fully solid or fully clear
+    const im=x.getImageData(0,0,64,96),d=im.data;for(let i=3;i<d.length;i+=4)d[i]=d[i]>110?255:0;x.putImageData(im,0,0);},
+  drywall:x=>{x.fillStyle='#3e3c34';x.fillRect(0,0,64,32);for(let r=0;r<4;r++)for(let k=0;k<6;k++){const w=9+((r*7+k*5)%6),xx=k*11+(r%2)*5-3,yy=r*8;x.fillStyle=['#7a786e','#6a685e','#8a887c','#5e5c52'][(r+k)%4];x.beginPath();x.ellipse(xx+w/2,yy+4,w/2,3.6,0,0,7);x.fill();}
     x.fillStyle='rgba(60,90,40,.5)';for(let k=0;k<20;k++)x.fillRect(Math.random()*64,Math.random()*32,2,1);},
-  well:x=>{x.fillStyle='#2a3a1e';x.fillRect(0,0,64,32);for(let r=0;r<4;r++)for(let k=0;k<7;k++){x.fillStyle=['#6e6c62','#5a584e','#7e7c70'][(r+k)%3];x.fillRect(k*9+(r%2)*4,r*8,8,7);}
+  well:x=>{x.fillStyle='#3e3c34';x.fillRect(0,0,64,32);for(let r=0;r<4;r++)for(let k=0;k<7;k++){x.fillStyle=['#6e6c62','#5a584e','#7e7c70'][(r+k)%3];x.fillRect(k*9+(r%2)*4,r*8,8,7);}
     x.fillStyle='rgba(0,0,0,.3)';for(let r=0;r<4;r++)x.fillRect(0,r*8+7,64,1);},
   slab:x=>{x.fillStyle='#4a4e4a';x.fillRect(0,0,64,32);x.fillStyle='#b8bcb8';x.fillRect(0,0,64,18);x.fillStyle='#9a9e9a';x.fillRect(0,14,64,4);
     x.fillStyle='#d0d4d0';x.fillRect(2,1,60,2);x.fillStyle='#5a5e5a';x.beginPath();x.arc(32,9,2,0,7);x.fill();x.fillStyle='rgba(90,30,30,.3)';x.fillRect(20,6,10,4);
@@ -5823,7 +5828,7 @@ function render3D(P,ang,feetZ,horOffC,role){
       flat(stairTop,ta,tb,hexPix(LOWTOP.stair,light((ta+tb)/2,camX,lm[pi],BM(pi))));
       return;
     }
-    const g=M.g[i],ob=M.ob[i],low=M.lowH[i],di=doorAt[i];
+    const g=M.g[i]&&!isCutout(i),ob=M.ob[i],low=M.lowH[i],di=doorAt[i];
     if(g&&!low){ // full-height wall or tall furniture
       if(ta>0.02){const r=M.room[pi]>=0?M.room[pi]:RM[lvl];const tex=ob?TX.ob[OBK[ob-1]]:wallTexFor(r,M.sp[i]);face(z0,z0+FH,ta,tex,u,0,tex.height,lv);}
     }else if(di>=0){ // doorway: a lintel above, maybe a closed door
@@ -5874,7 +5879,7 @@ function render3D(P,ang,feetZ,horOffC,role){
           t=tn;
         }
       }else slice(gi,ta,tb,u,side,p0,p1,-1);
-      const o0=!M.g[gi]||M.lowH[gi]||doorAt[gi]>=0,j=gi+OX,o1=!M.g[j]||M.lowH[j]||doorAt[j]>=0;
+      const o0=!M.g[gi]||M.lowH[gi]||doorAt[gi]>=0||isCutout(gi),j=gi+OX,o1=!M.g[j]||M.lowH[j]||doorAt[j]>=0;
       if(o0)p0=gi;if(o1&&!hole[j])p1=gi;if(!o0&&!o1)break;
       if(sdx<sdy){sdx+=ddx;mx+=stx;side=0;ta=sdx-ddx;u=gy+ta*rdy;}else{sdy+=ddy;my+=sty;side=1;ta=sdy-ddy;u=gx+ta*rdx;}
       u-=Math.floor(u);
@@ -5896,7 +5901,7 @@ function render3D(P,ang,feetZ,horOffC,role){
     else spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.fig[rl]||TX.fig.hider,hgt:rl==='hider'&&isOutdoor()?(e.m>0?1.15:0.5):0.85,name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
   M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;
     spr.push(asPanel({x,y:p.y,z:isUp(p.x)?FH:0,tex:TX.prop[p.k],hgt:PT[p.k].h,glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n}},p.k));});
-  facePanels(role,T,spr);grassSprites(T,gx,gy,ang,spr);
+  facePanels(role,T,spr);stonePanels(spr);grassSprites(T,gx,gy,ang,spr);
   // beyond the grass that's drawn clump by clump, anything standing in grass shows only above it
   if(isOutdoor())for(const o of spr){if(o.grass||o.panel)continue;if(Math.hypot(o.x-gx,o.y-gy)>GRASS_R-0.3&&inGrass(o.x,o.y))o.clipZ=GRASS_H;}
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);
@@ -6044,7 +6049,7 @@ function r3Build(){
   function wallFace(key,mk,cx,cz,nx,nz,y0,y1,l,v0=0,v1=1,half=0.5){
     const rx=nz,rz=-nx,A=[cx-rx*half,y0,cz-rz*half],Bp=[cx+rx*half,y0,cz+rz*half];
     quad(key,mk,A,Bp,[Bp[0],y1,Bp[2]],[A[0],y1,A[2]],[0,v0,1,v1],l,[nx,0,nz]);}
-  const isWall=i=>M.g[i]&&!M.lowH[i],open=i=>i>=0&&!isWall(i);
+  const isWall=i=>M.g[i]&&!M.lowH[i]&&!isCutout(i),open=i=>i>=0&&!isWall(i);
   const roomNear=(j)=>{if(M.room[j]>=0)return M.room[j];const x=j%W,y=Math.floor(j/W);return roomAt(x+.5,y+.5);};
   const wallMat=tex=>()=>bakedMat({map:texFromCanvas(tex)});
   for(let lvl=0;lvl<2;lvl++){const off=lvl*OX,y0=lvl*FH;
@@ -6172,7 +6177,7 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
         if(off<0.6){const kk=1-off/0.6;put('f'+id,TX.flare,r.x+Math.cos(e.a)*0.3+Math.cos(e.a+1.57)*0.17,r.y+Math.sin(e.a)*0.3+Math.sin(e.a+1.57)*0.17,ezAt(r.x,r.y)+0.5-0.12*kk-0.06,0.12+0.26*kk,{add:true,alpha:Math.min(1,kk*1.3)});}}}
     else put('e'+id,TX.fig[rl]||TX.fig.hider,r.x,r.y,ezAt(r.x,r.y),rl==='hider'&&isOutdoor()?(e.m>0?1.15:0.5):0.85,{name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
   M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;put('p'+i,TX.prop[p.k],x,p.y,isUp(p.x)?FH:0,PT[p.k].h,{glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n},wk:p.k});});
-  {const fp=[];facePanels(role,T,fp);for(const o of fp)putPanel(o.k,o);}
+  {const fp=[];facePanels(role,T,fp);stonePanels(fp);for(const o of fp)putPanel(o.k,o);}
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);
       put('z'+i,(on?TX.bustLit:TX.bust)[s],b[0],b[1],(isUp(b[0])?FH:0)+0.55,.5,{glow:on,aim:{kind:'z',i,name:`bust marked with a ${SYMN[s]}`}});});
     if(pz.note)put('n0',TX.note,pz.note[0],pz.note[1],isUp(pz.note[0])?FH:0,.55,{aim:{kind:'n',name:noteText()}});}}
@@ -7556,6 +7561,28 @@ function fieldAmbience(T){
   if(isNight()){for(let k=0;k<3;k++)tone(4200+Math.random()*300,0.04,{type:'sine',vol:.025,at:k*0.07,pan});}
   else{const f=Math.random()<0.5;if(f){noise(0.22,{type:'bandpass',freq:900,q:3,vol:.12,pan});noise(0.22,{type:'bandpass',freq:900,q:3,vol:.1,at:.3,pan});}
     else for(let k=0;k<4;k++)tone(2400+Math.random()*900,0.08,{type:'sine',vol:.03,at:k*0.11,slide:400,pan});}
+}
+
+// standing stones: solid to walk into and to see through, but drawn as four cut-out faces in the stone's outline
+// (no square block, nothing showing round the edges)
+const isCutout=i=>!!(M&&M.ob[i]&&OBK[M.ob[i]-1]==='stone');
+function stonePanels(out){
+  if(!M||!M.outdoor)return;
+  if(!M._stones){M._stones=[];for(let i=0;i<M.W*M.H;i++)if(isCutout(i)){const x=i%M.W,y=Math.floor(i/M.W);
+    // the slab faces its candle
+    let dir=[0,1];for(const c of M.candles||[]){const ddx=Math.floor(c.x)-x,ddy=Math.floor(c.y)-y;if(Math.abs(ddx)+Math.abs(ddy)===1)dir=[ddx,ddy];}
+    M._stones.push({i,x:x+.5,y:y+.5,d:dir});}}
+  if(!TX.stoneSide){const [c,x]=mkCanvas(40,96);const g=x.createLinearGradient(3,0,37,0);g.addColorStop(0,'#55534b');g.addColorStop(.5,'#7a776c');g.addColorStop(1,'#46443e');x.fillStyle=g;
+    // the slab's side: only as tall as the stone's shoulders, where the front face's outline is at its edges
+    x.beginPath();x.moveTo(3,96);x.lineTo(3,46);x.quadraticCurveTo(4,39,12,38);x.lineTo(28,38);x.quadraticCurveTo(36,39,37,46);x.lineTo(37,96);x.closePath();x.fill();
+    x.globalCompositeOperation='source-atop';x.fillStyle='rgba(40,60,30,.45)';for(let k=0;k<20;k++)x.fillRect(4+Math.random()*32,50+Math.random()*44,2,2);grime(x,40,96,80,.2);x.globalCompositeOperation='source-over';
+    const im=x.getImageData(0,0,40,96),d=im.data;for(let k=3;k<d.length;k+=4)d[k]=d[k]>110?255:0;x.putImageData(im,0,0);TX.stoneSide=c;}
+  const T_=0.62,Wf=0.98; // the slab: thickness and width
+  for(const s of M._stones){const [fx,fy]=s.d,[px,py]=[-fy,fx];
+    const face=(nx,ny,off,w,tex,k)=>{const ex=s.x+nx*off,ey=s.y+ny*off,rx=ny,ry=-nx;
+      out.push({panel:1,k:'st'+s.i+k,tex,x:ex,y:ey,x0:ex-rx*w/2,y0:ey-ry*w/2,x1:ex+rx*w/2,y1:ey+ry*w/2,nx,ny,z:0,hgt:FH});};
+    face(fx,fy,T_/2,Wf,TX.ob.stone,'f');face(-fx,-fy,T_/2,Wf,TX.ob.stone,'b');
+    face(px,py,Wf/2-0.03,T_,TX.stoneSide,'l');face(-px,-py,Wf/2-0.03,T_,TX.stoneSide,'r');}
 }
 
 /* ---------- shared client state ---------- */

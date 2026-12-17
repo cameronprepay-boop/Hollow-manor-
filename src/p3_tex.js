@@ -309,15 +309,20 @@ const OBDRAW={
   railing:x=>{x.fillStyle='#4a2c17';x.fillRect(0,0,64,5);x.fillRect(0,28,64,4);for(let i=3;i<64;i+=8){x.fillStyle='#5a3a20';x.fillRect(i,5,3,23);}},
   cot:x=>{x.fillStyle='#5a5c58';x.fillRect(0,0,64,32);x.fillStyle='#d7d9cf';x.fillRect(2,0,60,16);x.fillStyle='#c4c6bc';x.fillRect(2,12,60,4);x.fillStyle='#e8e9e0';x.fillRect(4,1,14,8);
     x.fillStyle='#3a3c38';x.fillRect(0,16,64,3);for(let i=4;i<64;i+=10)x.fillRect(i,19,2,13);x.fillStyle='rgba(120,90,40,.25)';x.fillRect(30,6,12,5);},
-  stone:x=>{x.fillStyle='#1a2a14';x.fillRect(0,0,64,96);const g=x.createLinearGradient(6,0,58,0);g.addColorStop(0,'#5e5c54');g.addColorStop(.45,'#8a877c');g.addColorStop(1,'#4a4842');x.fillStyle=g;
+  // a standing stone, cut to its outline: nothing painted around it (it's drawn as cut-out faces, not a block)
+  stone:x=>{const g=x.createLinearGradient(6,0,58,0);g.addColorStop(0,'#5e5c54');g.addColorStop(.45,'#8a877c');g.addColorStop(1,'#4a4842');x.fillStyle=g;
     x.beginPath();x.moveTo(8,96);x.lineTo(5,40);x.quadraticCurveTo(10,4,32,2);x.quadraticCurveTo(56,6,58,38);x.lineTo(56,96);x.closePath();x.fill();
+    x.globalCompositeOperation='source-atop';
     x.strokeStyle='rgba(30,28,24,.55)';x.lineWidth=1.6;x.beginPath();x.arc(32,30,9,0,6);x.stroke();x.beginPath();x.arc(32,30,5,0,5);x.stroke();
     x.fillStyle='rgba(40,60,30,.45)';for(let k=0;k<40;k++)x.fillRect(6+Math.random()*50,50+Math.random()*44,2,2);
     x.fillStyle='#14100c';x.beginPath();x.moveTo(22,92);x.lineTo(22,66);x.quadraticCurveTo(32,56,42,66);x.lineTo(42,92);x.closePath();x.fill(); // the hollow
-    x.fillStyle='rgba(255,170,80,.18)';x.fillRect(24,70,16,22);grime(x,64,96,160,.2);},
-  drywall:x=>{x.fillStyle='#2a3a1e';x.fillRect(0,0,64,32);for(let r=0;r<4;r++)for(let k=0;k<6;k++){const w=9+((r*7+k*5)%6),xx=k*11+(r%2)*5-3,yy=r*8;x.fillStyle=['#7a786e','#6a685e','#8a887c','#5e5c52'][(r+k)%4];x.beginPath();x.ellipse(xx+w/2,yy+4,w/2,3.6,0,0,7);x.fill();}
+    x.fillStyle='rgba(255,170,80,.18)';x.fillRect(24,70,16,22);grime(x,64,96,160,.2);
+    x.globalCompositeOperation='source-over';
+    // a hard edge: any half-see-through pixel at the outline becomes fully solid or fully clear
+    const im=x.getImageData(0,0,64,96),d=im.data;for(let i=3;i<d.length;i+=4)d[i]=d[i]>110?255:0;x.putImageData(im,0,0);},
+  drywall:x=>{x.fillStyle='#3e3c34';x.fillRect(0,0,64,32);for(let r=0;r<4;r++)for(let k=0;k<6;k++){const w=9+((r*7+k*5)%6),xx=k*11+(r%2)*5-3,yy=r*8;x.fillStyle=['#7a786e','#6a685e','#8a887c','#5e5c52'][(r+k)%4];x.beginPath();x.ellipse(xx+w/2,yy+4,w/2,3.6,0,0,7);x.fill();}
     x.fillStyle='rgba(60,90,40,.5)';for(let k=0;k<20;k++)x.fillRect(Math.random()*64,Math.random()*32,2,1);},
-  well:x=>{x.fillStyle='#2a3a1e';x.fillRect(0,0,64,32);for(let r=0;r<4;r++)for(let k=0;k<7;k++){x.fillStyle=['#6e6c62','#5a584e','#7e7c70'][(r+k)%3];x.fillRect(k*9+(r%2)*4,r*8,8,7);}
+  well:x=>{x.fillStyle='#3e3c34';x.fillRect(0,0,64,32);for(let r=0;r<4;r++)for(let k=0;k<7;k++){x.fillStyle=['#6e6c62','#5a584e','#7e7c70'][(r+k)%3];x.fillRect(k*9+(r%2)*4,r*8,8,7);}
     x.fillStyle='rgba(0,0,0,.3)';for(let r=0;r<4;r++)x.fillRect(0,r*8+7,64,1);},
   slab:x=>{x.fillStyle='#4a4e4a';x.fillRect(0,0,64,32);x.fillStyle='#b8bcb8';x.fillRect(0,0,64,18);x.fillStyle='#9a9e9a';x.fillRect(0,14,64,4);
     x.fillStyle='#d0d4d0';x.fillRect(2,1,60,2);x.fillStyle='#5a5e5a';x.beginPath();x.arc(32,9,2,0,7);x.fill();x.fillStyle='rgba(90,30,30,.3)';x.fillRect(20,6,10,4);

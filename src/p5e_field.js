@@ -106,3 +106,25 @@ function fieldAmbience(T){
   else{const f=Math.random()<0.5;if(f){noise(0.22,{type:'bandpass',freq:900,q:3,vol:.12,pan});noise(0.22,{type:'bandpass',freq:900,q:3,vol:.1,at:.3,pan});}
     else for(let k=0;k<4;k++)tone(2400+Math.random()*900,0.08,{type:'sine',vol:.03,at:k*0.11,slide:400,pan});}
 }
+
+// standing stones: solid to walk into and to see through, but drawn as four cut-out faces in the stone's outline
+// (no square block, nothing showing round the edges)
+const isCutout=i=>!!(M&&M.ob[i]&&OBK[M.ob[i]-1]==='stone');
+function stonePanels(out){
+  if(!M||!M.outdoor)return;
+  if(!M._stones){M._stones=[];for(let i=0;i<M.W*M.H;i++)if(isCutout(i)){const x=i%M.W,y=Math.floor(i/M.W);
+    // the slab faces its candle
+    let dir=[0,1];for(const c of M.candles||[]){const ddx=Math.floor(c.x)-x,ddy=Math.floor(c.y)-y;if(Math.abs(ddx)+Math.abs(ddy)===1)dir=[ddx,ddy];}
+    M._stones.push({i,x:x+.5,y:y+.5,d:dir});}}
+  if(!TX.stoneSide){const [c,x]=mkCanvas(40,96);const g=x.createLinearGradient(3,0,37,0);g.addColorStop(0,'#55534b');g.addColorStop(.5,'#7a776c');g.addColorStop(1,'#46443e');x.fillStyle=g;
+    // the slab's side: only as tall as the stone's shoulders, where the front face's outline is at its edges
+    x.beginPath();x.moveTo(3,96);x.lineTo(3,46);x.quadraticCurveTo(4,39,12,38);x.lineTo(28,38);x.quadraticCurveTo(36,39,37,46);x.lineTo(37,96);x.closePath();x.fill();
+    x.globalCompositeOperation='source-atop';x.fillStyle='rgba(40,60,30,.45)';for(let k=0;k<20;k++)x.fillRect(4+Math.random()*32,50+Math.random()*44,2,2);grime(x,40,96,80,.2);x.globalCompositeOperation='source-over';
+    const im=x.getImageData(0,0,40,96),d=im.data;for(let k=3;k<d.length;k+=4)d[k]=d[k]>110?255:0;x.putImageData(im,0,0);TX.stoneSide=c;}
+  const T_=0.62,Wf=0.98; // the slab: thickness and width
+  for(const s of M._stones){const [fx,fy]=s.d,[px,py]=[-fy,fx];
+    const face=(nx,ny,off,w,tex,k)=>{const ex=s.x+nx*off,ey=s.y+ny*off,rx=ny,ry=-nx;
+      out.push({panel:1,k:'st'+s.i+k,tex,x:ex,y:ey,x0:ex-rx*w/2,y0:ey-ry*w/2,x1:ex+rx*w/2,y1:ey+ry*w/2,nx,ny,z:0,hgt:FH});};
+    face(fx,fy,T_/2,Wf,TX.ob.stone,'f');face(-fx,-fy,T_/2,Wf,TX.ob.stone,'b');
+    face(px,py,Wf/2-0.03,T_,TX.stoneSide,'l');face(-px,-py,Wf/2-0.03,T_,TX.stoneSide,'r');}
+}

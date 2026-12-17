@@ -108,7 +108,7 @@ function render3D(P,ang,feetZ,horOffC,role){
       flat(stairTop,ta,tb,hexPix(LOWTOP.stair,light((ta+tb)/2,camX,lm[pi],BM(pi))));
       return;
     }
-    const g=M.g[i],ob=M.ob[i],low=M.lowH[i],di=doorAt[i];
+    const g=M.g[i]&&!isCutout(i),ob=M.ob[i],low=M.lowH[i],di=doorAt[i];
     if(g&&!low){ // full-height wall or tall furniture
       if(ta>0.02){const r=M.room[pi]>=0?M.room[pi]:RM[lvl];const tex=ob?TX.ob[OBK[ob-1]]:wallTexFor(r,M.sp[i]);face(z0,z0+FH,ta,tex,u,0,tex.height,lv);}
     }else if(di>=0){ // doorway: a lintel above, maybe a closed door
@@ -159,7 +159,7 @@ function render3D(P,ang,feetZ,horOffC,role){
           t=tn;
         }
       }else slice(gi,ta,tb,u,side,p0,p1,-1);
-      const o0=!M.g[gi]||M.lowH[gi]||doorAt[gi]>=0,j=gi+OX,o1=!M.g[j]||M.lowH[j]||doorAt[j]>=0;
+      const o0=!M.g[gi]||M.lowH[gi]||doorAt[gi]>=0||isCutout(gi),j=gi+OX,o1=!M.g[j]||M.lowH[j]||doorAt[j]>=0;
       if(o0)p0=gi;if(o1&&!hole[j])p1=gi;if(!o0&&!o1)break;
       if(sdx<sdy){sdx+=ddx;mx+=stx;side=0;ta=sdx-ddx;u=gy+ta*rdy;}else{sdy+=ddy;my+=sty;side=1;ta=sdy-ddy;u=gx+ta*rdx;}
       u-=Math.floor(u);
@@ -181,7 +181,7 @@ function render3D(P,ang,feetZ,horOffC,role){
     else spr.push({x:r.x,y:r.y,z:ezAt(r.x,r.y),tex:TX.fig[rl]||TX.fig.hider,hgt:rl==='hider'&&isOutdoor()?(e.m>0?1.15:0.5):0.85,name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
   M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;
     spr.push(asPanel({x,y:p.y,z:isUp(p.x)?FH:0,tex:TX.prop[p.k],hgt:PT[p.k].h,glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n}},p.k));});
-  facePanels(role,T,spr);grassSprites(T,gx,gy,ang,spr);
+  facePanels(role,T,spr);stonePanels(spr);grassSprites(T,gx,gy,ang,spr);
   // beyond the grass that's drawn clump by clump, anything standing in grass shows only above it
   if(isOutdoor())for(const o of spr){if(o.grass||o.panel)continue;if(Math.hypot(o.x-gx,o.y-gy)>GRASS_R-0.3&&inGrass(o.x,o.y))o.clipZ=GRASS_H;}
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);

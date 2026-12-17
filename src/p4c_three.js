@@ -59,7 +59,7 @@ function r3Build(){
   function wallFace(key,mk,cx,cz,nx,nz,y0,y1,l,v0=0,v1=1,half=0.5){
     const rx=nz,rz=-nx,A=[cx-rx*half,y0,cz-rz*half],Bp=[cx+rx*half,y0,cz+rz*half];
     quad(key,mk,A,Bp,[Bp[0],y1,Bp[2]],[A[0],y1,A[2]],[0,v0,1,v1],l,[nx,0,nz]);}
-  const isWall=i=>M.g[i]&&!M.lowH[i],open=i=>i>=0&&!isWall(i);
+  const isWall=i=>M.g[i]&&!M.lowH[i]&&!isCutout(i),open=i=>i>=0&&!isWall(i);
   const roomNear=(j)=>{if(M.room[j]>=0)return M.room[j];const x=j%W,y=Math.floor(j/W);return roomAt(x+.5,y+.5);};
   const wallMat=tex=>()=>bakedMat({map:texFromCanvas(tex)});
   for(let lvl=0;lvl<2;lvl++){const off=lvl*OX,y0=lvl*FH;
@@ -187,7 +187,7 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
         if(off<0.6){const kk=1-off/0.6;put('f'+id,TX.flare,r.x+Math.cos(e.a)*0.3+Math.cos(e.a+1.57)*0.17,r.y+Math.sin(e.a)*0.3+Math.sin(e.a+1.57)*0.17,ezAt(r.x,r.y)+0.5-0.12*kk-0.06,0.12+0.26*kk,{add:true,alpha:Math.min(1,kk*1.3)});}}}
     else put('e'+id,TX.fig[rl]||TX.fig.hider,r.x,r.y,ezAt(r.x,r.y),rl==='hider'&&isOutdoor()?(e.m>0?1.15:0.5):0.85,{name:rl==='hider'?null:V.names[id],col:ROLE[rl]?ROLE[rl].c:'#fff',aim:rl==='hider'?{kind:'h',name:V.names[id]}:null});}
   M.props.forEach((p,i)=>{let x=p.x;if(V.wob[i]>T)x+=Math.sin(T*48)*0.05;put('p'+i,TX.prop[p.k],x,p.y,isUp(p.x)?FH:0,PT[p.k].h,{glow:p.k==='lamp'||p.k==='candelabra',aim:{kind:'p',i,name:PT[p.k].n},wk:p.k});});
-  {const fp=[];facePanels(role,T,fp);for(const o of fp)putPanel(o.k,o);}
+  {const fp=[];facePanels(role,T,fp);stonePanels(fp);for(const o of fp)putPanel(o.k,o);}
   {const pz=M.puzzle;if(pz){M.busts.forEach((b,i)=>{const s=pz.sym[i],on=pz.open||pz.order.slice(0,pz.prog).includes(i);
       put('z'+i,(on?TX.bustLit:TX.bust)[s],b[0],b[1],(isUp(b[0])?FH:0)+0.55,.5,{glow:on,aim:{kind:'z',i,name:`bust marked with a ${SYMN[s]}`}});});
     if(pz.note)put('n0',TX.note,pz.note[0],pz.note[1],isUp(pz.note[0])?FH:0,.55,{aim:{kind:'n',name:noteText()}});}}
