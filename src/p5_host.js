@@ -62,9 +62,10 @@ try{OBJ0=['rite','faces','faces3'].includes(localStorage.getItem('hm-obj'))?loca
 const HOSTSET={seek:CFG.seek,hide:CFG.hide,battery:CFG.battery,bots:BOTSKILL,mode:MODE0,map:MAP0,obj:OBJ0,thing:THING0,tod:TOD0};
 function startGame(){
   Object.assign(CFG,HOSTSET);if(MAPS[CFG.map]&&MAPS[CFG.map].outdoor&&isFaces())CFG.obj='candles'; // no walls for the faces outdoors
-  const order=H.players.map(p=>p.id);
+  if(CFG.mode==='statue'){CFG.obj='candles';CFG.thing=0;if(!STATUE_MAPS.includes(CFG.map))CFG.map='manor';}
+  const order=H.players.filter(p=>!(CFG.mode==='statue'&&p.bot)).map(p=>p.id); // the statue mode is people only
   setTimeout(pubUpdate,50);
-  H.game={order,round:0,rounds:order.length,scores:Object.fromEntries(order.map(id=>[id,0])),names:Object.fromEntries(H.players.map(p=>[p.id,p.name]))};
+  H.game={order,round:0,rounds:CFG.mode==='statue'?3:order.length,scores:Object.fromEntries(order.map(id=>[id,0])),names:Object.fromEntries(H.players.map(p=>[p.id,p.name]))};
   startRound();
 }
 // the round message only carries the furniture; the house itself is the same on every device
@@ -97,10 +98,12 @@ function startRound(){
   g.hold=NET.local&&H.players.some(p=>p.bot)&&g.hiderId==='host'&&!g.tutDone;if(g.hold)g.tutDone=true;
   Object.assign(g,{noise:[],lastNoise:0,trail:{h:[],s:Object.fromEntries(g.seekers.map(id=>[id,[]]))},lastTrail:0,batT:t,salt:[],saltCdUntil:Infinity,lightI:-1,lightT:0,
     nextTaunt:Infinity,houndCdUntil:Infinity,revealCdUntil:Infinity,broke:false,chaseUntil:0,houndClue:null,phase:'hide',phaseEnd:t+CFG.hide,last:t});
+  g.statues=null;if(isStatue())statueRound(g,t);
   H.inputs={};
   hostBroadcast(rndMsg());
 }
 function endRound(winner,why,by){
+  if(isStatue())return statueEnd(H.game,winner,why);
   const g=H.game,t=now(),left=Math.max(0,g.phaseEnd-t),gain={},h=g.ents[g.hiderId];
   // the main seeker for the summary: whoever made the catch, otherwise the one closest to the hider
   let sid=by;if(!sid){let bd=1e9;for(const id of g.seekers){const w=walkDist(h,g.ents[id]),d=w<0?1e8:w;if(d<bd){bd=d;sid=id;}}}
@@ -119,6 +122,7 @@ function hostAction(id,a){
   if(a.a==='skipTut'){g.hold=false;return;}
   if(riteAction(g,id,role,e,a,t))return;
   if(facesAction(g,id,role,e,a,t))return;
+  if(statueAction(g,id,role,e,a,t))return;
   if(darkAction(g,id,role,e,a,t))return;
   if(a.a==='become'&&role==='hider'){
     if((a.i|0)<0&&!a.k){e.p=null;return;}
@@ -218,6 +222,7 @@ function hostTick(){
       if(typeof inp.a==='number')e.a=inp.a;
       e.m=0;
       if(role==='seeker'&&g.phase==='hide')continue;
+      if(g.stone&&g.stone[id]!=null&&isStatue()){e.lu=t;continue;} // stone: stays put
       if(role==='seeker'&&t<(e.stun||0)){e.lu=t;continue;}
       if(typeof inp.q==='number')e.ack=inp.q;
       if(role==='seeker'&&isPhantomMode()){
@@ -250,11 +255,11 @@ function hostTick(){
     if(g.phase==='seek'){const dt=Math.min(0.2,t-g.batT);for(const id of g.seekers){const e=g.ents[id];if(e.to&&e.bat>0)e.bat=Math.max(0,e.bat-CFG.drain*dt);}}g.batT=t;
     // salt lines: did the hider just step through one?
     // candle being lit: cancelled if the hider walks away; done after lightTime
-    if(g.phase==='seek'&&g.lightI>=0){const c=M.candles[g.lightI];
-      if(!c||c.lit||isUp(c.x)!==isUp(h.x)||Math.hypot(c.x-h.x,c.y-h.y)>1.6)g.lightI=-1;
+    if(g.phase==='seek'&&g.lightI>=0){const c=M.candles[g.lightI],lh=isStatue()&&g.ents[g.lightBy]||h;
+      if(!c||c.lit||isUp(c.x)!==isUp(lh.x)||Math.hypot(c.x-lh.x,c.y-lh.y)>1.6)g.lightI=-1;
       else if(t-g.lightT>=CFG.lightTime){c.lit=1;if(g.st)g.st.snuff.push([Math.round(t-g.st.t0),roomAt(c.x,c.y),c.w||1]);const i=g.lightI;g.lightI=-1;buildLight(M);const n=litCount();
         g.clue={x:c.x,y:c.y,t,kind:'candle'};hostBroadcast({t:'candle',i,n});if(n>=CFG.candlesNeed){endRound('hider','candles');return;}}}
-    darkTick(g,t);
+    darkTick(g,t);statueTick(g,t);if(H.game!==g||g.phase==='result')return;
     if(riteTick(g,t))return;
     if(facesTick(g,t))return;
     if(g.phase==='seek'&&g.salt.length){const di=doorAt[tileOf(h.x,h.y)];if(di>=0&&g.salt.includes(di)){g.salt=g.salt.filter(x=>x!==di);g.clue={x:h.x,y:h.y,t,kind:'salt'};hostBroadcast({t:'salted',i:di});}}
@@ -264,7 +269,7 @@ function hostTick(){
   for(const id in g.ents){const x=g.ents[id];e[id]=[r2(x.x),r2(x.y),r2(x.a),x.m,cd(x.su),cd(x.sc),x.p||''];if(g.roles[id]==='seeker')e[id].push(cd(x.checkCd),isDark()?Math.round((x.cam||0)/LOUT.bat*CFG.battery):0,isDark()&&x.to?1:0,cd(x.ck||0),cd(x.ckCd),cd(x.stun||0),r2(x.pz||0),x.ps||'floor',cd(x.mi||0));}
   const ak={};for(const id in g.ents)if(typeof g.ents[id].ack==='number')ak[id]=g.ents[id].ack;
   g.tc=(g.tc||0)+1;sendSnap({t:'s',ht:Math.round(t*1000),ak,ph:g.phase,tl:cd(g.phaseEnd),e,n:[],
-    hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,rt:riteSnap(g),fz:facesSnap(),th:g.phase==='seek'?thingSnap(g):0,lk:g.ents[g.hiderId].p?0:cd(g.ents[g.hiderId].lock||0)}); // the chase arrow lasts until the hider disguises again
+    hc:cd(g.houndCdUntil),xc:cd(g.revealCdUntil),yc:cd(g.saltCdUntil),sl:g.salt,hold:g.hold?1:0,rt:riteSnap(g),fz:facesSnap(),th:g.phase==='seek'?thingSnap(g):0,lk:g.ents[g.hiderId].p?0:cd(g.ents[g.hiderId].lock||0),sq:statueSnap(g)}); // the chase arrow lasts until the hider disguises again
 }
 function ticker(fn,hz){
   try{const w=new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${1000/hz})`],{type:'text/javascript'})));w.onmessage=fn;return;}catch(e){}

@@ -222,6 +222,7 @@ function extraSprites(role,T){
     const tw=ch?(Math.random()-.5)*0.09:Math.sin(T*1.7)*0.01,h=ch?1.66:1.5,tx=th[0]+Math.cos(th[2]+1.57)*tw,ty=th[1]+Math.sin(th[2]+1.57)*tw;
     out.push({k:'thing',tex:TX.thing[fr],x:tx,y:ty,z,hgt:h,opt:{}});
     out.push({k:'thingG',tex:ch?TX.thingRed:TX.thingGlow,x:tx,y:ty,z:z+0.002,hgt:h,opt:{add:true,alpha:ch?0.8+0.2*Math.random():0.55+0.15*Math.sin(T*2)}});}
+  statueSprites(out);
   return out;
 }
 // relics and the altar through walls on your floor. The hider gets distances and arrows; seekers only see full plinths

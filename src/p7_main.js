@@ -281,7 +281,7 @@ function frame(){
   if(inside&&myE){
     const TM=SET.ctl==='tormey'&&!TOUCH; // Tormey Special: mouse only, the keyboard doesn't move or turn you
     if(!TM)myAng+=(K.tr-K.tl)*2.4*dt*SET.sens;
-    const frozen=(role==='seeker'&&V.ph==='hide')||(V.ph!=='hide'&&V.ph!=='seek')||(role==='seeker'&&myE.stun>0);
+    const frozen=amStone()||(role==='seeker'&&V.ph==='hide')||(V.ph!=='hide'&&V.ph!=='seek')||(role==='seeker'&&myE.stun>0);
     if(!PRED||frozen)PRED={x:myE.x,y:myE.y,pz:myE.pz};
     else{
       const fwd=TM?K.rf:Math.min(1,K.u+K.rf)-K.d-JOY.y,str=TM?0:K.r-K.l+JOY.x,vx=fwd*Math.cos(myAng)-str*Math.sin(myAng),vy=fwd*Math.sin(myAng)+str*Math.cos(myAng),L=Math.hypot(vx,vy),amt=Math.min(1,L);
@@ -305,7 +305,7 @@ function frame(){
       else{cam.s=Math.min(CW/(MAPW()+1),(CH-230)/(M.H+2));cam.x=MAPW()/2;cam.y=M.H/2-20/cam.s;}
       drawMap(role,false,true);}
     else if(PRED)draw3D(role,myE);}
-  else if(V.jump&&now()-V.jump.start<1.75)drawJump(now()-V.jump.start);
+  else if(V.jump&&now()-V.jump.start<1.75)(V.jump.statue?drawStatueJump:drawJump)(now()-V.jump.start);
   else drawMap(role,result);
   if(!R3.used)hide3D();
   clipFrame();
@@ -356,6 +356,7 @@ function goalText(role,me){
   if(!V||!me)return '';const need=CFG.candlesNeed,left=Math.max(0,need-litCount());
   if(M.faces&&!(role==='hider'&&V.lk>0&&!me.p)&&!(role==='seeker'&&(V.lk>0||me.p||(V.flashW&&now()-V.flashW<CFG.flash))))return facesGoal(role,me);
   if(M.rite&&!(role==='hider'&&V.lk>0&&!me.p)&&!(role==='seeker'&&(V.lk>0||me.p||(V.flashW&&now()-V.flashW<CFG.flash))))return riteGoal(role,me);
+  if(isStatue())return statueGoal(role,me);
   if(role==='hider'){
     if(V.ph==='hide')return me.p?`Good. You're a ${PT[me.p].n}. When the hunt starts, go snuff the candles.`:'Hide! Look at an object and become it before the hunt starts.';
     if(V.lk>0&&!me.p)return 'You were caught once! Run, or turn into something right now.';
@@ -383,6 +384,7 @@ function legendHTML(role,me){
     else if(M.rite){const carry=V.rc>=0;
       h+=chip(TMY?'Left click':'E',carry?'Lay on altar':'Become / take relic',carry?'at the altar':'');
       h+=chip('Q',carry?'Drop relic':'Random',carry?'then you can hide':'');}
+    else if(isStatue()){h+=chip(TMY?'Hold left click':'Hold E','Snuff candle','');}
     else{h+=chip(TMY?'Left click':'E','Become object','');
     h+=chip(TMY?'Hold left click':'Hold E','Snuff candle',hunt?'':'after hiding',hunt?'':'off');
     h+=chip('Q','Random','');}
@@ -400,6 +402,7 @@ function legendHTML(role,me){
 // the small line under the goal: what you are right now
 function goalSub(role,me){
   if(!V||!me||V.ph!=='seek'&&!(role==='hider'&&V.ph==='hide'))return '';
+  if(isStatue())return '';
   if(role==='hider')return me.p?`<small>You are a <b style="color:#5ee6a8">${PT[me.p].n}</b></small>`:'<small style="color:#ffc857">Not disguised: anyone can see you</small>';
   return '';
 }
@@ -427,6 +430,7 @@ function goalUrgent(role,me){
   if(!V||!me)return '';
   if(M.faces){const u=facesUrgent(role);if(u&&!(V.lk>0))return u;}
   if(M.rite){const u=riteUrgent(role,me);if(u&&!(V.lk>0))return u;}
+  if(isStatue())return amStone()||SQ.st.length?statueGoal(role,me):'';
   if(role==='hider'){if(V.lk>0&&!me.p)return 'You were caught once! Run, or turn into something right now.';if(V.lighting)return 'Snuffing… stay next to the candle until it goes out (5 s).';return '';}
   if(role==='seeker'){if(V.flashW&&now()-V.flashW<CFG.flash)return 'Dazzled! They burst out: get after them.';if(V.lk>0)return `Chase! Tag the hider before they hide again (${Math.ceil(V.lk)}s).`;
     if(me.p)return `You're mimicking a ${PT[me.p].n} (${Math.ceil(me.mi||0)}s). Keep still; strike when the hider comes close.`;

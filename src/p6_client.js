@@ -18,7 +18,7 @@ function handleMsg(m){
   NET.lastHost=now();
   if(m.t==='lobby'){
     clearTimeout(joinTimer);NET.me=m.you;V=null;VOICE.roster=(m.players||[]).map(p=>p.id).filter(id=>!/^bot/.test(id));voiceAuto();voiceDial();
-    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Goal: <b>${m.obj==='rite'?'The Rite':m.map==='field'&&(m.obj==='faces'||m.obj==='faces3')?'Candles (no face walls outdoors)':m.obj==='faces'?'The Faces':m.obj==='faces3'?'The Faces (hard)':'Candles'}</b>${m.map==='field'?` · <b>${m.tod==='night'?'Night':'Day'}</b>`:''}${m.thing?' · <b>The Thing is loose</b>':''}`;}
+    {const MN={classic:'Classic',phantom:'Phantom',mimic:'Mimic'};$('lobGameMode').innerHTML=NET.host?'':m.mode==='statue'?`<b>The Statue (co-op)</b> · House: <b>${(MAPS[STATUE_MAPS.includes(m.map)?m.map:'manor']).name}</b> · Everyone hides; snuff the candles together`:`House: <b>${(MAPS[m.map]||MAPS.manor).name}</b> · Goal: <b>${m.obj==='rite'?'The Rite':m.map==='field'&&(m.obj==='faces'||m.obj==='faces3')?'Candles (no face walls outdoors)':m.obj==='faces'?'The Faces':m.obj==='faces3'?'The Faces (hard)':'Candles'}</b>${m.map==='field'?` · <b>${m.tod==='night'?'Night':'Day'}</b>`:''}${m.thing?' · <b>The Thing is loose</b>':''}`;}
     $('lobCode').textContent=m.code;$('lobCode2').textContent=m.code;$('lobWarn').classList.toggle('hidden',!m.local||!!NET.solo);$('lobby').classList.toggle('solo',!!NET.solo);$('soloHead').classList.toggle('hidden',!NET.solo);
     if(m.local)$('lobMode').textContent='Practice mode: this device only';else if(NET.host)netUpd();else $('lobMode').textContent=`Connected${NET.via?' (route '+(NET.via==='peer'?'A':'B')+')':''}. Waiting for the host to start`;
     $('lobPlayers').innerHTML=m.players.map((p,i)=>`<li data-pid="${esc(p.id)}"><b>${esc(p.name)}${p.id===m.you?' (you)':''}</b><span class="small">${i===0?'Host':p.bot?'Computer player'+(NET.host?` <button class="botx" data-bot="${esc(p.id)}" title="Remove bot">×</button>`:''):'Player '+(i+1)}${!p.bot&&i>0&&p.rt?` <span class="ping ${pingCls(p.rt)}">${p.rt} ms${p.via==='relay'?' · relay':''}</span>`:''}</span></li>`).join('')
@@ -66,7 +66,7 @@ function handleMsg(m){
     try{sfxDiff(m);}catch(e){}
     const mine=m.e[NET.me];
     V.chk=mine&&mine.length>7?mine[7]:0;if(mine&&mine.length>9){V.bt=mine[8];V.to=mine[9];}
-    Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});riteSnapIn(m);facesSnapIn(m);V.thing=m.th||0;
+    Object.assign(V,{ph:m.ph,tl:m.tl,n:m.n,hc:m.hc,xc:m.xc,yc:m.yc,sl:m.sl,hold:m.hold,lk:m.lk||0});riteSnapIn(m);facesSnapIn(m);statueSnapIn(m);V.thing=m.th||0;
     for(const id in m.e){const [x,y,a,mv,su,sc,pp,bt,to]=m.e[id],prev=V.ents[id];if(id===NET.me&&prev&&pp&&prev.p!==pp&&myRole()==='hider'){if(now()-(V.poofT||0)>0.8)SFX.poof();const nm=PT[pp]?PT[pp].n:pp;
         if(PT[pp]&&PT[pp].cur)brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}. Odd for this room, so pick your spot. ${TOUCH?'Tap Random':'Press Q'} again for something else.`,4);
         else{brief(`You're ${/^[aeiou]/.test(nm)?'an':'a'} ${nm}.`+(V.hold?'':' Stay still and blend in.'),3);
@@ -77,6 +77,7 @@ function handleMsg(m){
   }else if(m.t==='res'){
     if(!V)return;V.ph='result';V.scores=m.scores;V.res=m;
     if(document.pointerLockElement)document.exitPointerLock();
+    if(m.statue){statueResult(m);return;}
     if(V.ents[V.hiderId])Object.assign(V.ents[V.hiderId],{x:m.hp[0],y:m.hp[1]});
     (m.sps||[]).forEach((p,k)=>{const e=V.ents[V.seekers[k]];if(e)Object.assign(e,{x:p[0],y:p[1]});});
     const hn=esc(V.names[V.hiderId]),sn=esc(V.names[m.sid]),dis=PT[m.p]?` disguised as a ${PT[m.p].n}`:'',where=roomLabel(m.hr);
@@ -111,6 +112,7 @@ function handleMsg(m){
     else if(r==='hider')toast(`${who} checked a ${PT[pr.k].n}. Phew.`);
   }else if(m.t==='rite'){riteMsg(m);
   }else if(m.t==='faces'){facesMsg(m);
+  }else if(statueMsg(m)){
   }else if(m.t==='thing'){thingMsg(m);
   }else if(m.t==='strike'){
     // breath on a flame: heard only nearby
@@ -486,6 +488,7 @@ function doBecome(){
   if(AIM&&AIM.kind==='z'){pressBust(AIM.i);return;}
   if(AIM&&AIM.kind==='n'){toast(AIM.name);return;}
   if(darkStill())return;
+  if(isStatue()){toast('No disguises here. Keep your eyes on the statue.');return;}
   if(AIM&&AIM.kind==='m'){V.flashT=now();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:AIM.k});return;}
   if(!AIM||AIM.kind!=='p'){toast(TOUCH?'Look at an object up close, then tap Become':'Look at an object up close, then press E');return;}
   V.flashT=now();V.poofT=now();SFX.poof();buzz(12);
@@ -552,6 +555,7 @@ function doCurio(){
   if(isRite()&&V.rc>=0){act({a:'drop'});return;} // Q puts the relic down
   const me=V.ents[NET.me],FIELD=['haybale','scarecrow','rock','stump','crow','churn','cart','fencepost','wheelbarrow','sheaf'],all=(isOutdoor()?FIELD:Object.keys(PT).filter(k=>!FIELD.includes(k))).filter(k=>!(me&&me.p===k));
   if(darkStill())return;
+  if(isStatue()){toast('No disguises here. Keep your eyes on the statue.');return;}
   if(V.lighting)stopLight();V.poofT=now();SFX.poof();buzz(12);act({a:'become',k:rndOf(all)});
 }
 function doMimic(){
@@ -620,7 +624,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 function sendInput(){
   if(!V||screen!=='game')return;
-  const inp={sn:0,mv:moving?1:0,a:Math.round(myAng*100)/100};if(VOICE.on&&!VOICE.muted&&VOICE.lvl>6)inp.vo=1;
+  const inp={sn:0,mv:moving?1:0,a:Math.round(myAng*100)/100};if(isStatue())inp.ob=statueObs();if(VOICE.on&&!VOICE.muted&&VOICE.lvl>6)inp.vo=1;
   if(PRED){inp.x=Math.round(PRED.x*1000)/1000;inp.y=Math.round(PRED.y*1000)/1000;if(now()<TPU)inp.tp=1;
     if(isPhantomMode()&&myRole()==='seeker'&&PRED.pz!=null){inp.pz=Math.round(PRED.pz*1000)/1000;inp.pf=PRED.phase?1:0;}}
   if(NET.host){H.inputs[NET.me]=inp;return;}
@@ -650,6 +654,8 @@ function draw3D(role,myE){
     ctx.fillText(PRED.phase?(PRED.phase.dir>0?'Rising through the floor…':'Sinking through the floor…'):'Inside the walls. You can\'t see a thing.',CW/2,CH/2-10);
     ctx.font="500 13px Inter,sans-serif";ctx.fillStyle='rgba(200,180,190,.6)';ctx.fillText(roomLabel(roomAt(PRED.x,PRED.y))||'',CW/2,CH/2+14);}
   aimAssist(role);
+  statueAimFix();
+  statueHUD(role,T);
   camcorderHUD(role,T);
   // first solo round as hider: point at a nearby object until they've tried a disguise
   {const on=role==='hider'&&V.ph==='hide'&&V.hold&&myE&&!myE.p;$('tutBox').classList.toggle('hidden',!on);$('toast').classList.toggle('mute',on);
