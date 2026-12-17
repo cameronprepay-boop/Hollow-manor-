@@ -310,6 +310,9 @@ const OBDRAW={
   cot:x=>{x.fillStyle='#5a5c58';x.fillRect(0,0,64,32);x.fillStyle='#d7d9cf';x.fillRect(2,0,60,16);x.fillStyle='#c4c6bc';x.fillRect(2,12,60,4);x.fillStyle='#e8e9e0';x.fillRect(4,1,14,8);
     x.fillStyle='#3a3c38';x.fillRect(0,16,64,3);for(let i=4;i<64;i+=10)x.fillRect(i,19,2,13);x.fillStyle='rgba(120,90,40,.25)';x.fillRect(30,6,12,5);},
   // a standing stone, cut to its outline: nothing painted around it (it's drawn as cut-out faces, not a block)
+  fence:x=>{x.fillStyle='#4a3622';x.fillRect(0,0,64,32);for(let r=0;r<3;r++){x.fillStyle=['#7a5a38','#6e5032','#86643e'][r];x.fillRect(0,2+r*10,64,8);x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,9+r*10,64,1);}
+    for(const px of [2,30,58]){x.fillStyle='#3e2c1a';x.fillRect(px,0,5,32);x.fillStyle='rgba(255,255,255,.08)';x.fillRect(px,0,1.5,32);}
+    x.fillStyle='rgba(30,20,10,.35)';for(let k=0;k<40;k++)x.fillRect(Math.random()*64,Math.random()*32,2,1);},
   stone:x=>{const g=x.createLinearGradient(6,0,58,0);g.addColorStop(0,'#5e5c54');g.addColorStop(.45,'#8a877c');g.addColorStop(1,'#4a4842');x.fillStyle=g;
     x.beginPath();x.moveTo(8,96);x.lineTo(5,40);x.quadraticCurveTo(10,4,32,2);x.quadraticCurveTo(56,6,58,38);x.lineTo(56,96);x.closePath();x.fill();
     x.globalCompositeOperation='source-atop';

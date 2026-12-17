@@ -23,7 +23,7 @@ function addBot(){
 function removeBot(id){const p=H.players.find(x=>x.id===id);if(!p||!p.bot||H.game)return;H.players=H.players.filter(x=>x.id!==id);sendLobby();}
 const isBot=id=>!!(H.players.find(p=>p.id===id)||{}).bot;
 const rndOf=a=>a[Math.random()*a.length|0];
-function walkable(){const out=[];for(let i=0;i<M.W*M.H;i++)if(!M.g[i]&&!M.hole[i]&&!M.stair[i]&&M.room[i]>=0)out.push(i);return out;}
+function walkable(){const out=[];for(let i=0;i<M.W*M.H;i++)if(!M.g[i]&&!M.hole[i]&&!M.stair[i]&&M.room[i]>=0&&!THEMES[M.rooms[M.room[i]].t].out)out.push(i);return out;}
 function botPath(b,e,x,y){const p=bfsPath(tileOf(e.x,e.y),tileOf(x,y));b.path=p||[];b.wp=1;b.goal={x,y};b.stuckT=0;return !!p;}
 // walk along the path; returns true while still walking
 function botWalk(b,e,dt,speed,t){

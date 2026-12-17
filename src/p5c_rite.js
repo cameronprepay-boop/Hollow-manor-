@@ -19,7 +19,7 @@ function placeRite(m,taken){
   const isDoor=new Uint8Array(N);m.doors.forEach(d=>isDoor[d.y*W+d.x]=1);
   const by={};
   for(let i=0;i<N;i++){const r=m.room[i];if(r<0||r===ar||r===1||r===4||m.g[i]||m.lowH[i]||m.hole[i]||m.stair[i]||taken.has(i))continue;
-    const t=m.rooms[r].t;if(THEMES[t].secret)continue;
+    const t=m.rooms[r].t;if(THEMES[t].secret||THEMES[t].out)continue;
     const x=i%W,y=Math.floor(i/W);let bad=false;for(let dy=-1;dy<=1&&!bad;dy++)for(let dx=-1;dx<=1;dx++)if(isDoor[(y+dy)*W+x+dx])bad=true;if(bad)continue;
     if(Math.hypot(x+.5-m.spawn.x,y+.5-m.spawn.y)<5)continue;
     if(isUp(x)===isUp(al[0])&&Math.hypot(x+.5-al[0],y+.5-al[1])<6)continue;

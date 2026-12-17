@@ -16,7 +16,8 @@ function grassHides(target,observer){
 function fieldGrass(){
   if(M._grass)return M._grass;const out=[];let s=1234567;const rnd=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};
   for(let y=0;y<M.H;y++)for(let x=0;x<FW;x++){const i=y*M.W+x;const v1=rnd(),v2=rnd(),v3=rnd(),v4=rnd();if(M.g[i]||M.ft[i]!==11)continue;
-    for(let k=0;k<3;k++){const gx=x+0.18+((k*0.33+v1*0.3)%1)*0.64,gy=y+0.18+((k*0.41+v2*0.37)%1)*0.64;
+    const outside=M.room[i]>=0&&THEMES[M.rooms[M.room[i]].t].out;
+    for(let k=0;k<(outside?2:3);k++){const gx=x+0.18+((k*0.33+v1*0.3)%1)*0.64,gy=y+0.18+((k*0.41+v2*0.37)%1)*0.64;
       if((M.candles||[]).some(c=>Math.hypot(c.x-gx,c.y-gy)<0.45))continue;
       out.push({x:gx,y:gy,h:GRASS_H*(0.82+0.36*((v3+k*0.29)%1)),r:((v4+k*0.37)%1)*Math.PI,v:(k+x+y)%3,i});}}
   return M._grass=out;

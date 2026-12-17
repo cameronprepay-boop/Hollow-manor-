@@ -133,7 +133,7 @@ function render3Dgl(P,ang,feetZ,horOffC,role){
   initTextures();r3Init();AIM=null;R3.used=true;
   const T=now(),T3=THREE;FLK=0.95+0.05*Math.sin(T*13)*Math.sin(T*7.3);if(isOutdoor()&&!isNight())FLK=1;
   // outdoors: sky colour and a long haze by day, a short dark one by night
-  {const f=R3.scene.fog,o=isOutdoor(),n=isNight(),c=o?(n?0x080b16:0xbfd4e2):0x020304;f.color.setHex(c);f.near=o?(n?5:14):8;f.far=o?(n?17:44):19;R3.ren.setClearColor(o?(n?0x070a14:0x8ab6dc):0x020304,1);}
+  {const f=R3.scene.fog,o=isOutdoor(),n=isNight(),c=o?(n?0x080b16:0xbfd4e2):0x020304;f.color.setHex(c);f.near=o?(n?5:18):8;f.far=o?(n?17:62):19;R3.ren.setClearColor(o?(n?0x070a14:0x8ab6dc):0x020304,1);}
   const lit=M.candles?litCount():0;
   if(R3.forM!==M||lit!==R3_LIT||R3.ver!==M.ver){R3_LIT=lit;R3.ver=M.ver;r3Build();}
   // size

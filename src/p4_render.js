@@ -54,7 +54,7 @@ function render3D(P,ang,feetZ,horOffC,role){
   const buf=R32;if(isOutdoor())fillSky(buf,W,Hh,Hh/2+horOffC/SC,ang,viewPlane());else buf.fill(DARK);
   const hor=Hh/2+horOffC/SC,cols=W,cc=Math.floor(cols/2);
   const PL=viewPlane(),VS=Hh*0.66/PL,dirX=Math.cos(ang),dirY=Math.sin(ang),plX=-dirY*PL,plY=dirX*PL,E=CFG.EYE+feetZ,F2=2*FH,MW=M.W,MH=M.H;
-  const gx=toGround(P.x),gy=P.y,maxD=isOutdoor()?32:16,lm=M.lm,bmA=LT.beam,hole=M.hole,ftA=M.ft,FT=TX.floor,CT=TX.ceil;
+  const gx=toGround(P.x),gy=P.y,maxD=isOutdoor()?48:16,lm=M.lm,bmA=LT.beam,hole=M.hole,ftA=M.ft,FT=TX.floor,CT=TX.ceil;
   const BM=i=>bmA?bmA[i]:0;
   if(SEGN.length<cols){SEGN=new Int16Array(cols);SEG=new Float32Array(cols*MAXS*4);}
   const Yz=(z,t)=>{const v=hor+(E-z)*VS/Math.max(0.01,t);return v<-1e5?-1e5:v>1e5?1e5:v;};

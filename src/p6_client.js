@@ -728,7 +728,7 @@ function draw3D(role,myE){
   if(ri!==V.lastRi){V.lastRi=ri;if(ri>=0&&M.rooms[ri].t==='childward'&&now()-(V.mbT||0)>12){V.mbT=now();[659,587,523,587,659,659,659,0,587,587,587].forEach((f,k)=>{if(f)tone(f*(1-k*.003),0.5,{type:'triangle',vol:.05,at:k*.36});});}}
   if(ri>=0&&!(CH<520&&V.ph==='hide')){ctx.font="600 14px 'Chakra Petch',sans-serif";ctx.textAlign='center';ctx.fillStyle='#e8d9b8cc';ctx.fillText(roomLabel(ri).toUpperCase(),CW/2,CH<520?78:96);}
   // minimap of the floor you are on (only places you've been, plus a revealed room)
-  const x0=fl?OX:0,ts=Math.max(4,Math.min(7,Math.floor((TOUCH?150:200)/FW))),mw=FW*ts,mh=M.H*ts,ox=TOUCH?16+SAFE.l:16,oy=TOUCH?(CH<520?102:130):CH-mh-30;
+  const x0=fl?OX:0,ts=Math.max(isOutdoor()?2:4,Math.min(7,Math.floor((TOUCH?150:200)/FW))),mw=FW*ts,mh=M.H*ts,ox=TOUCH?16+SAFE.l:16,oy=TOUCH?(CH<520?102:130):CH-mh-30;
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(ox-6,oy-20,mw+12,mh+26);
   ctx.font="600 11px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillStyle='#e8d9b8aa';ctx.fillText(isOutdoor()?'THE FIELD':fl?'UPSTAIRS':'DOWNSTAIRS',ox,oy-7);
   const rev=V.reveal&&T<V.reveal.until?V.reveal.room:-1,pulse=0.5+0.5*Math.sin(T*8);
